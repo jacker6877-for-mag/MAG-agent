@@ -1,0 +1,9 @@
+{
+  "mcpServers": {
+    "kicad": {
+      "type": "stdio",
+      "command": "C:\\Program Files\\nodejs\\node.exe",
+      "args": ["${USERPROFILE}\\tools\\KiCAD-MCP-Server"]
+    }
+  }
+}

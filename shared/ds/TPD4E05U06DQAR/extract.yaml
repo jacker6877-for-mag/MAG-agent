@@ -1,0 +1,75 @@
+# TPD4E05U06DQAR 데이터시트 추출 (SLVSBO7O, 2024-08 개정, TPD1E05U06·TPD4E05U06·TPD6E05U06 공용). page는 PDF 쪽 번호(1부터).
+# 표 5개(절대 최대 정격·권장 동작 조건·열 정보·전기 특성·핀 기능)를 옮겼다. 이 품번은 TPD4E05U06, DQA(USON-10) 패키지.
+# 핀 기능 표는 이 품번의 Table 4-2(p4, TPD4E05U06 DQA)만 옮겼다(Table 4-1·4-3은 TPD1E05U06·TPD6E05U06 전용).
+# ESD 등급 표(5.1 JEDEC, 5.2 IEC)는 다섯 표 밖이라 옮기지 않았다(IEC 값은 ref.yaml 지침에 본문 6.3.1로 둠).
+# p7 열 정보·전기 특성 표는 extract가 'unreliable'로 표시 — text 출력(p7)의 순서로 열을 확인했다.
+mpn: TPD4E05U06DQAR
+datasheet: {doc: SLVSBO7, rev: "O", file: TVS_TexasInstruments_TPD4E05U06DQAR.pdf}
+rows:
+  # ---- Table 4-2 Pin Functions TPD4E05U06 DQA (4쪽). 값 = 핀 번호
+  - {id: pin_d1p,  table: pin, param: "D1+ (I/O) ESD protected channel", symbol: D1+, conditions: "DQA", min: null, typ: 1, max: null, unit: "-", page: 4}
+  - {id: pin_d1n,  table: pin, param: "D1– (I/O) ESD protected channel", symbol: D1–, conditions: "DQA", min: null, typ: 2, max: null, unit: "-", page: 4}
+  - {id: pin_gnd_a, table: pin, param: "GND Ground; Connect to ground", symbol: GND, conditions: "DQA (표에 3, 8 두 핀)", min: null, typ: 3, max: null, unit: "-", page: 4}
+  - {id: pin_d2p,  table: pin, param: "D2+ (I/O) ESD protected channel", symbol: D2+, conditions: "DQA", min: null, typ: 4, max: null, unit: "-", page: 4}
+  - {id: pin_d2n,  table: pin, param: "D2– (I/O) ESD protected channel", symbol: D2–, conditions: "DQA", min: null, typ: 5, max: null, unit: "-", page: 4}
+  - {id: pin_nc_6, table: pin, param: "NC Not connected; optional straight-through routing", symbol: NC, conditions: "DQA (표에 6, 7, 9, 10)", min: null, typ: 6, max: null, unit: "-", page: 4}
+  - {id: pin_nc_7, table: pin, param: "NC Not connected", symbol: NC, conditions: "DQA", min: null, typ: 7, max: null, unit: "-", page: 4}
+  - {id: pin_gnd_b, table: pin, param: "GND Ground; Connect to ground", symbol: GND, conditions: "DQA (표에 3, 8 두 핀)", min: null, typ: 8, max: null, unit: "-", page: 4}
+  - {id: pin_nc_9, table: pin, param: "NC Not connected", symbol: NC, conditions: "DQA", min: null, typ: 9, max: null, unit: "-", page: 4}
+  - {id: pin_nc_10, table: pin, param: "NC Not connected", symbol: NC, conditions: "DQA", min: null, typ: 10, max: null, unit: "-", page: 4}
+
+  # ---- 5 Absolute Maximum Ratings (6쪽). 각주 3: Measured at 25℃
+  - {id: eft_absmax,  table: abs_max, param: "Electrical Fast Transient", symbol: "", conditions: "IEC 61000-4-4 (5/50ns)", min: null, typ: null, max: 80, unit: A, page: 6}
+  - {id: ipp_absmax,  table: abs_max, param: "Peak Pulse Current", symbol: IPP, conditions: "IEC 61000-4-5 Current (8/20us)", min: null, typ: null, max: 2.5, unit: A, page: 6}
+  - {id: ppp_absmax,  table: abs_max, param: "Peak Pulse Power", symbol: PPP, conditions: "IEC 61000-4-5 Power (8/20us)", min: null, typ: null, max: 40, unit: W, page: 6}
+  - {id: ta_absmax,   table: abs_max, param: "Ambient Operating Temperature", symbol: TA, conditions: "", min: -40, typ: null, max: 125, unit: "°C", page: 6}
+  - {id: tstg_absmax, table: abs_max, param: "Storage Temperature", symbol: Tstg, conditions: "", min: -65, typ: null, max: 155, unit: "°C", page: 6}
+
+  # ---- Recommended Operating Conditions (6쪽). NOM 칸 비어 있음
+  - {id: vio_roc, table: recommended, param: "Input pin voltage", symbol: VIO, conditions: "", min: 0, typ: null, max: 5.5, unit: V, page: 6}
+  - {id: ta_roc,  table: recommended, param: "Operating free-air temperature", symbol: TA, conditions: "", min: -40, typ: null, max: 125, unit: "°C", page: 6}
+
+  # ---- 5.3 Thermal Information (7쪽). DQA 열이 이 품번. 다른 열은 TPD1E05U06(DPY·DYA)·TPD6E05U06(RVZ)
+  - {id: th_rja_dqa,   table: thermal, param: "Junction-to-ambient thermal resistance", symbol: RθJA, conditions: "DQA (USON) 10 PINS (이 품번)", min: null, typ: 327, max: null, unit: "°C/W", page: 7}
+  - {id: th_rjct_dqa,  table: thermal, param: "Junction-to-case (top) thermal resistance", symbol: RθJC(top), conditions: "DQA (이 품번)", min: null, typ: 189.5, max: null, unit: "°C/W", page: 7}
+  - {id: th_rjb_dqa,   table: thermal, param: "Junction-to-board thermal resistance", symbol: RθJB, conditions: "DQA (이 품번)", min: null, typ: 257.7, max: null, unit: "°C/W", page: 7}
+  - {id: th_pjt_dqa,   table: thermal, param: "Junction-to-top characterization parameter", symbol: ΨJT, conditions: "DQA (이 품번)", min: null, typ: 60.9, max: null, unit: "°C/W", page: 7}
+  - {id: th_pjb_dqa,   table: thermal, param: "Junction-to-board characterization parameter", symbol: ΨJB, conditions: "DQA (이 품번)", min: null, typ: 257, max: null, unit: "°C/W", page: 7}
+  - {id: th_rja_dpy,   table: thermal, param: "Junction-to-ambient thermal resistance", symbol: RθJA, conditions: "TPD1E05U06 DPY (X1SON) 전용", min: null, typ: 697.3, max: null, unit: "°C/W", page: 7}
+  - {id: th_rja_dya,   table: thermal, param: "Junction-to-ambient thermal resistance", symbol: RθJA, conditions: "TPD1E05U06 DYA (SOD523) 전용", min: null, typ: 772.1, max: null, unit: "°C/W", page: 7}
+  - {id: th_rja_rvz,   table: thermal, param: "Junction-to-ambient thermal resistance", symbol: RθJA, conditions: "TPD6E05U06 RVZ (USON) 전용", min: null, typ: 197.9, max: null, unit: "°C/W", page: 7}
+  - {id: th_rjct_dpy,  table: thermal, param: "Junction-to-case (top) thermal resistance", symbol: RθJC(top), conditions: "TPD1E05U06 DPY 전용", min: null, typ: 471, max: null, unit: "°C/W", page: 7}
+  - {id: th_rjct_dya,  table: thermal, param: "Junction-to-case (top) thermal resistance", symbol: RθJC(top), conditions: "TPD1E05U06 DYA 전용", min: null, typ: 444.6, max: null, unit: "°C/W", page: 7}
+  - {id: th_rjct_rvz,  table: thermal, param: "Junction-to-case (top) thermal resistance", symbol: RθJC(top), conditions: "TPD6E05U06 RVZ 전용", min: null, typ: 119.1, max: null, unit: "°C/W", page: 7}
+  - {id: th_rjb_dpy,   table: thermal, param: "Junction-to-board thermal resistance", symbol: RθJB, conditions: "TPD1E05U06 DPY 전용", min: null, typ: 575.9, max: null, unit: "°C/W", page: 7}
+  - {id: th_rjb_dya,   table: thermal, param: "Junction-to-board thermal resistance", symbol: RθJB, conditions: "TPD1E05U06 DYA 전용", min: null, typ: 540.4, max: null, unit: "°C/W", page: 7}
+  - {id: th_rjb_rvz,   table: thermal, param: "Junction-to-board thermal resistance", symbol: RθJB, conditions: "TPD6E05U06 RVZ 전용", min: null, typ: 92.6, max: null, unit: "°C/W", page: 7}
+  - {id: th_pjt_dpy,   table: thermal, param: "Junction-to-top characterization parameter", symbol: ΨJT, conditions: "TPD1E05U06 DPY 전용", min: null, typ: 175.7, max: null, unit: "°C/W", page: 7}
+  - {id: th_pjt_dya,   table: thermal, param: "Junction-to-top characterization parameter", symbol: ΨJT, conditions: "TPD1E05U06 DYA 전용", min: null, typ: 159.9, max: null, unit: "°C/W", page: 7}
+  - {id: th_pjt_rvz,   table: thermal, param: "Junction-to-top characterization parameter", symbol: ΨJT, conditions: "TPD6E05U06 RVZ 전용", min: null, typ: 22, max: null, unit: "°C/W", page: 7}
+  - {id: th_pjb_dpy,   table: thermal, param: "Junction-to-board characterization parameter", symbol: ΨJB, conditions: "TPD1E05U06 DPY 전용", min: null, typ: 575.1, max: null, unit: "°C/W", page: 7}
+  - {id: th_pjb_dya,   table: thermal, param: "Junction-to-board characterization parameter", symbol: ΨJB, conditions: "TPD1E05U06 DYA 전용", min: null, typ: 533.9, max: null, unit: "°C/W", page: 7}
+  - {id: th_pjb_rvz,   table: thermal, param: "Junction-to-board characterization parameter", symbol: ΨJB, conditions: "TPD6E05U06 RVZ 전용", min: null, typ: 91.6, max: null, unit: "°C/W", page: 7}
+
+  # ---- 5.4 Electrical Characteristics (7~8쪽)
+  - {id: vrwm,          table: electrical, param: "Reverse stand-off voltage", symbol: VRWM, conditions: "IIO < 10 µA", min: null, typ: null, max: 5.5, unit: V, page: 7}
+  - {id: vbr,           table: electrical, param: "Break-down voltage", symbol: VBR, conditions: "IIO = 1 mA", min: 6.5, typ: null, max: 8.5, unit: V, page: 7}
+  - {id: vclamp_1a_io,  table: electrical, param: "Clamp voltage", symbol: VClamp, conditions: "IPP = 1 A, TLP, from I/O to GND", min: null, typ: 10, max: null, unit: V, page: 7}
+  - {id: vclamp_5a_io,  table: electrical, param: "Clamp voltage", symbol: VClamp, conditions: "IPP = 5 A, TLP, from I/O to GND", min: null, typ: 14, max: null, unit: V, page: 7}
+  - {id: vclamp_1a_gnd, table: electrical, param: "Clamp voltage", symbol: VClamp, conditions: "IPP = 1 A, TLP, from GND to I/O", min: null, typ: 3, max: null, unit: V, page: 7}
+  - {id: vclamp_5a_gnd, table: electrical, param: "Clamp voltage", symbol: VClamp, conditions: "IPP = 5 A, TLP, from GND to I/O", min: null, typ: 7, max: null, unit: V, page: 7}
+  - {id: ileak,         table: electrical, param: "Leakage current", symbol: ILEAK, conditions: "VIO = 2.5 V", min: null, typ: 0.01, max: 10, unit: nA, page: 7}
+  - {id: rdyn_dqa_io,   table: electrical, param: "Dynamic resistance", symbol: RDYN, conditions: "DQA package (이 품번), I/O to GND", min: null, typ: 0.8, max: null, unit: "Ω", page: 7}
+  - {id: rdyn_dqa_gnd,  table: electrical, param: "Dynamic resistance", symbol: RDYN, conditions: "DQA package (이 품번), GND to I/O", min: null, typ: 0.8, max: null, unit: "Ω", page: 7}
+  - {id: rdyn_dpy_io,   table: electrical, param: "Dynamic resistance", symbol: RDYN, conditions: "DPY package (TPD1E05U06 전용), I/O to GND", min: null, typ: 0.8, max: null, unit: "Ω", page: 7}
+  - {id: rdyn_dpy_gnd,  table: electrical, param: "Dynamic resistance", symbol: RDYN, conditions: "DPY package (TPD1E05U06 전용), GND to I/O", min: null, typ: 0.8, max: null, unit: "Ω", page: 7}
+  - {id: rdyn_dya_io,   table: electrical, param: "Dynamic resistance", symbol: RDYN, conditions: "DYA package (TPD1E05U06 전용), I/O to GND", min: null, typ: 0.8, max: null, unit: "Ω", page: 7}
+  - {id: rdyn_dya_gnd,  table: electrical, param: "Dynamic resistance", symbol: RDYN, conditions: "DYA package (TPD1E05U06 전용), GND to I/O", min: null, typ: 0.7, max: null, unit: "Ω", page: 7}
+  - {id: rdyn_rvz_io,   table: electrical, param: "Dynamic resistance", symbol: RDYN, conditions: "RVZ package (TPD6E05U06 전용), I/O to GND", min: null, typ: 0.8, max: null, unit: "Ω", page: 7}
+  - {id: rdyn_rvz_gnd,  table: electrical, param: "Dynamic resistance", symbol: RDYN, conditions: "RVZ package (TPD6E05U06 전용), GND to I/O", min: null, typ: 0.8, max: null, unit: "Ω", page: 7}
+  - {id: cl_dqa,        table: electrical, param: "Line capacitance", symbol: CL, conditions: "VIO = 2.5 V; f = 1 MHz, I/O to GND, TPD4E05U06 DQA package (이 품번)", min: null, typ: 0.5, max: null, unit: pF, page: 7}
+  - {id: cl_dpy,        table: electrical, param: "Line capacitance", symbol: CL, conditions: "VIO = 2.5 V; f = 1 MHz, TPD1E05U06 DPY package 전용", min: null, typ: 0.42, max: null, unit: pF, page: 7}
+  - {id: cl_dya,        table: electrical, param: "Line capacitance", symbol: CL, conditions: "VIO = 2.5 V; f = 1 MHz, TPD1E05U06 DYA package 전용", min: null, typ: 0.42, max: null, unit: pF, page: 7}
+  - {id: cl_rvz,        table: electrical, param: "Line capacitance", symbol: CL, conditions: "VIO = 2.5 V; f = 1 MHz, TPD6E05U06 RVZ package 전용", min: null, typ: 0.47, max: null, unit: pF, page: 7}
+  - {id: dcio,          table: electrical, param: "Variation of input capacitance", symbol: "Δ CIO-TO-GND", conditions: "GND Pin = 0 V, f = 1 MHz, VBIAS = 2.5 V, Channel x pin to GND – channel y pin to GND", min: null, typ: 0.05, max: 0.07, unit: pF, page: 7}
+  - {id: ccross,        table: electrical, param: "Channel to channel input capacitance", symbol: CCROSS, conditions: "GND Pin = 0 V, f = 1 MHz, VBIAS = 2.5 V, between channel pins", min: null, typ: 0.01, max: 0.06, unit: pF, page: 8}

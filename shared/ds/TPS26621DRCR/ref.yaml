@@ -1,0 +1,344 @@
+# TPS26621DRCR 근거 묶음 — 전형 회로·설계 지침·핀 (2026-12-26).
+# 쪽 번호는 PDF 쪽(1부터). quote는 scripts/ds_figure.py text 출력에서 그대로 복사했다.
+# 이 품번: TPS26621 = OVP 차단(조정형), 과부하·과열 자동 재시도, 입력 쪽 역극성 보호. DRC(VSON-10 + PowerPAD).
+mpn: TPS26621DRCR
+documents:
+  - id: ds
+    kind: datasheet
+    title: "TPS2662x 60-V, 800-mA Industrial eFuse with Integrated Reverse Input Polarity Protection (SLVSDT4F, 2021-12 개정)"
+    file: LoadSwitch_TexasInstruments_TPS26621DRCR.pdf
+    sha256: ff038eaa557fb618f93c0b6276a5ae08d0d3d9fbff1dddf0c45974a89120aefa
+    url: https://www.ti.com/lit/gpn/tps2662
+    retrieved: "2026-12-26"
+    note: "PDF는 projects/parts-ref-stage/02-PCB/05-Datasheet/TPS26621DRCR/ (게시판이 받아 둔 것)"
+searched: >-
+  2026-12-26 웹 검색 1회 "TPS2662 EVM user's guide TI TPS26621" → TPS26620-23EVM 설명서(SLVUBA1, 2017-10)를 찾아
+  ti.com/lit/pdf/slvuba1을 작업 공간(_temp/R-20261226-0001/docs/)에 받아 읽었다. 문서 전체가 'ADVANCE INFORMATION'이고
+  입력 범위를 4.5~57 V로 적는 등 현재 데이터시트(SLVSDT4F, 60 V)보다 오래된 사양이라 지침 근거로 쓰지 않았다(documents에 넣지 않음).
+  EVM 회로도(p3)는 PowerPAD를 11번 핀으로 그린다(아래 pinmap 주석). 이 부품 전용 응용 노트는 검색 결과에 없었다.
+  데이터시트가 가리키는 TPS2662 Design Calculator(스프레드시트)는 받지 않았다.
+typical:
+  - id: fig10_1
+    doc: ds
+    figure: "Figure 10-1. 24-V, 500-mA eFuse Input Protection Circuit for PLC I/O Module"
+    page: 25
+    conditions:
+      VIN: {min: 18, max: 30, unit: V}
+      TA: {max: 125, unit: "°C"}
+    conditions_note: >-
+      표 10-1(p25) 설계 조건: V(IN) typical 24 V, V(UV) 18 V, V(OV) 30 V, 시동 부하 96 Ω, I(LIM) 500 mA, C(OUT) 22 µF,
+      TA 최대 125°C. 그림의 'IN: 18 V-30 V'(UV~OV 설정점)를 VIN 범위로 적었다. I(LIM) 500 mA는 설정값이라 conditions에 넣지 않았다.
+      설정 저항(RILIM, R1·R2·R3)과 CdVdT는 식 2·5·6·7에서 도출한다(derive). 본문(p26)은 V(OVPR)=V(UVLOR)=1.19 V로 계산했는데
+      전기 특성 표 typ은 1.2 V다(extract uvlor·ovpr) — 1.2 V로 다시 풀어도 표준값 715k/20k/30.1k로 OV≈30.5 V, UV≈18.3 V라 그림 값을 유지했다.
+    parts:
+      - {name: RILIM, role: "ILIM–RTN 전류 제한 설정 저항 (I(LIM) 500 mA)", value: 13.3, unit: "kΩ", required: true, quote: "13.3 k", derive: {guideline: rilim_eq, expr: "R(ILIM)[kΩ] = 6.636 / I(LIM)[A] = 6.636/0.5 = 13.27 → 1% 표준값 13.3"}}
+      - {name: R1, role: "IN–UVLO 분압 위쪽 저항", value: 715, unit: "kΩ", required: false, quote: "715 k", derive: {guideline: uvlo_ovp_eq, expr: "R1 = (R1+R2+R3) − (R2+R3); R1+R2+R3 = V(OV)×R3/V(OVPR)"}}
+      - {name: R2, role: "UVLO–OVP 사이 분압 저항", value: 20, unit: "kΩ", required: false, quote: "20 k", derive: {guideline: uvlo_ovp_eq, expr: "R2+R3 = V(UVLOR)×(R1+R2+R3)/V(UV)"}}
+      - {name: R3, role: "OVP–RTN 분압 아래 저항 (먼저 고르는 값)", value: 30.1, unit: "kΩ", required: false, quote: "30.1 k", derive: {guideline: uvlo_ovp_eq, expr: "R3 선택(30.1 kΩ) 후 식 6·7"}}
+      - {name: CdVdT, role: "dVdT–RTN 출력 기울기 설정 캐패시터", value: 10, unit: nF, required: false, quote: "10 nF", derive: {guideline: dvdt_eq, expr: "C(dVdT) = tdVdT / (20.5e3 × V(IN)) = 5.28 ms/(20.5e3×24) = 10.7 nF → 10 nF"}}
+      - {name: CIN, role: "IN–GND 입력 바이패스", value: 1, unit: uF, required: true, quote: "1 µF"}
+      - {name: COUT, role: "OUT–GND 부하 캐패시턴스", value: 22, unit: uF, required: false, quote: "22 µF"}
+      - {name: RFLTb, role: "FLT 오픈 드레인 풀업", value: 100, unit: "kΩ", required: false, quote: "100 k"}
+    pins:
+      - {pin: IN, connect: "입력 전원(18~30 V), CIN, R1 위쪽", page: 25, quote: "IN: 18 V-30 V"}
+      - {pin: OUT, connect: "부하, COUT", page: 25, quote: "COUT"}
+      - {pin: UVLO, connect: "R1·R2 분압 접점", page: 25, quote: "UVLO"}
+      - {pin: OVP, connect: "R2·R3 분압 접점", page: 25, quote: "OVP"}
+      - {pin: SHDN, connect: "ON/OFF 제어 신호", page: 25, quote: "ON/OFF Control"}
+      - {pin: FLT, connect: "RFLTb 풀업, Health Monitor 입력", page: 25, quote: "Health Monitor"}
+      - {pin: ILIM, connect: "RILIM을 거쳐 RTN", page: 25, quote: "RILIM"}
+      - {pin: dVdT, connect: "CdVdT를 거쳐 RTN", page: 25, quote: "CdVdT"}
+      - {pin: RTN, connect: "R3·RILIM·CdVdT의 기준(소자 기준 접지). GND와 직접 묶지 않음(역극성 보호)", page: 25, quote: "RTN", conditions_apply: false}
+      - {pin: GND, connect: "시스템 접지", page: 25, quote: "GND", conditions_apply: false}
+  - id: fig10_14
+    doc: ds
+    figure: "Figure 10-14. TPS2662x Configured for a Simple 24-V Supply Path Protection"
+    page: 32
+    conditions:
+      VIN: {min: 24, max: 24, unit: V}
+    conditions_note: "그림 글자 'Input from a 24V power supply'. 부하·온도 조건은 그림·본문에 없음. UVLO·OVP 설정 없이 R1 1Meg(IN–UVLO), OVP는 RTN, CdVdT 없음(24 V/660 µs 내부 기울기)"
+    parts:
+      - {name: R1, role: "IN–UVLO 저항 (UVLO 미사용)", value: 1, unit: "MΩ", required: true, quote: "1Meg"}
+      - {name: RILIM, role: "ILIM–RTN 전류 제한 설정 저항 (값은 그림에 없음)", required: true, quote: "RILIM", derive: {guideline: rilim_eq, expr: "R(ILIM)[kΩ] = 6.636 / I(LIM)[A]"}}
+      - {name: CIN, role: "입력 캐패시터 (값은 그림에 없음)", required: true, quote: "CIN"}
+      - {name: COUT, role: "출력 캐패시터 (값은 그림에 없음)", required: true, quote: "COUT"}
+    pins:
+      - {pin: IN, connect: "24 V 전원, CIN, R1", page: 32, quote: "Input from a 24V"}
+      - {pin: UVLO, connect: "R1(1Meg)을 거쳐 IN", page: 32, quote: "1Meg"}
+      - {pin: OVP, connect: "RTN", page: 32, quote: "OVP"}
+      - {pin: OUT, connect: "System Load, COUT", page: 32, quote: "System Load"}
+guidelines:
+  # ---- 수치가 있는 요구
+  - id: vin_range
+    class: rating
+    text: "권장 입력 동작 전압 4.5 V~60 V"
+    param: VIN
+    min: 4.5
+    max: 60
+    unit: V
+    source: {doc: ds, page: 23, quote: "The recommended input operating voltage range is 4.5 to 60 V."}
+  - id: uvlo_unused_res
+    class: setting
+    text: "UVLO 기능을 쓰지 않으면 UVLO를 1 MΩ 이상 저항으로 IN에 연결"
+    param: R(UVLO-IN)
+    min: 1
+    unit: "MΩ"
+    source: {doc: ds, page: 4, quote: "must be connected to the IN terminal with at least a 1-MΩ resistor"}
+  - id: uvlo_pin_current
+    class: rating
+    text: "UVLO 핀은 5 V 정격 — IN 연결 저항으로 UVLO 핀 전류를 60 µA 미만으로 제한"
+    param: I(UVLO)
+    max: 60
+    unit: "µA"
+    source: {doc: ds, page: 17, quote: "this resistor limits the UVLO pin current to < 60 µA"}
+  - id: rilim_eq
+    class: setting
+    text: "과부하 전류 제한 I(OL)[A] = 6.636 / R(ILIM)[kΩ] (식 3). R(ILIM)은 ILIM–RTN"
+    param: "I(OL)×R(ILIM)"
+    typ: 6.636
+    unit: "A·kΩ"
+    source: {doc: ds, page: 20, quote: "6.636"}
+  - id: r123_current
+    class: setting
+    text: "UVLO·OVP 분압 저항 줄 전류 I(R123)는 UVLO·OVP 핀 누설 전류의 20배 이상"
+    param: "I(R123)/I(leak)"
+    min: 20
+    unit: "×"
+    source: {doc: ds, page: 26, quote: "must be chosen to be 20 times greater than the leakage current"}
+  - id: dvdt_eq
+    class: startup
+    text: "출력 0→V(IN) 램프 시간 tdVdT = 20.5×10^3 × V(IN) × C(dVdT) (식 2)"
+    param: "tdVdT/(V(IN)×C(dVdT))"
+    typ: 20.5
+    unit: "×10^3 s/(V·F)"
+    source: {doc: ds, page: 18, quote: "tdVdT = 20.5 × 103 × V(IN) × C(dVdT)"}
+  - id: dvdt_open_rate
+    class: startup
+    text: "dVdT 핀을 띄우면 내부 기울기 24 V/660 µs. 더 느리게 하려면 dVdT–RTN에 캐패시터"
+    param: "tdVdT (24 V, dVdT open)"
+    typ: 660
+    unit: "µs"
+    source: {doc: ds, page: 18, quote: "the devices set an internal output voltage ramp rate of 24 V/660 µs"}
+  - id: startup_tsd_margin
+    class: startup
+    text: "시동 전력 소모에 대해 열 차단 시간(그림 10-6) 대비 최소 30% 여유"
+    param: margin
+    min: 30
+    unit: "%"
+    source: {doc: ds, page: 29, quote: "It is safe to have a minimum 30% margin"}
+  - id: tcl_dly
+    class: protection
+    text: "전류 제한 최대 지속 tCL(dly) = 512 ms + [3.3 × CdVdT / 2 µA] (CdVdT nF), 이후 FET 꺼짐"
+    param: tCL(dly)
+    typ: 512
+    unit: ms
+    source: {doc: ds, page: 21, quote: "tCL(dly) = 512 ms + [3.3 × CdVdT / 2 μA]"}
+  - id: auto_retry
+    class: protection
+    text: "TPS26621은 과부하·과열 차단 뒤 512 ms 재시도 시간 후 자동 재시도(dVdT 모드로 다시 켬)"
+    param: retry time
+    typ: 512
+    unit: ms
+    source: {doc: ds, page: 21, quote: "commence an auto-retry cycle after a retry time of 512 msec"}
+  - id: rflt_range
+    class: setting
+    text: "FLT 풀업 RFLT 10 kΩ~100 kΩ 권장"
+    param: RFLT
+    min: 10
+    max: 100
+    unit: "kΩ"
+    source: {doc: ds, page: 29, quote: "in the range of 10 kΩ to 100 kΩ for RFLT"}
+  - id: flt_sink_max
+    class: rating
+    text: "FLT 핀 흡수 전류 10 mA 이하 (풀업 값을 정할 때)"
+    param: I(FLT)
+    max: 10
+    unit: mA
+    source: {doc: ds, page: 29, quote: "The current sink by this pin must not exceed 10 mA"}
+  - id: cin_range
+    class: rail
+    text: "입력 잡음 억제용 로컬 바이패스 C(IN) 0.1 µF~1 µF 권장"
+    param: CIN
+    min: 0.1
+    max: 1
+    unit: uF
+    source: {doc: ds, page: 29, quote: "in the range of 0.1 µF to 1 µF for C(IN)"}
+  - id: cin_far_supply
+    class: rail
+    text: "입력 전원이 몇 인치보다 멀면 0.1 µF보다 큰 세라믹 입력 바이패스"
+    param: CIN
+    min: 0.1
+    unit: uF
+    source: {doc: ds, page: 33, quote: "an input ceramic bypass capacitor higher than 0.1 μF"}
+  - id: cin_surge
+    class: protection
+    text: "서지 시험 등으로 TVS가 필요한 응용은 입력 캐패시터 1 µF 이상"
+    param: CIN
+    min: 1
+    unit: uF
+    source: {doc: ds, page: 33, quote: "TI recommends to place at least 1 µF of input capacitor"}
+  - id: vin_fall_slew
+    class: protection
+    text: "TVS 응용에서 입력 전압 하강 기울기를 20 V/µs 이하로 (입력 캐패시터로 제한)"
+    param: dVIN/dt
+    max: 20
+    unit: "V/µs"
+    source: {doc: ds, page: 33, quote: "within a maximum of 20 V/µs"}
+  - id: shdn_low_sink
+    class: setting
+    text: "SHDN을 낮게 끌 때 풀다운은 400 mV에서 10 µA 이상 흡수"
+    param: I(SHDN pull-down)
+    min: 10
+    unit: "µA"
+    source: {doc: ds, page: 24, quote: "the pull down must sink at least 10 µA at 400 mV"}
+  - id: shdn_high
+    class: setting
+    text: "켜려면 SHDN을 1.8 V 이상으로"
+    param: V(SHDN)
+    min: 1.8
+    unit: V
+    source: {doc: ds, page: 24, quote: "SHDN must be pulled up to at least 1.8 V"}
+  - id: shdn_off_threshold
+    class: setting
+    text: "SHDN을 0.9 V 문턱 아래로 끌면 FET·부하 전류가 꺼짐 (MCU GPIO 또는 포토커플러)"
+    param: V(SHDN)
+    max: 0.9
+    unit: V
+    source: {doc: ds, page: 24, quote: "pulling the SHDN pin below 0.9-V threshold"}
+  - id: layout_decap
+    class: rail
+    text: "모든 응용에서 IN–GND에 0.1 µF 이상 세라믹 디커플링"
+    param: C(IN-GND)
+    min: 0.1
+    unit: uF
+    source: {doc: ds, page: 35, quote: "a 0.1 µF or higher value ceramic decoupling capacitor between IN"}
+  # ---- 수치가 없는 요구
+  - id: layout_power_path
+    class: power
+    text: "대전류 전력 경로는 최대한 짧게, 전부하 전류의 두 배(twice) 이상을 견디는 폭"
+    source: {doc: ds, page: 35, quote: "must be sized to carry at least twice the full-load current"}
+  - id: uvlo_no_float
+    class: setting
+    text: "UVLO 핀을 띄워 두지 않음"
+    source: {doc: ds, page: 17, quote: "The UVLO terminal must not be left floating."}
+  - id: uvlo_ovp_eq
+    class: setting
+    text: "UVLO·OVP 설정: IN–UVLO–OVP–RTN 분압 R1·R2·R3. V(OV)=V(OVPR)×(R1+R2+R3)/R3 (식 6), V(UV)=V(UVLOR)×(R1+R2+R3)/(R2+R3) (식 7)"
+    source: {doc: ds, page: 26, quote: "calculated by solving Equation 6 and Equation 7"}
+  - id: r123_high
+    class: setting
+    text: "입력 전류를 줄이려면 R1·R2·R3에 큰 저항 (단 r123_current의 20배 조건)"
+    source: {doc: ds, page: 26, quote: "TI recommends to use higher value resistance for R1, R2 and R3"}
+  - id: ovp_unused
+    class: setting
+    text: "OVP 기능을 쓰지 않으면 OVP를 RTN에 직접 연결하고 VIN이 OVP 최대를 넘지 않게"
+    source: {doc: ds, page: 17, quote: "then connect OVP terminal to RTN directly and ensure VIN is not exceeded"}
+  - id: flt_unused
+    class: setting
+    text: "FLT를 쓰지 않으면 띄우거나 RTN에 연결"
+    source: {doc: ds, page: 23, quote: "FLT can be left open or connected to RTN when not used."}
+  - id: flt_pgood
+    class: startup
+    text: "FLT는 전원 정상(PGOOD) 신호로도 쓸 수 있다 — dVdT 모드가 끝나고 FET가 완전히 켜진 뒤 해제"
+    source: {doc: ds, page: 23, quote: "The FLT signal can also be used as a Power Good indicator"}
+  - id: gnd_system
+    class: rail
+    text: "GND 핀은 시스템 접지에 연결"
+    source: {doc: ds, page: 24, quote: "GND pin must be connected to the system ground."}
+  - id: support_to_rtn
+    class: setting
+    text: "R(ILIM)·C(dVdT)·UVLO·OVP 저항은 RTN 기준으로 연결"
+    source: {doc: ds, page: 24, quote: "and resistors for UVLO and OVP with respect to the RTN pin"}
+  - id: rtn_not_gnd
+    class: protection
+    text: "RTN을 GND에 묶으면 역극성 보호가 꺼지고 역극성 때 소자가 영구 손상 (역극성 보호가 필요 없는 설계만 묶음, layout_no_reverse)"
+    source: {doc: ds, page: 24, quote: "Connecting RTN pin to GND pin disables the reverse polarity protection feature"}
+  - id: cin_bypass_close
+    class: rail
+    text: "버스 과도 완화를 위해 IN–GND 세라믹 바이패스를 소자 가까이"
+    source: {doc: ds, page: 23, quote: "TI recommends a ceramic bypass capacitor close to the device from IN to GND"}
+  - id: psu_rating
+    class: power
+    text: "전원은 설정한 전류 제한보다 큰 정격 (과전류·단락 때 전압 강하 방지)"
+    source: {doc: ds, page: 33, quote: "Power supply must be rated higher than the current limit set"}
+  - id: out_schottky
+    class: protection
+    text: "TPS26621: 출력–GND 쇼트키 다이오드로 음의 스파이크 흡수 (유도성 부하·차단 과도)"
+    source: {doc: ds, page: 33, quote: "Use of a Schottky diode across the output and GND to absorb negative spikes"}
+  - id: transient_short_leads
+    class: protection
+    text: "차단 과도 완화: 소자 입출력 리드 길이·인덕턴스 최소화"
+    source: {doc: ds, page: 33, quote: "Minimizing lead length and inductance into and out of the device"}
+  - id: layout_decap_loop
+    class: rail
+    text: "디커플링 캐패시터는 IN·GND 단자에 가장 가깝게, 루프 면적 최소"
+    source: {doc: ds, page: 35, quote: "minimize the loop area formed by the bypass-capacitor connection"}
+  - id: layout_rtn_plane
+    class: power
+    text: "RTN은 구리 면 또는 섬으로"
+    source: {doc: ds, page: 35, quote: "must be a copper plane or island."}
+  - id: layout_support_close
+    class: setting
+    text: "R(ILIM)·C(dVdT)·UVLO·OVP 저항을 해당 핀 가까이, 다른 끝은 가장 짧게 RTN에"
+    source: {doc: ds, page: 35, quote: "Connect the other end of the component to the RTN with shortest trace length."}
+  - id: layout_rilim_short
+    class: setting
+    text: "RILIM 배선은 최대한 짧게, 스위칭 신호와 결합 금지 (전류 제한 정확도)"
+    source: {doc: ds, page: 35, quote: "These traces must not have any coupling to switching signals on the board."}
+  - id: layout_schottky_close
+    class: protection
+    text: "보호 쇼트키 다이오드는 OUT·GND 핀 가까이"
+    source: {doc: ds, page: 35, quote: "it must be physically close to the OUT and GND pins."}
+  - id: layout_pad_rtn
+    class: power
+    text: "정격 전력 동작에는 PowerPAD를 소자 바로 아래 RTN 면에 납땜"
+    source: {doc: ds, page: 35, quote: "the PowerPAD must be soldered directly to the board RTN plane"}
+  - id: pad_not_only_rtn
+    class: power
+    text: "PowerPAD를 RTN의 유일한 전기 연결로 쓰지 않음 (RTN 핀도 연결)"
+    source: {doc: ds, page: 4, quote: "Do not use PowerPAD as the only electrical connection to RTN."}
+  - id: layout_no_reverse
+    class: power
+    text: "역극성 보호가 필요 없는 설계는 RTN·GND·PowerPAD를 함께 묶고 PowerPAD를 접지 면에 연결해도 됨"
+    source: {doc: ds, page: 35, quote: "can have RTN, GND and PowerPAD connected together"}
+# 핀 표(DRC VSON-10). SLVSDT4F p4 6 Pin Configuration and Functions 표.
+# PowerPAD는 표 번호 칸이 '–'라 넣지 않았다. TI EVM 회로도(SLVUBA1 p3)는 PAD를 11번으로 그린다 —
+# 심볼에 11번 패드가 있으면 sch_pin_check에서 이 차이가 나온다(PowerPAD는 RTN 면에 연결, layout_pad_rtn).
+pinmap:
+  - {num: "1", name: IN, page: 4}
+  - {num: "2", name: UVLO, page: 4}
+  - {num: "3", name: OVP, page: 4}
+  - {num: "4", name: SHDN, page: 4}
+  - {num: "5", name: RTN, page: 4}
+  - {num: "6", name: GND, page: 4}
+  - {num: "7", name: ILIM, page: 4}
+  - {num: "8", name: dVdT, page: 4}
+  - {num: "9", name: FLT, page: 4}
+  - {num: "10", name: OUT, page: 4}
+codex:
+  status: done
+  date: "2026-12-26"
+  note: "ref_diff.json: 같음 294, 불일치 22, Codex 미추출 0 — 모두 다시 읽어 내 값 유지(고친 값 0). 핀 줄 단위 10건은 형식 차이, 지침 7건은 식을 숫자 칸에 나눠 적은 표기 차이"
+  kept:
+    - {key: rows.pin_in.unit, note: "p4 핀 표: 핀 줄은 typ=핀 번호, unit '-' 형식(README·본보기 TLV75533PDQNR). Codex는 unit에 핀 이름을 넣음 — 번호(1)는 같음"}
+    - {key: rows.pin_uvlo.unit, note: "p4 같은 형식 차이 (UVLO 2번)"}
+    - {key: rows.pin_ovp.unit, note: "p4 같은 형식 차이 (OVP 3번)"}
+    - {key: rows.pin_shdn.unit, note: "p4 같은 형식 차이 (SHDN 4번)"}
+    - {key: rows.pin_rtn.unit, note: "p4 같은 형식 차이 (RTN 5번)"}
+    - {key: rows.pin_gnd.unit, note: "p4 같은 형식 차이 (GND 6번)"}
+    - {key: rows.pin_ilim.unit, note: "p4 같은 형식 차이 (ILIM 7번)"}
+    - {key: rows.pin_dvdt.unit, note: "p4 같은 형식 차이 (dVdT 8번)"}
+    - {key: rows.pin_flt.unit, note: "p4 같은 형식 차이 (FLT 9번)"}
+    - {key: rows.pin_out.unit, note: "p4 같은 형식 차이 (OUT 10번)"}
+    - {key: guidelines.uvlo_pin_current.min, note: "p17 'UVLO pin is 5-V rated and this resistor limits the UVLO pin current to < 60 µA': 5는 핀 전압 정격(V)이지 전류 하한이 아님. 이 지침은 전류 max 60 µA. 5 V 정격은 extract vlv_rtn_absmax(max 5 V)"}
+    - {key: guidelines.r123_current.unit, note: "p26 '20 times greater': 단위 '×'와 Codex '배'는 같은 뜻"}
+    - {key: guidelines.dvdt_eq.typ, note: "p18 식 2 'tdVdT = 20.5 × 103 × V(IN) × C(dVdT)': 숫자 칸에 계수 20.5, 10^3은 unit에 둠. Codex는 '20.5 × 10^3' 글자 — 같은 식"}
+    - {key: guidelines.dvdt_eq.unit, note: "위와 같음 — 10^3 배율을 단위 쪽에 적음"}
+    - {key: guidelines.dvdt_open_rate.typ, note: "p18 '24 V/660 µs': param에 '24 V'를 적고 시간 660 µs만 숫자로. Codex는 글자 전체"}
+    - {key: guidelines.dvdt_open_rate.unit, note: "위와 같음 — 단위 µs"}
+    - {key: guidelines.tcl_dly.typ, note: "p21 'tCL(dly) = 512 ms + [3.3 × CdVdT / 2 μA]': 고정 항 512 ms를 숫자로, 식 전체는 text에. Codex는 식 글자"}
+    - {key: typical.fig10_1.conditions.TA.max, note: "p25 표 10-1 'TA Maximum ambient temperature 125°C' — 그림 10-1의 설계 조건 표 값"}
+    - {key: typical.fig10_14.conditions.VIN.min, note: "p32 그림 10-14 글자 'Input from a 24V power supply'와 절 제목 '10.3.2 Simple 24-V Power Supply Path Protection'"}
+    - {key: typical.fig10_14.conditions.VIN.max, note: "위와 같음 — 24 V 한 점"}
+    - {key: typical.fig10_14.parts.R1.value, note: "p32 그림 'R1 1Meg', 본문 'a 1Meg Ω R(1) resistor' — 1 MΩ. Codex '1Meg'·'Ω'와 같은 값"}
+    - {key: typical.fig10_14.parts.R1.unit, note: "위와 같음 — 1Meg Ω = 1 MΩ"}

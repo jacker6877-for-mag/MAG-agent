@@ -1,0 +1,183 @@
+# SN74LVC1T45DBVR 근거 묶음 — 전형 회로·설계 지침·핀 (2026-12-26).
+# 쪽 번호는 PDF 쪽(1부터). quote는 scripts/ds_figure.py text 출력에서 그대로 복사했다.
+# 이 품번: 1비트 이중 전원 레벨 변환 트랜시버, DBV(SOT-23-6). 핀은 표 4-1(p2)의 DBV 열.
+mpn: SN74LVC1T45DBVR
+documents:
+  - id: ds
+    kind: datasheet
+    title: "SN74LVC1T45 Single-Bit Dual-Supply Bus Transceiver with Configurable Voltage Translation and 3-State Outputs (SCES515N, 2024-06 개정)"
+    file: Other_TexasInstruments_SN74LVC1T45DBVR.pdf
+    sha256: e6fbd8400161399554fe905326e73236e74bb3af0b546ea1942deed14310536e
+    url: https://www.ti.com/lit/gpn/sn74lvc1t45
+    retrieved: "2026-12-26"
+    note: "PDF는 projects/parts-ref-stage/02-PCB/05-Datasheet/SN74LVC1T45DBVR/ (게시판이 받아 둔 것)"
+searched: >-
+  2026-12-26 웹 검색 1회 "SN74LVC1T45 application note level translator TI" → 이 부품 전용 응용 노트·EVM 설명서는 결과에 없었다.
+  나온 것은 데이터시트(SCES515N) HTML 판 여러 절과 유통사 사본뿐. 데이터시트 각주 3이 가리키는 일반 응용 보고서
+  'Implications of Slow or Floating CMOS Inputs'(SCBA004)는 부품 전용이 아니라 받지 않았다. 근거는 데이터시트 하나.
+typical:
+  - id: fig8_1
+    doc: ds
+    figure: "Figure 8-1. Unidirectional Logic Level-Shifting Application"
+    page: 15
+    conditions:
+      VI: {min: 1.65, max: 5.5, unit: V}
+      VO: {min: 1.65, max: 5.5, unit: V}
+    conditions_note: "표 8-1(p15) Design Parameters: Input voltage range 1.65V to 5.5V, Output voltage range 1.65V to 5.5V. 그림(crop으로 확인)은 DIR(5번)을 GND에 묶어 SYSTEM-2 → B(4번) → A(3번) → SYSTEM-1 방향(B to A). 외부 수동 소자는 그림에 없음"
+    parts: []
+    pins:
+      - {pin: VCCA, connect: "SYSTEM-1 전원 VCC1", page: 15, quote: "VCC1"}
+      - {pin: GND, connect: "접지", page: 15, quote: "SYSTEM-1", conditions_apply: false}
+      - {pin: A, connect: "SYSTEM-1 입력(그림은 수신)", page: 15, quote: "SYSTEM-1"}
+      - {pin: B, connect: "SYSTEM-2 출력(그림은 구동)", page: 15, quote: "SYSTEM-2"}
+      - {pin: DIR, connect: "GND (B to A 고정)", page: 15, quote: "Unidirectional"}
+      - {pin: VCCB, connect: "SYSTEM-2 전원 VCC2", page: 15, quote: "VCC2"}
+  - id: fig8_3
+    doc: ds
+    figure: "Figure 8-3. Bidirectional Logic Level-Shifting Application"
+    page: 16
+    conditions:
+      VI: {min: 1.65, max: 5.5, unit: V}
+      VO: {min: 1.65, max: 5.5, unit: V}
+    conditions_note: "8.2.2.1 Design Requirements는 'See Section 8.2.1.1'(표 8-1과 같음). DIR은 SYSTEM-1의 DIR CTRL이 구동. 양쪽 I/O 선에 Pullup/Down or Bus Hold(각주: 두 시스템이 같은 조건 — 둘 다 풀업 또는 둘 다 풀다운). 저항 값은 그림에 없음"
+    parts:
+      - {name: PU_PD_1, role: "I/O-1(A쪽) 풀업/풀다운 또는 버스 홀드 (값 없음)", required: false, quote: "Pullup/Down"}
+      - {name: PU_PD_2, role: "I/O-2(B쪽) 풀업/풀다운 또는 버스 홀드 (값 없음, PU_PD_1과 같은 종류)", required: false, quote: "or Bus Hold(1)"}
+    pins:
+      - {pin: VCCA, connect: "SYSTEM-1 전원 VCC1", page: 16, quote: "VCC1"}
+      - {pin: GND, connect: "접지", page: 16, quote: "SYSTEM-1", conditions_apply: false}
+      - {pin: A, connect: "SYSTEM-1 I/O-1, 풀업/풀다운", page: 16, quote: "I/O-1"}
+      - {pin: B, connect: "SYSTEM-2 I/O-2, 풀업/풀다운", page: 16, quote: "I/O-2"}
+      - {pin: DIR, connect: "SYSTEM-1 DIR CTRL", page: 16, quote: "DIR CTRL"}
+      - {pin: VCCB, connect: "SYSTEM-2 전원 VCC2", page: 16, quote: "VCC2"}
+guidelines:
+  # ---- 수치가 있는 요구
+  - id: vcc_range
+    class: rating
+    text: "VCCA·VCCB 각각 1.65V~5.5V 아무 전압 (1.8·2.5·3.3·5V 사이 변환)"
+    param: "VCCA, VCCB"
+    min: 1.65
+    max: 5.5
+    unit: V
+    source: {doc: ds, page: 13, quote: "Both VCCA and VCCB can be supplied at any voltage between 1.65V and 5.5V"}
+  - id: data_rate
+    class: setting
+    text: "3.3V→5V 변환에서 데이터 속도 최대 420Mbps"
+    param: data rate
+    max: 420
+    unit: Mbps
+    source: {doc: ds, page: 13, quote: "up to 420Mbps when the signal is translated from 3.3V to 5V"}
+  # ---- 수치가 없는 요구 (표의 식 칸 포함)
+  - id: vih_vil_formula
+    class: setting
+    text: "식으로 주어진 입력 문턱(권장 동작 조건 p4~5): 데이터 입력 VIH min = VCCI × 0.65(VCCI 1.65~1.95V)·VCCI × 0.7(4.5~5.5V), VIL max = VCCI × 0.35·VCCI × 0.3. DIR은 같은 식에 VCCA. 표에 없는 VCCI는 VIH min = VCCI × 0.7, VIL max = VCCI × 0.3 (각주 4·5)"
+    source: {doc: ds, page: 5, quote: "VIH min = VCCI × 0.7V, VIL max = VCCI × 0.3V"}
+  - id: dir_ref_vcca
+    class: setting
+    text: "A 핀과 DIR은 VCCA 기준, B 핀은 VCCB 기준 (DIR 논리 레벨은 VCCA 쪽으로 구동)"
+    source: {doc: ds, page: 13, quote: "Pin A and the direction control pin (DIR) are supported by VCCA"}
+  - id: dir_function
+    class: setting
+    text: "DIR = H면 A→B, DIR = L면 B→A (표 7-1)"
+    source: {doc: ds, page: 13, quote: "a low on the DIR allows data transmissions from B to A"}
+  - id: unused_inputs
+    class: setting
+    text: "쓰지 않는 데이터 입력은 VCCI 또는 GND로 고정 (띄우지 않음)"
+    source: {doc: ds, page: 5, quote: "All unused data inputs of the device must be held at VCCI or GND"}
+  - id: vo_absmax_formula
+    class: rating
+    text: "high/low 상태 출력에 걸리는 전압 절대 최대: A port VCCA + 0.5, B port VCCB + 0.5 (식 칸이라 extract에는 MAX null)"
+    source: {doc: ds, page: 4, quote: "VCCA + 0.5"}
+  - id: absmax_follow
+    class: rating
+    text: "출력이 견딜 수 있는 것보다 큰 전류를 낼 수 있음 — 절대 최대 정격의 전기·열 한계를 항상 지킴 (출력 두 개 병렬 가능)"
+    source: {doc: ds, page: 13, quote: "limits defined in the Absolute Maximum Ratings must be followed at all times"}
+  - id: input_vih
+    class: setting
+    text: "구동하는 쪽 전원으로 입력 범위를 정하고, 논리 H는 입력 포트 VIH를 넘어야 함"
+    source: {doc: ds, page: 15, quote: "For a valid logic high the value must exceed the VIH of the input port."}
+  - id: input_vil
+    class: setting
+    text: "논리 L은 입력 포트 VIL보다 낮아야 함"
+    source: {doc: ds, page: 15, quote: "For a valid logic low the value must be less than the VIL of the input port."}
+  - id: output_range
+    class: setting
+    text: "출력 범위는 이 소자가 구동하는 쪽 소자의 전원으로 정함"
+    source: {doc: ds, page: 15, quote: "Use the supply voltage of the device that the SN74LVC1T45 device is driving"}
+  - id: bus_contention
+    class: protection
+    text: "OE 핀이 없으므로 방향 전환 때 SYSTEM-1·2 사이 버스 충돌을 막는 조치"
+    source: {doc: ds, page: 16, quote: "the system designer should take precautions to avoid bus contention"}
+  - id: pull_same
+    class: setting
+    text: "양방향 응용의 I/O 풀업/풀다운은 양쪽 같은 종류(둘 다 풀업 또는 둘 다 풀다운)"
+    source: {doc: ds, page: 16, quote: "must use the same conditions, that is, both pullup or both pulldown"}
+  - id: dir_switch_disable
+    class: setting
+    text: "DIR 전환 뒤 입력을 주기 전에 해당 포트가 꺼져야 함 — 활성화 시간 식(tPZH(DIR to A) = tPLZ(DIR to B) + tPLH(B to A) 등)으로 지연 확인"
+    source: {doc: ds, page: 17, quote: "the B port of the device must be disabled before presenting it with an input"}
+  - id: gnd_first
+    class: startup
+    text: "GND 기준을 먼저 연결"
+    source: {doc: ds, page: 17, quote: "Always apply a ground reference to the GND pins first."}
+  - id: no_sequencing
+    class: startup
+    text: "전원 순서·상승 속도 요구 없음 (글리치 없는 순서 무관 전원 투입)"
+    source: {doc: ds, page: 17, quote: "without any supply sequencing requirements such as ramp order or ramp rate"}
+  - id: vcc_isolation
+    class: protection
+    text: "한쪽 전원이 GND이면 양쪽 I/O가 고임피던스 (누설은 Ioff)"
+    source: {doc: ds, page: 14, quote: "will enter a high-impedance state when either of the supplies are at GND"}
+  - id: ringing
+    class: setting
+    text: "강한 구동으로 가벼운 부하에서 빠른 에지 — 링잉 방지를 위해 임피던스 정합·부하 조건 고려"
+    source: {doc: ds, page: 13, quote: "impedance matching and load conditions should be considered to prevent"}
+  - id: layout_bypass
+    class: rail
+    text: "전원에 바이패스 캐패시터 사용 (VCCA·VCCB 각각)"
+    source: {doc: ds, page: 17, quote: "Bypass capacitors should be used on power supplies."}
+  - id: layout_short
+    class: setting
+    text: "과도한 부하를 피하려고 배선을 짧게"
+    source: {doc: ds, page: 17, quote: "Short trace lengths should be used to avoid excessive loading."}
+  - id: layout_rc_pads
+    class: setting
+    text: "시스템 요구에 따라 신호 경로에 부하 캐패시터·풀업 저항 패드를 두어 상승·하강 시간 조정"
+    source: {doc: ds, page: 17, quote: "Placing pads on the signal paths for loading capacitors or pullup resistors"}
+# 핀 표(DBV SOT-23-6). SCES515N p2 Table 4-1 Pin Functions의 'DBV, DCK, DRL, DPK' 열.
+pinmap:
+  - {num: "1", name: VCCA, page: 2}
+  - {num: "2", name: GND, page: 2}
+  - {num: "3", name: A, page: 2}
+  - {num: "4", name: B, page: 2}
+  - {num: "5", name: DIR, page: 2}
+  - {num: "6", name: VCCB, page: 2}
+codex:
+  status: done
+  date: "2026-12-26"
+  note: "ref_diff.json: 같음 203, 불일치 20, Codex 미추출 4 — 모두 다시 읽어 내 값 유지(고친 값 0). 불일치 20건은 ± 칸 10개 줄의 min·max 표기 차이"
+  kept:
+    - {key: rows.io_absmax.min, note: "p4 crop: MAX 칸 '±50'. ±는 대칭 한계라 min -50·max 50으로 나눠 적고 conditions에 원문 '±50'을 남김(R1 숫자 판정용). Codex는 글자 '±50'을 max에만"}
+    - {key: rows.io_absmax.max, note: "p4 '±50' → max 50 (위와 같은 표기 차이)"}
+    - {key: rows.icc_absmax.min, note: "p4 MAX 칸 '±100' → min -100"}
+    - {key: rows.icc_absmax.max, note: "p4 '±100' → max 100"}
+    - {key: rows.ii_dir_25.min, note: "p6 crop: MAX 칸 '±1' (TA = 25 °C) → min -1"}
+    - {key: rows.ii_dir_25.max, note: "p6 '±1' → max 1"}
+    - {key: rows.ii_dir_85.min, note: "p6 '±2' (TA = –40 to +85°C) → min -2"}
+    - {key: rows.ii_dir_85.max, note: "p6 '±2' → max 2"}
+    - {key: rows.ioff_a_25.min, note: "p6 Ioff A port '±1' → min -1"}
+    - {key: rows.ioff_a_25.max, note: "p6 '±1' → max 1"}
+    - {key: rows.ioff_a_85.min, note: "p6 Ioff A port '±2' → min -2"}
+    - {key: rows.ioff_a_85.max, note: "p6 '±2' → max 2"}
+    - {key: rows.ioff_b_25.min, note: "p6 Ioff B port '±1' → min -1"}
+    - {key: rows.ioff_b_25.max, note: "p6 '±1' → max 1"}
+    - {key: rows.ioff_b_85.min, note: "p6 Ioff B port '±2' → min -2"}
+    - {key: rows.ioff_b_85.max, note: "p6 '±2' → max 2"}
+    - {key: rows.ioz_25.min, note: "p6 IOZ '±1' → min -1"}
+    - {key: rows.ioz_25.max, note: "p6 '±1' → max 1"}
+    - {key: rows.ioz_85.min, note: "p6 IOZ '±2' → min -2"}
+    - {key: rows.ioz_85.max, note: "p6 '±2' → max 2"}
+    - {key: typical.fig8_1.conditions.VI, note: "p15 표 8-1 'Input voltage range 1.65V to 5.5V' — 그림 8-1의 설계 조건 표"}
+    - {key: typical.fig8_1.conditions.VO, note: "p15 표 8-1 'Output voltage range 1.65V to 5.5V'"}
+    - {key: typical.fig8_3.conditions.VI, note: "p16 8.2.2.1 'See Section 8.2.1.1' → 표 8-1 Input voltage range 1.65V to 5.5V"}
+    - {key: typical.fig8_3.conditions.VO, note: "p16 8.2.2.1이 8.2.1.1을 가리킴 → 표 8-1 Output voltage range 1.65V to 5.5V"}

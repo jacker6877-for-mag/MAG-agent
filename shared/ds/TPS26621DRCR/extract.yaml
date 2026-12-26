@@ -1,0 +1,103 @@
+# TPS26621DRCR 데이터시트 추출 (TPS2662 SLVSDT4F, 2021-12 개정). page는 PDF 쪽 번호(1부터).
+# 표 5개(핀 기능 p4, 절대 최대 정격 p5, 권장 동작 조건 p5, 열 정보 p6, 전기 특성 p6~7)를 옮겼다.
+# 전기 특성 표는 extract가 unreliable로 표시해 p6·p7을 crop 그림으로 열(MIN/TYP/MAX)을 확인했다.
+# 이 품번: TPS26621 (OVP 차단 조정형, 자동 재시도, 입력 쪽 역극성 보호), DRC(VSON-10).
+# 다른 품번(TPS26622/3 클램프, TPS26624/5 출력 역극성) 전용 줄은 conditions에 적었다.
+# 타이밍 표(7.6, p8)와 ESD 표는 다섯 표에 들지 않아 옮기지 않았다.
+# 표 머리 조건(전기 특성): -40°C ≤ TA = TJ ≤ +125°C, V(IN) = 24 V, V(SHDN) = 2 V, R(ILIM) = 267 kΩ, FLT = OPEN, C(OUT) = 1 µF, C(dVdT) = OPEN.
+mpn: TPS26621DRCR
+datasheet: {doc: SLVSDT4, rev: "F", file: LoadSwitch_TexasInstruments_TPS26621DRCR.pdf}
+rows:
+  # ---- 6 핀 기능 (4쪽). 값 = 핀 번호. PowerPAD 줄은 번호 칸이 '–'라 옮기지 않음
+  - {id: pin_in,   table: pin, param: "IN (Power) Input supply voltage", symbol: IN, conditions: "", min: null, typ: 1, max: null, unit: "-", page: 4}
+  - {id: pin_uvlo, table: pin, param: "UVLO (I) undervoltage lockout threshold setting input", symbol: UVLO, conditions: "", min: null, typ: 2, max: null, unit: "-", page: 4}
+  - {id: pin_ovp,  table: pin, param: "OVP (I) overvoltage protection threshold", symbol: OVP, conditions: "", min: null, typ: 3, max: null, unit: "-", page: 4}
+  - {id: pin_shdn, table: pin, param: "SHDN (I) Shutdown pin", symbol: SHDN, conditions: "", min: null, typ: 4, max: null, unit: "-", page: 4}
+  - {id: pin_rtn,  table: pin, param: "RTN Reference ground for all internal voltages", symbol: RTN, conditions: "", min: null, typ: 5, max: null, unit: "-", page: 4}
+  - {id: pin_gnd,  table: pin, param: "GND System ground", symbol: GND, conditions: "", min: null, typ: 6, max: null, unit: "-", page: 4}
+  - {id: pin_ilim, table: pin, param: "ILIM (I/O) current limit resistor to RTN", symbol: ILIM, conditions: "", min: null, typ: 7, max: null, unit: "-", page: 4}
+  - {id: pin_dvdt, table: pin, param: "dVdT (I/O) capacitor to RTN sets output slew rate", symbol: dVdT, conditions: "", min: null, typ: 8, max: null, unit: "-", page: 4}
+  - {id: pin_flt,  table: pin, param: "FLT (O) Fault event indicator, open drain", symbol: FLT, conditions: "", min: null, typ: 9, max: null, unit: "-", page: 4}
+  - {id: pin_out,  table: pin, param: "OUT (Power) Output voltage", symbol: OUT, conditions: "", min: null, typ: 10, max: null, unit: "-", page: 4}
+
+  # ---- 7.1 절대 최대 정격 (5쪽). all voltages referred to GND. 음수 부호는 원문 U+2013(–)
+  # Source current (IdVdT, IILIM, ISHDN) 줄은 칸 글자가 'Internally limited'라 옮기지 않음
+  - {id: vin_absmax,       table: abs_max, param: "Input voltage range", symbol: "IN, IN–OUT", conditions: "", min: -60, typ: null, max: 62, unit: V, page: 5}
+  - {id: vout_absmax_2462x, table: abs_max, param: "Input voltage range", symbol: OUT, conditions: "TPS26624 and TPS26625 Only (이 품번 아님). MIN 칸은 '–(60–VIN)'로 숫자가 아니라 null", min: null, typ: null, max: 62, unit: V, page: 5}
+  - {id: vin_absmax_10ms,  table: abs_max, param: "Input voltage range", symbol: "IN, IN–OUT", conditions: "10 ms transient, TA = 25 ℃", min: -70, typ: null, max: 70, unit: V, page: 5}
+  - {id: vhv_rtn_absmax,   table: abs_max, param: "Input voltage range", symbol: "[IN, OUT, FLT, SHDN] to RTN", conditions: "", min: -0.3, typ: null, max: 62, unit: V, page: 5}
+  - {id: vlv_rtn_absmax,   table: abs_max, param: "Input voltage range", symbol: "[UVLO, OVP, dVdT, ILIM] to RTN", conditions: "", min: -0.3, typ: null, max: 5, unit: V, page: 5}
+  - {id: vrtn_absmax,      table: abs_max, param: "Input voltage range", symbol: RTN, conditions: "", min: -60, typ: null, max: 0.3, unit: V, page: 5}
+  - {id: isink_absmax,     table: abs_max, param: "Sink current", symbol: "IFLT, IdVdT", conditions: "", min: null, typ: null, max: 10, unit: mA, page: 5}
+  - {id: tj_absmax,        table: abs_max, param: "Operating junction temperature", symbol: TJ, conditions: "", min: -40, typ: null, max: 150, unit: "°C", page: 5}
+  - {id: tj_tr_absmax,     table: abs_max, param: "Transient junction temperature", symbol: "", conditions: "MAX 칸은 'T(TSD)' — 숫자가 아니라 null", min: -65, typ: null, max: null, unit: "°C", page: 5}
+  - {id: tstg_absmax,      table: abs_max, param: "Storage temperature", symbol: Tstg, conditions: "", min: -65, typ: null, max: 150, unit: "°C", page: 5}
+
+  # ---- 7.3 권장 동작 조건 (5쪽). crop 그림으로 열 확인
+  - {id: vin_roc,    table: recommended, param: "Input voltage", symbol: IN, conditions: "", min: 4.5, typ: null, max: 60, unit: V, page: 5}
+  - {id: vout_roc,   table: recommended, param: "Input voltage", symbol: "OUT, FLT", conditions: "", min: 0, typ: null, max: 60, unit: V, page: 5}
+  - {id: vlv_roc,    table: recommended, param: "Input voltage", symbol: "UVLO, OVP, dVdT, ILIM", conditions: "", min: 0, typ: null, max: 4, unit: V, page: 5}
+  - {id: vshdn_roc,  table: recommended, param: "Input voltage", symbol: SHDN, conditions: "", min: 0, typ: null, max: 6, unit: V, page: 5}
+  - {id: rilim_roc,  table: recommended, param: "Resistance", symbol: ILIM, conditions: "", min: 7.5, typ: null, max: 267, unit: "kΩ", page: 5}
+  - {id: cext_roc,   table: recommended, param: "External capacitance", symbol: "IN, OUT", conditions: "", min: 0.01, typ: null, max: null, unit: "µF", page: 5}
+  - {id: cdvdt_roc,  table: recommended, param: "External capacitance", symbol: dVdT, conditions: "", min: 6.8, typ: null, max: null, unit: nF, page: 5}
+  - {id: tj_roc,     table: recommended, param: "Operating junction temperature", symbol: Tj, conditions: "", min: -40, typ: 25, max: 125, unit: "°C", page: 5}
+
+  # ---- 7.4 열 정보 (6쪽). DRC (VSON) 10 PINS 한 열뿐이라 typ 칸
+  - {id: th_rja,   table: thermal, param: "Junction-to-ambient thermal resistance", symbol: RθJA, conditions: "DRC (VSON) 10 PINS", min: null, typ: 44.8, max: null, unit: "°C/W", page: 6}
+  - {id: th_rjct,  table: thermal, param: "Junction-to-case (top) thermal resistance", symbol: "RθJC(top)", conditions: "DRC (VSON) 10 PINS", min: null, typ: 39.5, max: null, unit: "°C/W", page: 6}
+  - {id: th_rjb,   table: thermal, param: "Junction-to-board thermal resistance", symbol: RθJB, conditions: "DRC (VSON) 10 PINS", min: null, typ: 20.7, max: null, unit: "°C/W", page: 6}
+  - {id: th_pjt,   table: thermal, param: "Junction-to-top characterization parameter", symbol: ΨJT, conditions: "DRC (VSON) 10 PINS", min: null, typ: 0.5, max: null, unit: "°C/W", page: 6}
+  - {id: th_pjb,   table: thermal, param: "Junction-to-board characterization parameter", symbol: ΨJB, conditions: "DRC (VSON) 10 PINS", min: null, typ: 20.7, max: null, unit: "°C/W", page: 6}
+  - {id: th_rjcb,  table: thermal, param: "Junction-to-case (bottom) thermal resistance", symbol: "RθJC(bot)", conditions: "DRC (VSON) 10 PINS", min: null, typ: 3.4, max: null, unit: "°C/W", page: 6}
+
+  # ---- 7.5 전기 특성 (6쪽)
+  - {id: vin_ec,      table: electrical, param: "Operating input voltage", symbol: "V(IN)", conditions: "", min: 4.5, typ: null, max: 60, unit: V, page: 6}
+  - {id: porr,        table: electrical, param: "Internal POR threshold, rising", symbol: "V(PORR)", conditions: "", min: 3.54, typ: 3.73, max: 4.2, unit: V, page: 6}
+  - {id: por_hys,     table: electrical, param: "Internal POR hysteresis", symbol: "V(PORHys)", conditions: "", min: null, typ: 110, max: null, unit: mV, page: 6}
+  - {id: iq_on,       table: electrical, param: "Supply current", symbol: "IQ(ON)", conditions: "Enabled: V(SHDN) = 2 V", min: null, typ: 343, max: 482, unit: "µA", page: 6}
+  - {id: iq_off,      table: electrical, param: "Supply current", symbol: "IQ(OFF)", conditions: "V(SHDN) = 0 V", min: null, typ: 11.5, max: 25, unit: "µA", page: 6}
+  - {id: ivinr,       table: electrical, param: "Reverse Input supply current", symbol: "I(VINR)", conditions: "V(IN) = – 24 V, V(OUT) = 0 V", min: null, typ: 50, max: 130, unit: "µA", page: 6}
+  - {id: vovc,        table: electrical, param: "Over voltage clamp", symbol: "V(OVC)", conditions: "V(IN) > 40 V, ILOAD = 10 mA, TPS26622, TPS26623 Only (이 품번 아님)", min: 36, typ: 37.5, max: 40, unit: V, page: 6}
+  - {id: uvlor,       table: electrical, param: "UVLO threshold voltage, rising", symbol: "V(UVLOR)", conditions: "", min: 1.18, typ: 1.2, max: 1.23, unit: V, page: 6}
+  - {id: uvlof,       table: electrical, param: "UVLO threshold, Falling", symbol: "V(UVLOF)", conditions: "", min: 1.09, typ: 1.1, max: 1.135, unit: V, page: 6}
+  - {id: iuvlo_lo,    table: electrical, param: "UVLO Input Leakage Current", symbol: "I(UVLO)", conditions: "0 V ≤ V(UVLO) ≤ 3.5 V", min: -100, typ: 0, max: 100, unit: nA, page: 6}
+  - {id: iuvlo_5v,    table: electrical, param: "UVLO Input Leakage Current", symbol: "I(UVLO)", conditions: "V(UVLO) = 5 V", min: null, typ: 18.8, max: 38, unit: "µA", page: 6}
+  - {id: ovpr,        table: electrical, param: "Overvoltage threshold voltage, rising", symbol: "V(OVPR)", conditions: "", min: 1.18, typ: 1.2, max: 1.23, unit: V, page: 6}
+  - {id: ovpf,        table: electrical, param: "Overvoltage threshold, falling", symbol: "V(OVPF)", conditions: "", min: 1.09, typ: 1.12, max: 1.135, unit: V, page: 6}
+  - {id: iovp,        table: electrical, param: "OVP Input Leakage Current", symbol: "I(OVP)", conditions: "0 V ≤ V(OVP) ≤ 5 V", min: -100, typ: 0, max: 100, unit: nA, page: 6}
+  - {id: vshdn_open,  table: electrical, param: "Output voltage (SHDN pin open-circuit voltage)", symbol: "V(SHDN)", conditions: "I(SHDN) = 0.1 µA", min: 2.39, typ: 2.781, max: 3.1, unit: V, page: 6}
+  - {id: shutf,       table: electrical, param: "SHDN Threshold Voltage for Low IQ Shutdown, Falling", symbol: "V(SHUTF)", conditions: "", min: 0.9, typ: null, max: null, unit: V, page: 6}
+  - {id: shutr,       table: electrical, param: "SHDN Threshold, rising", symbol: "V(SHUTR)", conditions: "", min: null, typ: null, max: 1.8, unit: V, page: 6}
+  - {id: ishdn,       table: electrical, param: "Input current", symbol: "I(SHDN)", conditions: "V(SHDN) = 0.4 V", min: -10, typ: -2.4, max: null, unit: "µA", page: 6}
+  - {id: idvdt,       table: electrical, param: "dVdT Charging Current", symbol: "I(dVdT)", conditions: "V(dVdT) = 0V", min: 1.68, typ: 1.98, max: 2.33, unit: "µA", page: 6}
+  - {id: rdvdt,       table: electrical, param: "dVdT Discharging Resistance", symbol: "R(dVdT)", conditions: "V(SHDN) = 0 V, with I(dVdT) = 10mA sinking", min: null, typ: 13.1, max: 22, unit: "Ω", page: 6}
+  - {id: vdvdtmax,    table: electrical, param: "dVdT Max Capacitor Voltage", symbol: "V(dVdTmax)", conditions: "", min: 4, typ: 4.34, max: 4.75, unit: V, page: 6}
+  - {id: gain_dvdt,   table: electrical, param: "dVdT to OUT Gain", symbol: "GAIN(dVdT)", conditions: "V(OUT) /V(dVdT)", min: 23.9, typ: 24.6, max: 25.2, unit: V/V, page: 6}
+
+  # ---- 7.5 전기 특성 (계속, 7쪽)
+  - {id: vilim,       table: electrical, param: "ILIM bias voltage", symbol: "V(ILIM)", conditions: "", min: null, typ: 1, max: null, unit: V, page: 7}
+  - {id: iol_267k,    table: electrical, param: "Overload Current Limit", symbol: "I(OL)", conditions: "R(ILIM) = 267 kΩ, V(IN) – V(OUT) = 1 V", min: 0.02, typ: 0.025, max: 0.032, unit: A, page: 7}
+  - {id: iol_44k2,    table: electrical, param: "Overload Current Limit", symbol: "I(OL)", conditions: "R(ILIM) = 44.2 kΩ, V(IN) – V(OUT) = 1 V", min: 0.145, typ: 0.152, max: 0.159, unit: A, page: 7}
+  - {id: iol_26k7,    table: electrical, param: "Overload Current Limit", symbol: "I(OL)", conditions: "R(ILIM) = 26.7 kΩ, V(IN) – V(OUT) = 1 V", min: 0.237, typ: 0.25, max: 0.257, unit: A, page: 7}
+  - {id: iol_13k3,    table: electrical, param: "Overload Current Limit", symbol: "I(OL)", conditions: "R(ILIM) = 13.3 kΩ, V(IN) – V(OUT) = 1 V", min: 0.47, typ: 0.5, max: 0.52, unit: A, page: 7}
+  - {id: iol_8k25,    table: electrical, param: "Overload Current Limit", symbol: "I(OL)", conditions: "R(ILIM) = 8.25 kΩ, V(IN) – V(OUT) = 1 V", min: 0.757, typ: 0.8, max: 0.827, unit: A, page: 7}
+  - {id: iol_7k5,     table: electrical, param: "Overload Current Limit", symbol: "I(OL)", conditions: "R(ILIM) = 7.5 kΩ, V(IN) – V(OUT)= 1 V", min: 0.83, typ: 0.88, max: 0.91, unit: A, page: 7}
+  - {id: iol_open,    table: electrical, param: "Overload Current Limit", symbol: "I(OL_R-OPEN)", conditions: "R(ILIM)= OPEN, Open Resistor Current Limit (single point failure test: UL60950)", min: 8, typ: 15.5, max: 27, unit: mA, page: 7}
+  - {id: iol_short,   table: electrical, param: "Overload Current Limit", symbol: "I(OL_R-SHORT)", conditions: "R(ILIM)= SHORT, Shorted Resistor Current Limit (single point failure test: UL60950)", min: 31, typ: 39.3, max: 51, unit: mA, page: 7}
+  - {id: iscl,        table: electrical, param: "Short-Circuit Current Limit", symbol: "I(SCL)", conditions: "R(ILIM) = 7.5 kΩ, V(IN) – V(OUT)= 24 V", min: null, typ: 0.885, max: null, unit: A, page: 7}
+  - {id: ifasttrip,   table: electrical, param: "Fast-Trip Comparator Threshold", symbol: "I(FAST-TRIP)", conditions: "", min: null, typ: 1.6, max: null, unit: A, page: 7}
+  - {id: ron_25,      table: electrical, param: "RON", symbol: RON, conditions: "0.025 A ≤ I(OUT) ≤ 0.8 A, TJ = 25°C, R(ILIM) = 7.5 kΩ", min: 435, typ: 478, max: 521, unit: "mΩ", page: 7}
+  - {id: ron_85,      table: electrical, param: "RON", symbol: RON, conditions: "0.025 A ≤ I(OUT) ≤ 0.8A, TJ = 85°C, R(ILIM) = 7.5 kΩ", min: null, typ: 626, max: 685, unit: "mΩ", page: 7}
+  - {id: ron_full,    table: electrical, param: "RON", symbol: RON, conditions: "0.025 A ≤ I(OUT) ≤ 0.8A, – 40°C ≤ TJ ≤125°C, R(ILIM) = 7.5 kΩ", min: 250, typ: 478, max: 800, unit: "mΩ", page: 7}
+  - {id: ilkg_src,    table: electrical, param: "OUT Leakage Current in Off State", symbol: "Ilkg(OUT)", conditions: "V(IN) = 57 V, V(SHDN)= 0 V, V(OUT) = 0 V, Sourcing", min: null, typ: 4.38, max: 12, unit: "µA", page: 7}
+  - {id: ilkg_sink,   table: electrical, param: "OUT Leakage Current in Off State", symbol: "Ilkg(OUT)", conditions: "V(IN) = 0 V, V(SHDN)= 0 V, V(OUT) = 24 V, Sinking", min: null, typ: 7.27, max: 102, unit: "µA", page: 7}
+  - {id: ilkg_rev_in, table: electrical, param: "OUT Leakage Current in Off State", symbol: "Ilkg(OUT)", conditions: "V(IN) = – 57V, V(SHDN)= 0V, V(OUT) = 0V, Sinking", min: null, typ: null, max: 168, unit: "µA", page: 7}
+  - {id: ilkg_rev_out, table: electrical, param: "OUT leakage current under output reverse polarity condition", symbol: "Ilkg(OUT)", conditions: "V(IN) = 24 V, V(OUT) = – 24 V, V(SHDN) = 2 V, TP26624, TPS26625 Only (이 품번 아님)", min: null, typ: 450, max: null, unit: "µA", page: 7}
+  - {id: revth,       table: electrical, param: "V(IN) – V(OUT) threshold for reverse protection comparator, falling", symbol: "V(REVTH)", conditions: "", min: -71, typ: -54, max: -40, unit: mV, page: 7}
+  - {id: fwdth,       table: electrical, param: "V(IN) – V(OUT) threshold for reverse protection comparator, rising", symbol: "V(FWDTH)", conditions: "", min: 1.4, typ: 15, max: 30, unit: mV, page: 7}
+  - {id: rflt,        table: electrical, param: "FLT Pull-Down Resistance", symbol: "R(FLT)", conditions: "V(OVP) = 2 V, I(FLT) = 5mA sinking", min: 45, typ: 82.3, max: 145, unit: "Ω", page: 7}
+  - {id: iflt,        table: electrical, param: "FLT Input Leakage Current", symbol: "I(FLT)", conditions: "0 V ≤ V(FLT) ≤ 60 V", min: -100, typ: 0, max: 100, unit: nA, page: 7}
+  - {id: tsd,         table: electrical, param: "TSD Threshold, rising", symbol: "T(TSD)", conditions: "", min: null, typ: 155, max: null, unit: "°C", page: 7}
+  - {id: tsd_hyst,    table: electrical, param: "TSD Hysteresis", symbol: "T(TSDhyst)", conditions: "", min: null, typ: 10, max: null, unit: "°C", page: 7}
+  # Thermal Fault (Latch or Auto-Retry) 줄은 칸이 글자('Latch'/'Auto–retry')라 옮기지 않음. TPS26621은 Auto–retry.

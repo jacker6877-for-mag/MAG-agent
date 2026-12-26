@@ -328,6 +328,41 @@ class T(unittest.TestCase):
         blk.write_text("blocks: 1\n", encoding="utf-8")
         self.assertEqual(run(*base, "--blocks", str(blk)).returncode, 2)
 
+    def test_see_reference_item(self):
+        """참조 항목(see): 조건 항목만 판정하고 블록 항목은 summary·verdict에 세지 않는다."""
+        d = good()
+        d["items"][0].update(id="K01", cond="C01", result="fail")
+        d["items"].append({"id": "V001", "block": "b2", "kind": "calc", "target": "R11", "see": "K01"})
+        d["summary"], d["verdict"] = {"pass": 0, "fail": 1, "unknown": 0}, "fail"  # fail은 한 번만 센다
+        self.assertEqual(sv.check(d, self.base, blocks=["b", "b2"], conds=["C01"]), [])  # 참조 항목도 블록 항목으로 센다
+        for change, msg in (({"see": "V999"}, "see가 조건 항목"), ({"see": "V001"}, "see가 조건 항목"),
+                            ({"result": "fail"}, "result를 쓰지 않음"), ({"kind": "pin"}, "블록 항목이어야"),
+                            ({"cond": "C01"}, "블록 항목이어야")):
+            e = copy.deepcopy(d)
+            e["items"][1].update(change)
+            self.assertTrue(any(msg in x for x in sv.check(e, self.base)), (change, sv.check(e, self.base)))
+
+    def test_cli_pins_rules_conds_ok(self):
+        d = good()
+        d["items"][0].update(cond="C01")
+        d["items"] += [
+            {"id": "V002", "block": "b", "kind": "rating", "target": "R11", "see": "V001"},
+            {"id": "V003", "kind": "pin", "net": "A", "target": "A → 4", "expected": "e", "actual": "a", "result": "pass",
+             "basis": [{"doc": "D", "page": 3, "file": DS}]},
+            {"id": "V004", "kind": "erc", "expected": "ERC 오류 0", "actual": "0건", "result": "pass", "files": ["sch_check.json"]},
+            {"id": "V005", "kind": "rule", "expected": "e", "actual": "a", "result": "pass", "files": ["sch_check.json"]},
+        ]
+        d["summary"] = {"pass": 4, "fail": 0, "unknown": 0}
+        vf = self.base / "v.yaml"
+        vf.write_text(yaml.safe_dump(d, allow_unicode=True), encoding="utf-8")
+        (self.base / "pc.yaml").write_text(yaml.safe_dump({"nets": [{"net": "A", "pin": "4"}]}), encoding="utf-8")
+        (self.base / "sch_check.json").write_text(json.dumps({"items": [{"rule": "SCH-S03"}]}), encoding="utf-8")
+        (self.base / "conds.yaml").write_text(yaml.safe_dump({"conditions": [{"id": "C01"}]}), encoding="utf-8")
+        r = subprocess.run([sys.executable, str(SCRIPT), "check", str(vf), "--base", str(self.base), "--scope", "all",
+                            "--pins", str(self.base / "pc.yaml"), "--rules", str(self.base / "sch_check.json"),
+                            "--conds", str(self.base / "conds.yaml")], capture_output=True, text=True, encoding="utf-8")
+        self.assertEqual((r.returncode, r.stdout.strip()), (0, "정상"))
+
 
 if __name__ == "__main__":
     unittest.main()

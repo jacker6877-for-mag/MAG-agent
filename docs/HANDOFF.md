@@ -32,8 +32,8 @@
 | 버스 | 완료 11-30 | 같은 프로젝트에 `bus.py run` 하나만(잠금), `--once` 중 다른 주제 요청은 `unhandled` (L145, L326) |
 | 부품 parts | 실측 5차 완료, master af8ccda (12-04) | 근거 묶음(`parts_ref`)·Codex 독립 추출 미구현(L171), 풋프린트를 패키지 이름으로만 고름(L395) |
 | 기구 mech | PR #1·#2(12-11), #3(12-12), #4(12-15), 12-23 bde9e43 | Fusion에 사용자 문서가 열려 있으면 러너 멈춤(L91), 간섭 검사는 구간 분할 필수(L232) |
-| 회로 sch | PR #5(12-17) | 시트 병렬 실행 안 됨(L207), `pin_candidates` 내는 절차가 정의에 없음(L246) |
-| 회로 검증 sch-verify | PR #10(12-22), 12-23 병합 | 항목 묶음이 실행마다 달라져 조건 목록으로 고정 중(L461~464), C08·중복 미수정(L467) |
+| 회로 sch | PR #5(12-17) | 시트 병렬 실행 안 됨(L207), `pin_candidates` 절차는 12-26에 넣었고 무인 실행 전 |
+| 회로 검증 sch-verify | PR #10(12-22), 12-23 병합 | 항목 묶음이 실행마다 달라져 조건 목록으로 고정 중(L461~464), C08·참조 항목(`see`)은 12-26 수정, 새 정의로 실행 전 |
 | PCB pcb | pcb-core, 12-23 병합·push 44f1cb1(PR 없음) | `pcb.route` 게시판 실행 안 해 봄(L334), 자동 배선은 전원–신호 이격을 모름(L293) |
 | PCB 검증 | 같은 병합. 마지막 pcb.verify R-20261222-0039 pass 48(L407) | 풋프린트 랜드 대조가 sch-verify와 겹침(L455) |
 | 감시 watch | PR #9(12-22), 12-24 `watch` 에이전트 제거(담당 main) | 디스코드 웹훅·`stages.yaml` 초안 사용자 확인 전(L441, L471) |
@@ -44,15 +44,14 @@
 ## 5. 다음 할 일 (미완만. 항목 번호는 아래 표시의 기준)
 1. **spec v6 승격 + 요구사항 스킬 실측** — 사용자 결정 필요(승인). `interview-test` spec(v5)을 요구사항 스킬로 `functions[]`(`from`·`needs`)를 채워 v6으로 다시 승인. 파일: `projects/interview-test/00-Spec/spec.yaml`, `scripts/check_spec_contract.py --functions`. 선행: 없음. 완료: 계약 검사 통과 + 승인 표. (L502~503)
 2. **메인 감독을 하위 에이전트와 함께 실행** — 사용자 결정 필요(유료·승인). `--agents main,parts,…`로 범위 확인·게이트 보고서·사건 조치 확인, 카드가 열려 있을 때 멈춤 한계도 본다. 파일: `.claude/agents/main.md`, `scripts/bus_main.py`. 선행: 1. 같은 spec을 두 번 돌려 결과가 같은지도 비교한다(6차 실행은 1회뿐). 시험용 `projects/main-run6`의 승인 카드는 답하지 않은 채 남아 있다. 완료: 게이트 보고서와 사건 조치가 기록됨. (L503~504, 12-25 메인 세션 마지막 보고)
-3. **interview-test 회로 검증 잔여 닫기 (상태 불확실: 12-23 이후 진행 기록 없음)** — 사용자 결정 필요. 순서: ①자료 내려받기(승인됨) ②`parts.select` 비드 교체 조사 ③`sch.revise` 배터리 전압 감지 추가 → 소규모 재배선 ④`blocks.yaml`에 waiver·사유 ⑤`sch.verify` 재실행, 열린 카드 `R-20261222-0033`·`R-20261221-0011`·`R-20261222-0018` 답. 파일: `projects/interview-test/02-PCB/_temp/TRIAGE-0007/triage.md`, `04-Project/interview-test/agent/blocks.yaml`. 선행: ④의 문구는 사용자에게 보여 준 뒤. 완료: 카드 3장 닫힘, fail 0·unknown은 시제품 항목으로만. (L465~467, L407)
-4. **회로 정의·도구 소정리** — `sch-verify`: 조건 C08(VOL) 수정, 블록·조건 중복 항목은 조건만 판정(사용자 결정 완료). `sch.md`: `check`에 `--pins` 추가, `pin_candidates.yaml` 내는 절차 추가. 파일: `.claude/agents/sch.md`·`sch-verify.md`, `scripts/sch_verdict.py`, `shared/contracts/sch_verify_conditions.yaml`. PR #10 병합 뒤 `master`에서 sch-verify 단위 시험을 다시 돌린 적이 없으니 먼저 돌린다. 선행: 없음. 완료: 시험 통과 + 실행 1회로 `check --pins --rules --conds` 정상. (L467, L401, L246)
+3. **interview-test 회로 검증 잔여 닫기 (상태 불확실: 12-23 이후 진행 기록 없음)** — 사용자 결정 필요. 순서: ①자료 내려받기(승인됨) ②`parts.select` 비드 교체 조사 ③`sch.revise` 배터리 전압 감지 추가 → 소규모 재배선 ④`blocks.yaml`에 waiver·사유 ⑤`sch.verify` 재실행(12-26에 고친 C08·참조 항목 `see`·`sch`의 `--pins`가 실제 실행에서 지켜지는지도 본다), 열린 카드 `R-20261222-0033`·`R-20261221-0011`·`R-20261222-0018` 답. 파일: `projects/interview-test/02-PCB/_temp/TRIAGE-0007/triage.md`, `04-Project/interview-test/agent/blocks.yaml`. 선행: ④의 문구는 사용자에게 보여 준 뒤. 완료: 카드 3장 닫힘, fail 0·unknown은 시제품 항목으로만. (L465~467, L407)
 5. **부품 에이전트 확장 (`parts-core`)** — 사용자 결정 필요(`ds_figure.py` 결함 중 고칠 것). ①`parts_ref`(근거 묶음 `ref.yaml`) 만들기 + Codex 독립 대조, BQ25185·ESP32 우선 ②시작 전 R4 규칙(`expr`·`limit` 이름 영향 검사) ③풋프린트는 제조사 권장 랜드 우선 문구 ④`parts.md`·`mech.md`의 데이터시트 읽기 순서를 CLAUDE.md ①~④ 참조로. 파일: `.claude/agents/parts.md`·`mech.md`, `scripts/ds_ref.py`, `shared/bus/pipeline.yaml`. 선행: 없음. 완료: BQ25185 `ref.yaml`이 `lint --strict` 통과. (L171, L183, L195, L202, L395, L455)
 6. **PCB 풋프린트·검증 잔여** — 사용자 결정 필요. ①U4 BQ25185가 KiCad 표준 풋프린트라 TI 권장보다 0.175mm 길다 → `hw` 풋프린트로 교체할지 ②CC1 비아 0.5/0.3 유지 여부 ③J5 Codex 재대조 ④`pcb-verify` 랜드 대조 제거 여부(sch-verify와 중복, 상태 불확실) ⑤새 `hw` 풋프린트 3D 모델 없음. 파일: `shared/kicad/hw.pretty`, `.claude/agents/pcb-verify.md`, `scripts/footprint.py`. 선행: 3(회로가 바뀌면 넷리스트 다시 `load`). 완료: `pcb_verify.py footprint` 불일치 0. (L480, L408, L409, L455, L352)
 7. **`pcb.route` 게시판 실제 실행** — 사용자 결정 필요(유료). 지금 배선은 손 수정 1~44로 끝났고, `pcb.md` 절차 자체는 무인 실행으로 확인한 적 없음. 파일: `.claude/agents/pcb.md`, `shared/bus/topics.yaml`. 선행: 6 이후 권장. 완료: 사본 보드에서 L1 0건. (L334)
 8. **시제품 확인 목록** — 사용자 작업. 제작·주문 때 적층 7628/7628A를 두께 값으로 확인. 측정: I2S_MCLK 잡음, 마이크 잡음·직렬 22K 필요 여부(감도·THD), C409·C416 사이 GND 비아 납 흐름, ESP32 꺼지는 전압, 3.0~3.7V LED 색·밝기, 전원 끌 때 MIC1P/N 파형, LED 켤 때 +BAT·VDD_SYS 파형, 배터리 플러그 실물. 선행: 주문 결정. 완료: 결과를 5-1에 적음. (L407, L467, L131, L259)
 9. **대시보드 외부 개방** — 사용자 작업. `python dashboard/server.py --setup`, 공유기 8443 포트포워딩·방화벽, 인증서 기기별 설치(`dashboard/README.md`), 휴대폰·폴드 확인. 남은 소항목: 요금제 한도 표시 없음, 안 쓰는 `/api/agent`. 선행: 없음. 완료: `https://<DDNS 주소>:8443` 접속. (L423~431)
 10. **감시 설정 확인** — 사용자 결정 필요. `shared/bus/stages.yaml` 단계 목록(초안, `pcb.*` 포함) 확인, 디스코드 웹훅 주소를 `shared/bus/watch.local.json`(`discord_webhook`)에 사용자가 직접 넣기(에이전트는 안 만듦). 선행: 없음. 완료: 알림 1건 수신. (L441, L471)
-11. **설계 사유 보고서·시트 병렬 실행 결정** — 사용자 결정 필요. ①보고서(`scripts/sch_report.py`) 위치, 그림·계산표 추가 여부, `basis[].refs`를 `sch.md`에 적을지 ②시트 병렬 실행(부품 번호 잠금, 장부, 공용 라이브러리 쓰기, MCP 동시 사용 시험). 파일: `scripts/sch_report.py`, `scripts/bus_flow.py`, `scripts/sch_block.py`. 선행: 4와 `sch.md`를 같이 건드림. 완료: 결정이 기록됨. (L136~142, L207)
+11. **설계 사유 보고서·시트 병렬 실행 결정** — 사용자 결정 필요. ①보고서(`scripts/sch_report.py`) 위치, 그림·계산표 추가 여부, `basis[].refs`를 `sch.md`에 적을지 ②시트 병렬 실행(부품 번호 잠금, 장부, 공용 라이브러리 쓰기, MCP 동시 사용 시험). 파일: `scripts/sch_report.py`, `scripts/bus_flow.py`, `scripts/sch_block.py`. 선행: 없음(`sch.md`를 같이 건드리던 4는 12-26 완료). 완료: 결정이 기록됨. (L136~142, L207)
 12. **회로 잔여 소항목 (상태 불확실)** — `codex.sch_review`, `parts_needed` 일괄 승인, `sch_check`가 오류로 끝나면 이전 결과 파일이 남음, 연습 폴더 `projects/sch-smoke`·`SPIKE-sch-ldo` 정리, 상위 시트 외부 커넥터 도형 표시·장부 위치 `<K>/agent/`·TLV75533 `pinmap` 5번 핀 확인. 12-16 이후 기록 없음. 선행: 없음. 완료: 항목별로 처리하거나 삭제 결정. (L112~113, L208~209)
 13. **기구 interview-test 잔여 (상태 불확실)** — 공용 라이브러리 EC21A STEP이 외곽 모델인지(L93은 Alps 원본 등록, L231은 외곽 모델이라 어긋남, 뒤쪽 L231을 따름), 파생 파일(`placement.dxf` 등)·Fusion 부품 이름이 옛 번호, 12-14 목록(배터리 리드, 530470210 드릴, ES8311 대기 전류, 막힌 요청 R-20261209-0006). 파일: `shared/mech/parts/EC21A1540401/`, `projects/interview-test/01-Case/`. 선행: 없음. 완료: 확인 뒤 해당 줄 정리. (L98, L218, L231, L416)
 14. **정리 소항목** — 루트 `fusion_hang_*.png` 5개(삭제는 사용자 승인), 프롬프트 감사 잔여 2건(`parts.md:82`의 형식 기준 파일이 git 제외 `projects/`에 있음, 사용자 수준 kicad 서브에이전트와 sch의 잠금 파일 규칙 충돌 가능), 체크리스트 보류 6항목(IP 시험·EVT/DVT/PVT·안전·수명·보안·유해물질, 필요할 때 추가). 선행: 없음. 완료: 항목별 처리. (L474, L508, L506)
@@ -75,6 +74,7 @@
 - 12-23~24 메인 감독 설계·구현·실행 2~5차, `watch` 제거 (L483~L501)
 - 12-25 spec 계약 v6, 메인 PR #11·#12 병합(236fa65, 5b237db) (L502~L503)
 - 12-25~26 graphify 규칙·훅(6b0bba1, 97566ff), PR 병합 보고서 훅 db1091f (git log, HANDOFF 밖 기록)
+- 12-26 회로 정의·도구 소정리(`claude/sch-verify-core-29229c`, master 미병합): 조건 C08(부하가 풀다운뿐이면 Low 0V), 중복은 조건 항목만 판정·블록 항목은 `see` 참조(`sch_verdict.py` 검사 18번), `sch.md`에 `pin_candidates.yaml` 절차·`check --pins`. 시험 143건 통과, 기존 판정 `R-20261222-0007`에 `check --pins --rules --conds` 정상. 새 정의로 유료 실행은 안 함(3번 ⑤에서 확인)
 - 12-26 HANDOFF 정리: 원본 225 KB를 `docs/handoff-archive/HANDOFF-2026-12-26.md`로 옮기고 이 문서를 미완 항목 중심으로 다시 씀
 
 ## 6. 참고: 사용자 환경

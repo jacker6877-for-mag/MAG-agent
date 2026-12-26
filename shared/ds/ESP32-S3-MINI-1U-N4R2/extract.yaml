@@ -1,0 +1,175 @@
+# ESP32-S3-MINI-1U-N4R2 데이터시트 추출 (ESP32-S3-MINI-1 & MINI-1U Datasheet v1.7). page는 PDF 쪽 번호(1부터).
+# 이 품번: MINI-1U(외부 안테나 커넥터), 4 MB Quad SPI flash + 2 MB Quad SPI PSRAM, –40 ~ 85 °C (p3 표 1-1).
+# 표 5개 가운데 이 문서에 있는 것: 표 6-1 절대 최대 정격, 6-2 권장 동작 조건, 6-3 DC 특성, 6-4~6-7 전류 소모, 6-8·6-9 메모리 사양(전기 특성),
+#   표 3-1 핀 정의(핀 기능). 열 정보 표는 없다. RF 특성 표는 옮기지 않았다.
+# 음수 부호는 PDF에서 U+2013(–). 칸이 식인 값(VIH 0.75 × VDD, VOH 0.8 × VDD, VOL 0.1 × VDD, VIL·VIL_nRST의 Max 0.25 × VDD)은
+#   숫자 칸만 옮기거나(VIL·VIL_nRST의 Min –0.3) 옮기지 않고 ref.yaml 지침에 글로 두었다(ESP32-S3-WROOM-1U-N8R2 묶음과 같은 방식).
+mpn: ESP32-S3-MINI-1U-N4R2
+datasheet: {doc: "ESP32-S3-MINI-1 & MINI-1U Datasheet", rev: "v1.7", file: Module_EspressifSystems_ESP32-S3-MINI-1U-N4R2.pdf}
+rows:
+  # ---- 표 6-1 절대 최대 정격 (27쪽)
+  - {id: vdd33_absmax, table: abs_max, param: "Power supply voltage", symbol: VDD33, conditions: "", min: -0.3, typ: null, max: 3.6, unit: V, page: 27}
+  - {id: tstore_absmax, table: abs_max, param: "Storage temperature", symbol: TSTORE, conditions: "", min: -40, typ: null, max: 105, unit: "°C", page: 27}
+  # ---- 표 6-2 권장 동작 조건 (27쪽)
+  - {id: vdd33_roc, table: recommended, param: "Power supply voltage", symbol: VDD33, conditions: "", min: 3.0, typ: 3.3, max: 3.6, unit: V, page: 27}
+  - {id: ivdd_roc, table: recommended, param: "Current delivered by external power supply", symbol: IVDD, conditions: "외부 전원이 공급할 전류 (Min 칸)", min: 0.5, typ: null, max: null, unit: A, page: 27}
+  - {id: ta_roc, table: recommended, param: "Operating ambient temperature", symbol: TA, conditions: "", min: -40, typ: null, max: 85, unit: "°C", page: 27}
+  # ---- 표 6-3 DC 특성 (3.3 V, 25 °C) (27~28쪽). VDD = 해당 전원 영역 핀 전압(각주 1), VOH·VOL은 고임피던스 부하(각주 2)
+  - {id: cin, table: electrical, param: "Pin capacitance", symbol: CIN, conditions: "3.3 V, 25 °C", min: null, typ: 2, max: null, unit: pF, page: 27}
+  - {id: vil, table: electrical, param: "Low-level input voltage", symbol: VIL, conditions: "3.3 V, 25 °C. Max 칸은 '0.25 × VDD' (상대 값이라 null)", min: -0.3, typ: null, max: null, unit: V, page: 27}
+  - {id: iih, table: electrical, param: "High-level input current", symbol: IIH, conditions: "3.3 V, 25 °C", min: null, typ: null, max: 50, unit: nA, page: 27}
+  - {id: iil, table: electrical, param: "Low-level input current", symbol: IIL, conditions: "3.3 V, 25 °C", min: null, typ: null, max: 50, unit: nA, page: 27}
+  - {id: ioh, table: electrical, param: "High-level source current", symbol: IOH, conditions: "VDD = 3.3 V, VOH >= 2.64 V, PAD_DRIVER = 3", min: null, typ: 40, max: null, unit: mA, page: 27}
+  - {id: iol, table: electrical, param: "Low-level sink current", symbol: IOL, conditions: "VDD = 3.3 V, VOL = 0.495 V, PAD_DRIVER = 3", min: null, typ: 28, max: null, unit: mA, page: 27}
+  - {id: rpu, table: electrical, param: "Internal weak pull-up resistor", symbol: RPU, conditions: "3.3 V, 25 °C", min: null, typ: 45, max: null, unit: "kΩ", page: 27}
+  - {id: rpd, table: electrical, param: "Internal weak pull-down resistor", symbol: RPD, conditions: "3.3 V, 25 °C", min: null, typ: 45, max: null, unit: "kΩ", page: 27}
+  - {id: vil_nrst, table: electrical, param: "Chip reset voltage (EN voltage is within the specified range)", symbol: VIL_nRST, conditions: "3.3 V, 25 °C. Max 칸은 '0.25 × VDD' (상대 값이라 null)", min: -0.3, typ: null, max: null, unit: V, page: 28}
+  # ---- 표 6-4 Wi-Fi 전류, 활성 모드 (28쪽). 'Peak (mA)' 열 하나 — typ 칸에 둠(보증 최대 아님). 3.3 V, 25 °C, TX 듀티 100%, RX는 주변 장치 끔·CPU idle
+  - {id: i_wifi_tx_11b, table: electrical, param: "Current consumption, Wi-Fi TX (Peak)", symbol: I, conditions: "802.11b, 1 Mbps, @20.5 dBm; 3.3 V, 25 °C, 100% duty", min: null, typ: 355, max: null, unit: mA, page: 28}
+  - {id: i_wifi_tx_11g, table: electrical, param: "Current consumption, Wi-Fi TX (Peak)", symbol: I, conditions: "802.11g, 54 Mbps, @18 dBm; 3.3 V, 25 °C, 100% duty", min: null, typ: 297, max: null, unit: mA, page: 28}
+  - {id: i_wifi_tx_ht20, table: electrical, param: "Current consumption, Wi-Fi TX (Peak)", symbol: I, conditions: "802.11n, HT20, MCS 7, @17.5 dBm; 3.3 V, 25 °C, 100% duty", min: null, typ: 286, max: null, unit: mA, page: 28}
+  - {id: i_wifi_tx_ht40, table: electrical, param: "Current consumption, Wi-Fi TX (Peak)", symbol: I, conditions: "802.11n, HT40, MCS 7, @17 dBm; 3.3 V, 25 °C, 100% duty", min: null, typ: 285, max: null, unit: mA, page: 28}
+  - {id: i_wifi_rx_ht20, table: electrical, param: "Current consumption, Wi-Fi RX (Peak)", symbol: I, conditions: "802.11b/g/n, HT20; 3.3 V, 25 °C", min: null, typ: 95, max: null, unit: mA, page: 28}
+  - {id: i_wifi_rx_ht40, table: electrical, param: "Current consumption, Wi-Fi RX (Peak)", symbol: I, conditions: "802.11n, HT40; 3.3 V, 25 °C", min: null, typ: 97, max: null, unit: mA, page: 28}
+  # ---- 표 6-5 Bluetooth LE 전류, 활성 모드 (28쪽)
+  - {id: i_ble_tx_20, table: electrical, param: "Current consumption, Bluetooth LE TX (Peak)", symbol: I, conditions: "Bluetooth LE @ 20.0 dBm; 3.3 V, 25 °C, 100% duty", min: null, typ: 340, max: null, unit: mA, page: 28}
+  - {id: i_ble_tx_9, table: electrical, param: "Current consumption, Bluetooth LE TX (Peak)", symbol: I, conditions: "Bluetooth LE @ 9.0 dBm; 3.3 V, 25 °C, 100% duty", min: null, typ: 204, max: null, unit: mA, page: 28}
+  - {id: i_ble_tx_0, table: electrical, param: "Current consumption, Bluetooth LE TX (Peak)", symbol: I, conditions: "Bluetooth LE @ 0 dBm; 3.3 V, 25 °C, 100% duty", min: null, typ: 189, max: null, unit: mA, page: 28}
+  - {id: i_ble_tx_m15, table: electrical, param: "Current consumption, Bluetooth LE TX (Peak)", symbol: I, conditions: "Bluetooth LE @ –15.0 dBm; 3.3 V, 25 °C, 100% duty", min: null, typ: 118, max: null, unit: mA, page: 28}
+  - {id: i_ble_rx, table: electrical, param: "Current consumption, Bluetooth LE RX (Peak)", symbol: I, conditions: "Bluetooth LE; 3.3 V, 25 °C", min: null, typ: 93, max: null, unit: mA, page: 28}
+  # ---- 표 6-6 Modem-sleep 전류 (29쪽). 칩 데이터시트 발췌. Typ1 = 주변 클럭 모두 끔, Typ2 = 모두 켬(각주 1·2).
+  #      29쪽 본문: in-package PSRAM이 있으면(이 품번) 모듈 전류가 더 높을 수 있음. 각주 3: flash 접근 시 더 높음(80 Mbit/s, SPI 2-line 10 mA)
+  - {id: i_ms40_waiti_t1,  table: electrical, param: "Modem-sleep current, Typ1", symbol: I, conditions: "40 MHz, WAITI (Dual core in idle state), 주변 클럭 끔", min: null, typ: 13.2, max: null, unit: mA, page: 29}
+  - {id: i_ms40_waiti_t2,  table: electrical, param: "Modem-sleep current, Typ2", symbol: I, conditions: "40 MHz, WAITI (Dual core in idle state), 주변 클럭 켬", min: null, typ: 18.8, max: null, unit: mA, page: 29}
+  - {id: i_ms40_s32_t1,    table: electrical, param: "Modem-sleep current, Typ1", symbol: I, conditions: "40 MHz, Single core running 32-bit data access instructions, the other core in idle state", min: null, typ: 16.2, max: null, unit: mA, page: 29}
+  - {id: i_ms40_s32_t2,    table: electrical, param: "Modem-sleep current, Typ2", symbol: I, conditions: "40 MHz, Single core running 32-bit data access instructions, the other core in idle state", min: null, typ: 21.8, max: null, unit: mA, page: 29}
+  - {id: i_ms40_d32_t1,    table: electrical, param: "Modem-sleep current, Typ1", symbol: I, conditions: "40 MHz, Dual core running 32-bit data access instructions", min: null, typ: 18.7, max: null, unit: mA, page: 29}
+  - {id: i_ms40_d32_t2,    table: electrical, param: "Modem-sleep current, Typ2", symbol: I, conditions: "40 MHz, Dual core running 32-bit data access instructions", min: null, typ: 24.4, max: null, unit: mA, page: 29}
+  - {id: i_ms40_s128_t1,   table: electrical, param: "Modem-sleep current, Typ1", symbol: I, conditions: "40 MHz, Single core running 128-bit data access instructions, the other core in idle state", min: null, typ: 19.9, max: null, unit: mA, page: 29}
+  - {id: i_ms40_s128_t2,   table: electrical, param: "Modem-sleep current, Typ2", symbol: I, conditions: "40 MHz, Single core running 128-bit data access instructions, the other core in idle state", min: null, typ: 25.4, max: null, unit: mA, page: 29}
+  - {id: i_ms40_d128_t1,   table: electrical, param: "Modem-sleep current, Typ1", symbol: I, conditions: "40 MHz, Dual core running 128-bit data access instructions", min: null, typ: 23.0, max: null, unit: mA, page: 29}
+  - {id: i_ms40_d128_t2,   table: electrical, param: "Modem-sleep current, Typ2", symbol: I, conditions: "40 MHz, Dual core running 128-bit data access instructions", min: null, typ: 28.8, max: null, unit: mA, page: 29}
+  - {id: i_ms80_waiti_t1,  table: electrical, param: "Modem-sleep current, Typ1", symbol: I, conditions: "80 MHz, WAITI", min: null, typ: 22.0, max: null, unit: mA, page: 29}
+  - {id: i_ms80_waiti_t2,  table: electrical, param: "Modem-sleep current, Typ2", symbol: I, conditions: "80 MHz, WAITI", min: null, typ: 36.1, max: null, unit: mA, page: 29}
+  - {id: i_ms80_s32_t1,    table: electrical, param: "Modem-sleep current, Typ1", symbol: I, conditions: "80 MHz, Single core running 32-bit data access instructions, the other core in idle state", min: null, typ: 28.4, max: null, unit: mA, page: 29}
+  - {id: i_ms80_s32_t2,    table: electrical, param: "Modem-sleep current, Typ2", symbol: I, conditions: "80 MHz, Single core running 32-bit data access instructions, the other core in idle state", min: null, typ: 42.6, max: null, unit: mA, page: 29}
+  - {id: i_ms80_d32_t1,    table: electrical, param: "Modem-sleep current, Typ1", symbol: I, conditions: "80 MHz, Dual core running 32-bit data access instructions", min: null, typ: 33.1, max: null, unit: mA, page: 29}
+  - {id: i_ms80_d32_t2,    table: electrical, param: "Modem-sleep current, Typ2", symbol: I, conditions: "80 MHz, Dual core running 32-bit data access instructions", min: null, typ: 47.3, max: null, unit: mA, page: 29}
+  - {id: i_ms80_s128_t1,   table: electrical, param: "Modem-sleep current, Typ1", symbol: I, conditions: "80 MHz, Single core running 128-bit data access instructions, the other core in idle state", min: null, typ: 35.1, max: null, unit: mA, page: 29}
+  - {id: i_ms80_s128_t2,   table: electrical, param: "Modem-sleep current, Typ2", symbol: I, conditions: "80 MHz, Single core running 128-bit data access instructions, the other core in idle state", min: null, typ: 49.6, max: null, unit: mA, page: 29}
+  - {id: i_ms80_d128_t1,   table: electrical, param: "Modem-sleep current, Typ1", symbol: I, conditions: "80 MHz, Dual core running 128-bit data access instructions", min: null, typ: 41.8, max: null, unit: mA, page: 29}
+  - {id: i_ms80_d128_t2,   table: electrical, param: "Modem-sleep current, Typ2", symbol: I, conditions: "80 MHz, Dual core running 128-bit data access instructions", min: null, typ: 56.3, max: null, unit: mA, page: 29}
+  - {id: i_ms160_waiti_t1, table: electrical, param: "Modem-sleep current, Typ1", symbol: I, conditions: "160 MHz, WAITI", min: null, typ: 27.6, max: null, unit: mA, page: 29}
+  - {id: i_ms160_waiti_t2, table: electrical, param: "Modem-sleep current, Typ2", symbol: I, conditions: "160 MHz, WAITI", min: null, typ: 42.3, max: null, unit: mA, page: 29}
+  - {id: i_ms160_s32_t1,   table: electrical, param: "Modem-sleep current, Typ1", symbol: I, conditions: "160 MHz, Single core running 32-bit data access instructions, the other core in idle state", min: null, typ: 39.9, max: null, unit: mA, page: 29}
+  - {id: i_ms160_s32_t2,   table: electrical, param: "Modem-sleep current, Typ2", symbol: I, conditions: "160 MHz, Single core running 32-bit data access instructions, the other core in idle state", min: null, typ: 54.6, max: null, unit: mA, page: 29}
+  - {id: i_ms160_d32_t1,   table: electrical, param: "Modem-sleep current, Typ1", symbol: I, conditions: "160 MHz, Dual core running 32-bit data access instructions", min: null, typ: 49.6, max: null, unit: mA, page: 29}
+  - {id: i_ms160_d32_t2,   table: electrical, param: "Modem-sleep current, Typ2", symbol: I, conditions: "160 MHz, Dual core running 32-bit data access instructions", min: null, typ: 64.1, max: null, unit: mA, page: 29}
+  - {id: i_ms160_s128_t1,  table: electrical, param: "Modem-sleep current, Typ1", symbol: I, conditions: "160 MHz, Single core running 128-bit data access instructions, the other core in idle state", min: null, typ: 54.4, max: null, unit: mA, page: 29}
+  - {id: i_ms160_s128_t2,  table: electrical, param: "Modem-sleep current, Typ2", symbol: I, conditions: "160 MHz, Single core running 128-bit data access instructions, the other core in idle state", min: null, typ: 69.2, max: null, unit: mA, page: 29}
+  - {id: i_ms160_d128_t1,  table: electrical, param: "Modem-sleep current, Typ1", symbol: I, conditions: "160 MHz, Dual core running 128-bit data access instructions", min: null, typ: 66.7, max: null, unit: mA, page: 29}
+  - {id: i_ms160_d128_t2,  table: electrical, param: "Modem-sleep current, Typ2", symbol: I, conditions: "160 MHz, Dual core running 128-bit data access instructions", min: null, typ: 81.1, max: null, unit: mA, page: 29}
+  - {id: i_ms240_waiti_t1, table: electrical, param: "Modem-sleep current, Typ1", symbol: I, conditions: "240 MHz, WAITI", min: null, typ: 32.9, max: null, unit: mA, page: 29}
+  - {id: i_ms240_waiti_t2, table: electrical, param: "Modem-sleep current, Typ2", symbol: I, conditions: "240 MHz, WAITI", min: null, typ: 47.6, max: null, unit: mA, page: 29}
+  - {id: i_ms240_s32_t1,   table: electrical, param: "Modem-sleep current, Typ1", symbol: I, conditions: "240 MHz, Single core running 32-bit data access instructions, the other core in idle state", min: null, typ: 51.2, max: null, unit: mA, page: 29}
+  - {id: i_ms240_s32_t2,   table: electrical, param: "Modem-sleep current, Typ2", symbol: I, conditions: "240 MHz, Single core running 32-bit data access instructions, the other core in idle state", min: null, typ: 65.9, max: null, unit: mA, page: 29}
+  - {id: i_ms240_d32_t1,   table: electrical, param: "Modem-sleep current, Typ1", symbol: I, conditions: "240 MHz, Dual core running 32-bit data access instructions", min: null, typ: 66.2, max: null, unit: mA, page: 29}
+  - {id: i_ms240_d32_t2,   table: electrical, param: "Modem-sleep current, Typ2", symbol: I, conditions: "240 MHz, Dual core running 32-bit data access instructions", min: null, typ: 81.3, max: null, unit: mA, page: 29}
+  - {id: i_ms240_s128_t1,  table: electrical, param: "Modem-sleep current, Typ1", symbol: I, conditions: "240 MHz, Single core running 128-bit data access instructions, the other core in idle state", min: null, typ: 72.4, max: null, unit: mA, page: 29}
+  - {id: i_ms240_s128_t2,  table: electrical, param: "Modem-sleep current, Typ2", symbol: I, conditions: "240 MHz, Single core running 128-bit data access instructions, the other core in idle state", min: null, typ: 87.9, max: null, unit: mA, page: 29}
+  - {id: i_ms240_d128_t1,  table: electrical, param: "Modem-sleep current, Typ1", symbol: I, conditions: "240 MHz, Dual core running 128-bit data access instructions", min: null, typ: 91.7, max: null, unit: mA, page: 29}
+  - {id: i_ms240_d128_t2,  table: electrical, param: "Modem-sleep current, Typ2", symbol: I, conditions: "240 MHz, Dual core running 128-bit data access instructions", min: null, typ: 107.9, max: null, unit: mA, page: 29}
+  # ---- 표 6-7 저전력 모드 전류 (30쪽). 'Typ (µA)' 열. 각주 1: PSRAM 있으면 더함(2 MB 4-line PSRAM 3.3 V 40 µA — 이 품번)
+  - {id: i_lightsleep, table: electrical, param: "Current consumption, Light-sleep", symbol: I, conditions: "VDD_SPI and Wi-Fi are powered down, and all GPIOs are high-impedance. (PSRAM 소모 별도)", min: null, typ: 240, max: null, unit: "µA", page: 30}
+  - {id: i_deepsleep_ulp_fsm, table: electrical, param: "Current consumption, Deep-sleep", symbol: I, conditions: "The ULP co-processor is powered on, ULP-FSM", min: null, typ: 170, max: null, unit: "µA", page: 30}
+  - {id: i_deepsleep_ulp_riscv, table: electrical, param: "Current consumption, Deep-sleep", symbol: I, conditions: "The ULP co-processor is powered on, ULP-RISC-V", min: null, typ: 190, max: null, unit: "µA", page: 30}
+  - {id: i_deepsleep_ulp_sensor, table: electrical, param: "Current consumption, Deep-sleep", symbol: I, conditions: "ULP sensor-monitored pattern (각주 3: touch sensor duty cycle 1%)", min: null, typ: 18, max: null, unit: "µA", page: 30}
+  - {id: i_deepsleep_rtc_periph, table: electrical, param: "Current consumption, Deep-sleep", symbol: I, conditions: "RTC memory and RTC peripherals are powered up.", min: null, typ: 8, max: null, unit: "µA", page: 30}
+  - {id: i_deepsleep_rtc_mem, table: electrical, param: "Current consumption, Deep-sleep", symbol: I, conditions: "RTC memory is powered up. RTC peripherals are powered down.", min: null, typ: 7, max: null, unit: "µA", page: 30}
+  - {id: i_poweroff, table: electrical, param: "Current consumption, Power off", symbol: I, conditions: "EN is set to low level. The chip is shut down.", min: null, typ: 1, max: null, unit: "µA", page: 30}
+  # ---- 표 6-8 Flash 사양 (30쪽). 메모리 제조사 값(설계·특성 보증, 전수 시험 아님). 이 품번 4 MB = 32 Mb
+  - {id: flash_vcc_1v8, table: electrical, param: "Flash power supply voltage (1.8 V)", symbol: VCC, conditions: "1.8 V flash", min: 1.65, typ: 1.80, max: 2.00, unit: V, page: 30}
+  - {id: flash_vcc_3v3, table: electrical, param: "Flash power supply voltage (3.3 V)", symbol: VCC, conditions: "3.3 V flash", min: 2.7, typ: 3.3, max: 3.6, unit: V, page: 30}
+  - {id: flash_fc, table: electrical, param: "Flash maximum clock frequency", symbol: FC, conditions: "", min: 80, typ: null, max: null, unit: MHz, page: 30}
+  - {id: flash_pe_cycles, table: electrical, param: "Flash program/erase cycles", symbol: "—", conditions: "표의 Parameter 칸이 '—'", min: 100000, typ: null, max: null, unit: cycles, page: 30}
+  - {id: flash_tret, table: electrical, param: "Flash data retention time", symbol: TRET, conditions: "", min: 20, typ: null, max: null, unit: years, page: 30}
+  - {id: flash_tpp, table: electrical, param: "Flash page program time", symbol: TPP, conditions: "", min: null, typ: 0.8, max: 5, unit: ms, page: 30}
+  - {id: flash_tse, table: electrical, param: "Flash sector erase time (4 KB)", symbol: TSE, conditions: "", min: null, typ: 70, max: 500, unit: ms, page: 30}
+  - {id: flash_tbe1, table: electrical, param: "Flash block erase time (32 KB)", symbol: TBE1, conditions: "", min: null, typ: 0.2, max: 2, unit: s, page: 30}
+  - {id: flash_tbe2, table: electrical, param: "Flash block erase time (64 KB)", symbol: TBE2, conditions: "", min: null, typ: 0.3, max: 3, unit: s, page: 30}
+  - {id: flash_tce_16mb, table: electrical, param: "Flash chip erase time (16 Mb)", symbol: TCE, conditions: "16 Mb flash (이 품번 아님)", min: null, typ: 7, max: 20, unit: s, page: 30}
+  - {id: flash_tce_32mb, table: electrical, param: "Flash chip erase time (32 Mb)", symbol: TCE, conditions: "32 Mb flash (이 품번: 4 MB)", min: null, typ: 20, max: 60, unit: s, page: 30}
+  - {id: flash_tce_64mb, table: electrical, param: "Flash chip erase time (64 Mb)", symbol: TCE, conditions: "64 Mb flash (이 품번 아님)", min: null, typ: 25, max: 100, unit: s, page: 30}
+  - {id: flash_tce_128mb, table: electrical, param: "Flash chip erase time (128 Mb)", symbol: TCE, conditions: "128 Mb flash (이 품번 아님)", min: null, typ: 60, max: 200, unit: s, page: 30}
+  - {id: flash_tce_256mb, table: electrical, param: "Flash chip erase time (256 Mb)", symbol: TCE, conditions: "256 Mb flash (이 품번 아님)", min: null, typ: 70, max: 300, unit: s, page: 30}
+  # ---- 표 6-9 PSRAM 사양 (31쪽)
+  - {id: psram_vcc_1v8, table: electrical, param: "PSRAM power supply voltage (1.8 V)", symbol: VCC, conditions: "1.8 V PSRAM", min: 1.62, typ: 1.80, max: 1.98, unit: V, page: 31}
+  - {id: psram_vcc_3v3, table: electrical, param: "PSRAM power supply voltage (3.3 V)", symbol: VCC, conditions: "3.3 V PSRAM", min: 2.7, typ: 3.3, max: 3.6, unit: V, page: 31}
+  - {id: psram_fc, table: electrical, param: "PSRAM maximum clock frequency", symbol: FC, conditions: "", min: 80, typ: null, max: null, unit: MHz, page: 31}
+
+  # ---- 표 3-1 핀 정의 (11~12쪽). 값 = 핀 번호. GND는 표에 '1, 2, 42, 43, 46-65' 한 줄 — 번호마다 한 줄로 나눔
+  - {id: pin_gnd_1,  table: pin, param: "GND (P) 핀 번호", symbol: GND, conditions: "", min: null, typ: 1, max: null, unit: "-", page: 11}
+  - {id: pin_gnd_2,  table: pin, param: "GND (P) 핀 번호", symbol: GND, conditions: "", min: null, typ: 2, max: null, unit: "-", page: 11}
+  - {id: pin_3v3,    table: pin, param: "3V3 (P) Power supply", symbol: 3V3, conditions: "", min: null, typ: 3, max: null, unit: "-", page: 11}
+  - {id: pin_io0,    table: pin, param: "IO0 (I/O/T) RTC_GPIO0, GPIO0", symbol: IO0, conditions: "", min: null, typ: 4, max: null, unit: "-", page: 11}
+  - {id: pin_io1,    table: pin, param: "IO1 (I/O/T) ADC1_CH0", symbol: IO1, conditions: "", min: null, typ: 5, max: null, unit: "-", page: 11}
+  - {id: pin_io2,    table: pin, param: "IO2 (I/O/T) ADC1_CH1", symbol: IO2, conditions: "", min: null, typ: 6, max: null, unit: "-", page: 11}
+  - {id: pin_io3,    table: pin, param: "IO3 (I/O/T) ADC1_CH2", symbol: IO3, conditions: "", min: null, typ: 7, max: null, unit: "-", page: 11}
+  - {id: pin_io4,    table: pin, param: "IO4 (I/O/T) ADC1_CH3", symbol: IO4, conditions: "", min: null, typ: 8, max: null, unit: "-", page: 11}
+  - {id: pin_io5,    table: pin, param: "IO5 (I/O/T) ADC1_CH4", symbol: IO5, conditions: "", min: null, typ: 9, max: null, unit: "-", page: 11}
+  - {id: pin_io6,    table: pin, param: "IO6 (I/O/T) ADC1_CH5", symbol: IO6, conditions: "", min: null, typ: 10, max: null, unit: "-", page: 11}
+  - {id: pin_io7,    table: pin, param: "IO7 (I/O/T) ADC1_CH6", symbol: IO7, conditions: "", min: null, typ: 11, max: null, unit: "-", page: 11}
+  - {id: pin_io8,    table: pin, param: "IO8 (I/O/T) ADC1_CH7", symbol: IO8, conditions: "", min: null, typ: 12, max: null, unit: "-", page: 11}
+  - {id: pin_io9,    table: pin, param: "IO9 (I/O/T) ADC1_CH8", symbol: IO9, conditions: "", min: null, typ: 13, max: null, unit: "-", page: 11}
+  - {id: pin_io10,   table: pin, param: "IO10 (I/O/T) ADC1_CH9", symbol: IO10, conditions: "", min: null, typ: 14, max: null, unit: "-", page: 11}
+  - {id: pin_io11,   table: pin, param: "IO11 (I/O/T) ADC2_CH0", symbol: IO11, conditions: "", min: null, typ: 15, max: null, unit: "-", page: 11}
+  - {id: pin_io12,   table: pin, param: "IO12 (I/O/T) ADC2_CH1", symbol: IO12, conditions: "", min: null, typ: 16, max: null, unit: "-", page: 11}
+  - {id: pin_io13,   table: pin, param: "IO13 (I/O/T) ADC2_CH2", symbol: IO13, conditions: "", min: null, typ: 17, max: null, unit: "-", page: 11}
+  - {id: pin_io14,   table: pin, param: "IO14 (I/O/T) ADC2_CH3", symbol: IO14, conditions: "", min: null, typ: 18, max: null, unit: "-", page: 11}
+  - {id: pin_io15,   table: pin, param: "IO15 (I/O/T) U0RTS, ADC2_CH4, XTAL_32K_P", symbol: IO15, conditions: "", min: null, typ: 19, max: null, unit: "-", page: 11}
+  - {id: pin_io16,   table: pin, param: "IO16 (I/O/T) U0CTS, ADC2_CH5, XTAL_32K_N", symbol: IO16, conditions: "", min: null, typ: 20, max: null, unit: "-", page: 11}
+  - {id: pin_io17,   table: pin, param: "IO17 (I/O/T) U1TXD, ADC2_CH6", symbol: IO17, conditions: "", min: null, typ: 21, max: null, unit: "-", page: 11}
+  - {id: pin_io18,   table: pin, param: "IO18 (I/O/T) U1RXD, ADC2_CH7, CLK_OUT3", symbol: IO18, conditions: "", min: null, typ: 22, max: null, unit: "-", page: 11}
+  - {id: pin_io19,   table: pin, param: "IO19 (I/O/T) U1RTS, ADC2_CH8, CLK_OUT2, USB_D-", symbol: IO19, conditions: "", min: null, typ: 23, max: null, unit: "-", page: 11}
+  - {id: pin_io20,   table: pin, param: "IO20 (I/O/T) U1CTS, ADC2_CH9, CLK_OUT1, USB_D+", symbol: IO20, conditions: "", min: null, typ: 24, max: null, unit: "-", page: 11}
+  - {id: pin_io21,   table: pin, param: "IO21 (I/O/T) RTC_GPIO21, GPIO21", symbol: IO21, conditions: "", min: null, typ: 25, max: null, unit: "-", page: 11}
+  - {id: pin_io26,   table: pin, param: "IO26 (I/O/T) SPICS1, GPIO26", symbol: IO26, conditions: "각주 b: -N4R2 품번(이 품번)은 IO26이 내장 PSRAM에 연결되어 다른 용도로 못 씀", min: null, typ: 26, max: null, unit: "-", page: 11}
+  - {id: pin_io47,   table: pin, param: "IO47 (I/O/T) SPICLK_P_DIFF, GPIO47", symbol: IO47, conditions: "", min: null, typ: 27, max: null, unit: "-", page: 11}
+  - {id: pin_io33,   table: pin, param: "IO33 (I/O/T) SPIIO4, GPIO33", symbol: IO33, conditions: "", min: null, typ: 28, max: null, unit: "-", page: 11}
+  - {id: pin_io34,   table: pin, param: "IO34 (I/O/T) SPIIO5, GPIO34", symbol: IO34, conditions: "", min: null, typ: 29, max: null, unit: "-", page: 11}
+  - {id: pin_io48,   table: pin, param: "IO48 (I/O/T) SPICLK_N_DIFF, GPIO48", symbol: IO48, conditions: "", min: null, typ: 30, max: null, unit: "-", page: 11}
+  - {id: pin_io35,   table: pin, param: "IO35 (I/O/T) SPIIO6, GPIO35", symbol: IO35, conditions: "", min: null, typ: 31, max: null, unit: "-", page: 11}
+  - {id: pin_io36,   table: pin, param: "IO36 (I/O/T) SPIIO7, GPIO36", symbol: IO36, conditions: "", min: null, typ: 32, max: null, unit: "-", page: 11}
+  - {id: pin_io37,   table: pin, param: "IO37 (I/O/T) SPIDQS, GPIO37", symbol: IO37, conditions: "", min: null, typ: 33, max: null, unit: "-", page: 11}
+  - {id: pin_io38,   table: pin, param: "IO38 (I/O/T) GPIO38", symbol: IO38, conditions: "", min: null, typ: 34, max: null, unit: "-", page: 11}
+  - {id: pin_io39,   table: pin, param: "IO39 (I/O/T) MTCK, GPIO39", symbol: IO39, conditions: "", min: null, typ: 35, max: null, unit: "-", page: 11}
+  - {id: pin_io40,   table: pin, param: "IO40 (I/O/T) MTDO, GPIO40", symbol: IO40, conditions: "", min: null, typ: 36, max: null, unit: "-", page: 11}
+  - {id: pin_io41,   table: pin, param: "IO41 (I/O/T) MTDI, GPIO41", symbol: IO41, conditions: "", min: null, typ: 37, max: null, unit: "-", page: 11}
+  - {id: pin_io42,   table: pin, param: "IO42 (I/O/T) MTMS, GPIO42", symbol: IO42, conditions: "", min: null, typ: 38, max: null, unit: "-", page: 12}
+  - {id: pin_txd0,   table: pin, param: "TXD0 (I/O/T) U0TXD, GPIO43", symbol: TXD0, conditions: "", min: null, typ: 39, max: null, unit: "-", page: 12}
+  - {id: pin_rxd0,   table: pin, param: "RXD0 (I/O/T) U0RXD, GPIO44", symbol: RXD0, conditions: "", min: null, typ: 40, max: null, unit: "-", page: 12}
+  - {id: pin_io45,   table: pin, param: "IO45 (I/O/T) GPIO45", symbol: IO45, conditions: "", min: null, typ: 41, max: null, unit: "-", page: 12}
+  - {id: pin_gnd_42, table: pin, param: "GND (P) 핀 번호", symbol: GND, conditions: "", min: null, typ: 42, max: null, unit: "-", page: 11}
+  - {id: pin_gnd_43, table: pin, param: "GND (P) 핀 번호", symbol: GND, conditions: "", min: null, typ: 43, max: null, unit: "-", page: 11}
+  - {id: pin_io46,   table: pin, param: "IO46 (I/O/T) GPIO46", symbol: IO46, conditions: "", min: null, typ: 44, max: null, unit: "-", page: 12}
+  - {id: pin_en,     table: pin, param: "EN (I) High: on, enables the chip. Low: off. Do not leave the EN pin floating.", symbol: EN, conditions: "", min: null, typ: 45, max: null, unit: "-", page: 12}
+  - {id: pin_gnd_46, table: pin, param: "GND (P) 핀 번호", symbol: GND, conditions: "", min: null, typ: 46, max: null, unit: "-", page: 11}
+  - {id: pin_gnd_47, table: pin, param: "GND (P) 핀 번호", symbol: GND, conditions: "", min: null, typ: 47, max: null, unit: "-", page: 11}
+  - {id: pin_gnd_48, table: pin, param: "GND (P) 핀 번호", symbol: GND, conditions: "", min: null, typ: 48, max: null, unit: "-", page: 11}
+  - {id: pin_gnd_49, table: pin, param: "GND (P) 핀 번호", symbol: GND, conditions: "", min: null, typ: 49, max: null, unit: "-", page: 11}
+  - {id: pin_gnd_50, table: pin, param: "GND (P) 핀 번호", symbol: GND, conditions: "", min: null, typ: 50, max: null, unit: "-", page: 11}
+  - {id: pin_gnd_51, table: pin, param: "GND (P) 핀 번호", symbol: GND, conditions: "", min: null, typ: 51, max: null, unit: "-", page: 11}
+  - {id: pin_gnd_52, table: pin, param: "GND (P) 핀 번호", symbol: GND, conditions: "", min: null, typ: 52, max: null, unit: "-", page: 11}
+  - {id: pin_gnd_53, table: pin, param: "GND (P) 핀 번호", symbol: GND, conditions: "", min: null, typ: 53, max: null, unit: "-", page: 11}
+  - {id: pin_gnd_54, table: pin, param: "GND (P) 핀 번호", symbol: GND, conditions: "", min: null, typ: 54, max: null, unit: "-", page: 11}
+  - {id: pin_gnd_55, table: pin, param: "GND (P) 핀 번호", symbol: GND, conditions: "", min: null, typ: 55, max: null, unit: "-", page: 11}
+  - {id: pin_gnd_56, table: pin, param: "GND (P) 핀 번호", symbol: GND, conditions: "", min: null, typ: 56, max: null, unit: "-", page: 11}
+  - {id: pin_gnd_57, table: pin, param: "GND (P) 핀 번호", symbol: GND, conditions: "", min: null, typ: 57, max: null, unit: "-", page: 11}
+  - {id: pin_gnd_58, table: pin, param: "GND (P) 핀 번호", symbol: GND, conditions: "", min: null, typ: 58, max: null, unit: "-", page: 11}
+  - {id: pin_gnd_59, table: pin, param: "GND (P) 핀 번호", symbol: GND, conditions: "", min: null, typ: 59, max: null, unit: "-", page: 11}
+  - {id: pin_gnd_60, table: pin, param: "GND (P) 핀 번호", symbol: GND, conditions: "", min: null, typ: 60, max: null, unit: "-", page: 11}
+  - {id: pin_gnd_61, table: pin, param: "GND (P) 핀 번호", symbol: GND, conditions: "그림 9-1(p41)에는 61번이 'EPAD'로 그려져 있음", min: null, typ: 61, max: null, unit: "-", page: 11}
+  - {id: pin_gnd_62, table: pin, param: "GND (P) 핀 번호", symbol: GND, conditions: "", min: null, typ: 62, max: null, unit: "-", page: 11}
+  - {id: pin_gnd_63, table: pin, param: "GND (P) 핀 번호", symbol: GND, conditions: "", min: null, typ: 63, max: null, unit: "-", page: 11}
+  - {id: pin_gnd_64, table: pin, param: "GND (P) 핀 번호", symbol: GND, conditions: "", min: null, typ: 64, max: null, unit: "-", page: 11}
+  - {id: pin_gnd_65, table: pin, param: "GND (P) 핀 번호", symbol: GND, conditions: "", min: null, typ: 65, max: null, unit: "-", page: 11}

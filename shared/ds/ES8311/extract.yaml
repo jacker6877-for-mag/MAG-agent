@@ -1,0 +1,76 @@
+# ES8311 데이터시트 추출 (Everest Semiconductor ES8311 Revision 7.0, January 2020, 유통사 사본 PDF). page는 PDF 쪽 번호(1부터).
+# 표 다섯 가운데 이 문서에 있는 것: 절대 최대 정격(p8), 권장 동작 조건(p8), 전기 특성(p8 ADC, p9 DAC·전력·디지털 레벨), 핀 기능(p3).
+# 열 정보 표는 문서에 없다.
+# 칸이 식인 줄(Analog/Digital Input Voltage Range AGND-0.3V ~ AVDD+0.3V 등, Full Scale Input/Output Level AVDD/3.3,
+#   Input High-level Voltage 0.7*PVDD, Output High-level Voltage PVDD)은 rows에 넣지 않고 ref.yaml 지침에 글로 옮겼다.
+# 직렬 오디오 포트 타이밍(p9~10)·I2C 타이밍(p10) 표는 다섯 표 밖이라 옮기지 않았다.
+# 'Gain Error ±5'·'Passband Ripple ±0.05' 같은 ± 값은 max 칸에 크기만 두고 conditions에 원문을 적었다.
+# ADC 시험 조건(p8): AVDD=3.3V, DVDD=3.3V, AGND=0V, DGND=0V, Ambient temperature=25°C, Fs=48 KHz, MCLK/LRCK=256. DAC(p8~9)도 같다.
+mpn: ES8311
+datasheet: {doc: ES8311, rev: "7.0", file: Other_EverestSemiconductor_ES8311_copy.pdf}
+rows:
+  # ---- 2. PIN OUT AND DESCRIPTION (3쪽). 값 = 핀 번호. 21번 PGND는 표에 없고 전형 회로 그림(p4)에만 있다 — rows에 넣지 않음(ref.yaml pinmap에 p4로)
+  - {id: pin_cclk,   table: pin, param: "CCLK (I) I2C clock", symbol: CCLK, conditions: "", min: null, typ: 1, max: null, unit: "-", page: 3}
+  - {id: pin_mclk,   table: pin, param: "MCLK (I) Master clock", symbol: MCLK, conditions: "", min: null, typ: 2, max: null, unit: "-", page: 3}
+  - {id: pin_pvdd,   table: pin, param: "PVDD Power supply for the digital input and output", symbol: PVDD, conditions: "", min: null, typ: 3, max: null, unit: "-", page: 3}
+  - {id: pin_dvdd,   table: pin, param: "DVDD Digital power supply", symbol: DVDD, conditions: "", min: null, typ: 4, max: null, unit: "-", page: 3}
+  - {id: pin_dgnd,   table: pin, param: "DGND Digital power supply (ground)", symbol: DGND, conditions: "", min: null, typ: 5, max: null, unit: "-", page: 3}
+  - {id: pin_sclk,   table: pin, param: "SCLK/DMIC_SCL (I/O) Serial data bit clock/DMIC bit clock", symbol: SCLK/DMIC_SCL, conditions: "", min: null, typ: 6, max: null, unit: "-", page: 3}
+  - {id: pin_asdout, table: pin, param: "ASDOUT (O) ADC serial data output", symbol: ASDOUT, conditions: "", min: null, typ: 7, max: null, unit: "-", page: 3}
+  - {id: pin_lrck,   table: pin, param: "LRCK (I/O) Serial data left and right channel frame clock", symbol: LRCK, conditions: "", min: null, typ: 8, max: null, unit: "-", page: 3}
+  - {id: pin_dsdin,  table: pin, param: "DSDIN (I) DAC serial data input", symbol: DSDIN, conditions: "", min: null, typ: 9, max: null, unit: "-", page: 3}
+  - {id: pin_agnd,   table: pin, param: "AGND Analog power supply (ground)", symbol: AGND, conditions: "", min: null, typ: 10, max: null, unit: "-", page: 3}
+  - {id: pin_avdd,   table: pin, param: "AVDD Analog power supply", symbol: AVDD, conditions: "", min: null, typ: 11, max: null, unit: "-", page: 3}
+  - {id: pin_outp,   table: pin, param: "OUTP (O) Differential analog output", symbol: OUTP, conditions: "", min: null, typ: 12, max: null, unit: "-", page: 3}
+  - {id: pin_outn,   table: pin, param: "OUTN (O) Differential analog output", symbol: OUTN, conditions: "", min: null, typ: 13, max: null, unit: "-", page: 3}
+  - {id: pin_dacvref, table: pin, param: "DACVREF Filtering capacitor connection", symbol: DACVREF, conditions: "", min: null, typ: 14, max: null, unit: "-", page: 3}
+  - {id: pin_adcvref, table: pin, param: "ADCVREF Filtering capacitor connection", symbol: ADCVREF, conditions: "", min: null, typ: 15, max: null, unit: "-", page: 3}
+  - {id: pin_vmid,   table: pin, param: "VMID Filtering capacitor connection", symbol: VMID, conditions: "", min: null, typ: 16, max: null, unit: "-", page: 3}
+  - {id: pin_mic1n,  table: pin, param: "MIC1N (I) Mic input", symbol: MIC1N, conditions: "", min: null, typ: 17, max: null, unit: "-", page: 3}
+  - {id: pin_mic1p,  table: pin, param: "MIC1P/DMIC_SDA (I) Mic input", symbol: MIC1P/DMIC_SDA, conditions: "", min: null, typ: 18, max: null, unit: "-", page: 3}
+  - {id: pin_cdata,  table: pin, param: "CDATA (I/O) I2C data", symbol: CDATA, conditions: "", min: null, typ: 19, max: null, unit: "-", page: 3}
+  - {id: pin_ce,     table: pin, param: "CE (I) I2C address", symbol: CE, conditions: "", min: null, typ: 20, max: null, unit: "-", page: 3}
+
+  # ---- ABSOLUTE MAXIMUM RATINGS (8쪽). 원문 칸은 '-0.3V', '+3.6V'처럼 단위가 붙어 있음
+  - {id: avdd_absmax,  table: abs_max, param: "Analog Supply Voltage Level", symbol: AVDD, conditions: "", min: -0.3, typ: null, max: 3.6, unit: V, page: 8}
+  - {id: dvdd_absmax,  table: abs_max, param: "Digital Supply Voltage Level", symbol: "DVDD, PVDD", conditions: "", min: -0.3, typ: null, max: 3.6, unit: V, page: 8}
+  - {id: ta_absmax,    table: abs_max, param: "Operating Temperature Range", symbol: TA, conditions: "", min: -40, typ: null, max: 105, unit: "°C", page: 8}
+  - {id: tstg_absmax,  table: abs_max, param: "Storage Temperature", symbol: Tstg, conditions: "", min: -65, typ: null, max: 150, unit: "°C", page: 8}
+
+  # ---- RECOMMENDED OPERATING CONDITIONS (8쪽)
+  - {id: dvdd_roc, table: recommended, param: "DVDD", symbol: DVDD, conditions: "", min: 1.6, typ: 3.3, max: 3.6, unit: V, page: 8}
+  - {id: pvdd_roc, table: recommended, param: "PVDD", symbol: PVDD, conditions: "", min: 1.6, typ: 3.3, max: 3.6, unit: V, page: 8}
+  - {id: avdd_roc, table: recommended, param: "AVDD", symbol: AVDD, conditions: "", min: 1.7, typ: 3.3, max: 3.6, unit: V, page: 8}
+
+  # ---- ADC ANALOG AND FILTER CHARACTERISTICS (8쪽)
+  - {id: adc_snr,       table: electrical, param: "ADC Signal to Noise ratio (A-weigh)", symbol: SNR, conditions: "ADC 시험 조건", min: 95, typ: 100, max: 102, unit: dB, page: 8}
+  - {id: adc_thdn,      table: electrical, param: "ADC THD+N", symbol: THD+N, conditions: "ADC 시험 조건", min: -95, typ: -93, max: -85, unit: dB, page: 8}
+  - {id: adc_gain_err,  table: electrical, param: "ADC Gain Error", symbol: "", conditions: "원문 ±5", min: null, typ: null, max: 5, unit: "%", page: 8}
+  - {id: adc_pb_ss,     table: electrical, param: "ADC Passband (Single Speed)", symbol: "", conditions: "Filter Frequency Response – Single Speed", min: 0, typ: null, max: 0.4535, unit: Fs, page: 8}
+  - {id: adc_sb_ss,     table: electrical, param: "ADC Stopband (Single Speed)", symbol: "", conditions: "Filter Frequency Response – Single Speed", min: 0.5465, typ: null, max: null, unit: Fs, page: 8}
+  - {id: adc_rip_ss,    table: electrical, param: "ADC Passband Ripple (Single Speed)", symbol: "", conditions: "원문 ±0.05", min: null, typ: null, max: 0.05, unit: dB, page: 8}
+  - {id: adc_att_ss,    table: electrical, param: "ADC Stopband Attenuation (Single Speed)", symbol: "", conditions: "", min: 70, typ: null, max: null, unit: dB, page: 8}
+  - {id: adc_pb_ds,     table: electrical, param: "ADC Passband (Double Speed)", symbol: "", conditions: "Filter Frequency Response – Double Speed", min: 0, typ: null, max: 0.4167, unit: Fs, page: 8}
+  - {id: adc_sb_ds,     table: electrical, param: "ADC Stopband (Double Speed)", symbol: "", conditions: "Filter Frequency Response – Double Speed", min: 0.5833, typ: null, max: null, unit: Fs, page: 8}
+  - {id: adc_rip_ds,    table: electrical, param: "ADC Passband Ripple (Double Speed)", symbol: "", conditions: "원문 ±0.005", min: null, typ: null, max: 0.005, unit: dB, page: 8}
+  - {id: adc_att_ds,    table: electrical, param: "ADC Stopband Attenuation (Double Speed)", symbol: "", conditions: "", min: 70, typ: null, max: null, unit: dB, page: 8}
+  - {id: adc_zin,       table: electrical, param: "Analog Input Impedance", symbol: "", conditions: "", min: null, typ: 6, max: null, unit: "KΩ", page: 8}
+
+  # ---- DAC ANALOG AND FILTER CHARACTERISTICS (9쪽)
+  - {id: dac_snr,       table: electrical, param: "DAC Signal to Noise ratio (A-weigh)", symbol: SNR, conditions: "DAC 시험 조건", min: 105, typ: 110, max: 115, unit: dB, page: 9}
+  - {id: dac_thdn,      table: electrical, param: "DAC THD+N", symbol: THD+N, conditions: "DAC 시험 조건", min: -85, typ: -80, max: -75, unit: dB, page: 9}
+  - {id: dac_gain_err,  table: electrical, param: "DAC Gain Error", symbol: "", conditions: "원문 ±5", min: null, typ: null, max: 5, unit: "%", page: 9}
+  - {id: dac_pb_ss,     table: electrical, param: "DAC Passband (Single Speed)", symbol: "", conditions: "Filter Frequency Response – Single Speed", min: 0, typ: null, max: 0.4535, unit: Fs, page: 9}
+  - {id: dac_sb_ss,     table: electrical, param: "DAC Stopband (Single Speed)", symbol: "", conditions: "Filter Frequency Response – Single Speed", min: 0.5465, typ: null, max: null, unit: Fs, page: 9}
+  - {id: dac_rip_ss,    table: electrical, param: "DAC Passband Ripple (Single Speed)", symbol: "", conditions: "원문 ±0.05", min: null, typ: null, max: 0.05, unit: dB, page: 9}
+  - {id: dac_att_ss,    table: electrical, param: "DAC Stopband Attenuation (Single Speed)", symbol: "", conditions: "", min: 53, typ: null, max: null, unit: dB, page: 9}
+  - {id: dac_pb_ds,     table: electrical, param: "DAC Passband (Double Speed)", symbol: "", conditions: "Filter Frequency Response – Double Speed", min: 0, typ: null, max: 0.4167, unit: Fs, page: 9}
+  - {id: dac_sb_ds,     table: electrical, param: "DAC Stopband (Double Speed)", symbol: "", conditions: "Filter Frequency Response – Double Speed", min: 0.5833, typ: null, max: null, unit: Fs, page: 9}
+  - {id: dac_rip_ds,    table: electrical, param: "DAC Passband Ripple (Double Speed)", symbol: "", conditions: "원문 ±0.005", min: null, typ: null, max: 0.005, unit: dB, page: 9}
+  - {id: dac_att_ds,    table: electrical, param: "DAC Stopband Attenuation (Double Speed)", symbol: "", conditions: "", min: 56, typ: null, max: null, unit: dB, page: 9}
+
+  # ---- POWER CONSUMPTION · DIGITAL VOLTAGE LEVEL (9쪽)
+  - {id: i_normal,      table: electrical, param: "Normal Operation Mode current", symbol: "", conditions: "DVDD=1.8V, PVDD=1.8V, AVDD=3.3V", min: null, typ: 8, max: null, unit: mA, page: 9}
+  - {id: i_pd,          table: electrical, param: "Power Down Mode current", symbol: "", conditions: "DVDD=1.8V, PVDD=1.8V, AVDD=3.3V", min: null, typ: 0, max: null, unit: uA, page: 9}
+  - {id: vil,           table: electrical, param: "Input Low-level Voltage", symbol: VIL, conditions: "", min: null, typ: null, max: 0.5, unit: V, page: 9}
+  - {id: vol,           table: electrical, param: "Output Low-level Voltage", symbol: VOL, conditions: "", min: null, typ: 0, max: null, unit: V, page: 9}

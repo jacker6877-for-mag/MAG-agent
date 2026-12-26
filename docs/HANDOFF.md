@@ -54,7 +54,7 @@
 10. **감시 설정 확인** — 사용자 결정 필요. `shared/bus/stages.yaml` 단계 목록(초안, `pcb.*` 포함) 확인, 디스코드 웹훅 주소를 `shared/bus/watch.local.json`(`discord_webhook`)에 사용자가 직접 넣기(에이전트는 안 만듦). 선행: 없음. 완료: 알림 1건 수신. (L441, L471)
 11. **설계 사유 보고서·시트 병렬 실행 결정** — 사용자 결정 필요. ①보고서(`scripts/sch_report.py`) 위치, 그림·계산표 추가 여부, `basis[].refs`를 `sch.md`에 적을지 ②시트 병렬 실행(부품 번호 잠금, 장부, 공용 라이브러리 쓰기, MCP 동시 사용 시험). 파일: `scripts/sch_report.py`, `scripts/bus_flow.py`, `scripts/sch_block.py`. 선행: 4와 `sch.md`를 같이 건드림. 완료: 결정이 기록됨. (L136~142, L207)
 12. **회로 잔여 소항목 (상태 불확실)** — `codex.sch_review`, `parts_needed` 일괄 승인, `sch_check`가 오류로 끝나면 이전 결과 파일이 남음, 연습 폴더 `projects/sch-smoke`·`SPIKE-sch-ldo` 정리, 상위 시트 외부 커넥터 도형 표시·장부 위치 `<K>/agent/`·TLV75533 `pinmap` 5번 핀 확인. 12-16 이후 기록 없음. 선행: 없음. 완료: 항목별로 처리하거나 삭제 결정. (L112~113, L208~209)
-13. **기구 interview-test 잔여 (상태 불확실)** — 공용 라이브러리 EC21A STEP이 외곽 모델인지(L93은 Alps 원본 등록, L231은 외곽 모델이라 어긋남, 뒤쪽 L231을 따름), 파생 파일(`placement.dxf` 등)·Fusion 부품 이름이 옛 번호, 12-14 목록(배터리 리드, 530470210 드릴, ES8311 대기 전류, 막힌 요청 R-20261209-0006). 파일: `shared/mech/parts/EC21A1540401/`, `projects/interview-test/01-Case/`. 선행: 없음. 완료: 확인 뒤 해당 줄 정리. (L98, L218, L231, L416)
+13. **기구 interview-test 잔여 (12-26 확인 완료, 남은 것만)** — 사용자 확인 필요. ①배터리 플러그 실물 확인: 리드선 AWG24(사용자 12-16)가 PicoBlade 단자 범위 AWG26~32 밖이라 플러그가 51021 하우징인지 봐야 한다(회로 검증 unknown V078, 3번과 같이 닫음). 극성은 끝남(J4 1번 핀 = +). ②시제품에서 볼 것: J4 530470210 다리 2.3 ±0.5가 1.6T 기판 아래로 0.2~1.2mm 나옴(드릴 0.5는 Molex 권장 ø0.5 ±0.05와 같음). ③작업 폴더 `projects/interview-test/01-Case/_temp/T-261226-asm/`는 사용자 최종 확인 뒤 `_archive`로 압축. ④공용 `shared/mech/parts/EC21A1540401/`을 `make_part.py`로 다시 만들면 STEP이 외곽 모델로 되돌아간다(`dims.yaml`에 `step_source` 없음, 원본 가져오기가 12-13에 Fusion 오류) — 다시 만들 일이 생기면 그때 고친다. 선행: 없음. 완료: ①은 사용자 답, ②는 시제품 기록. (L128, L98)
 14. **정리 소항목** — 루트 `fusion_hang_*.png` 5개(삭제는 사용자 승인), 프롬프트 감사 잔여 2건(`parts.md:82`의 형식 기준 파일이 git 제외 `projects/`에 있음, 사용자 수준 kicad 서브에이전트와 sch의 잠금 파일 규칙 충돌 가능), 체크리스트 보류 6항목(IP 시험·EVT/DVT/PVT·안전·수명·보안·유해물질, 필요할 때 추가). 선행: 없음. 완료: 항목별 처리. (L474, L508, L506)
 
 ## 5-1. 완료 이력
@@ -75,6 +75,7 @@
 - 12-23~24 메인 감독 설계·구현·실행 2~5차, `watch` 제거 (L483~L501)
 - 12-25 spec 계약 v6, 메인 PR #11·#12 병합(236fa65, 5b237db) (L502~L503)
 - 12-25~26 graphify 규칙·훅(6b0bba1, 97566ff), PR 병합 보고서 훅 db1091f (git log, HANDOFF 밖 기록)
+- 12-26 기구 잔여 확인(13번): 공용 라이브러리 EC21A STEP을 Alps 원본으로 교체 f091daf, interview-test `PCB_MAIN`·`C2_ASSEMBLY`·`C2_ASSEMBLY_EXPLODE` STEP을 지금 `interface.yaml`(U5 TLV75733PDRVR, U301 rot 315)로 다시 냄(`99-Agent/T-261226-asm.json`, 백업 `01-Backup/261226_Case_2.zip`, 이전 파일 `01-Case/_trash/261226_asm/`, L1 0·케이스 파트 동일). 파생 파일(`placement.dxf` 등)은 12-17에 이미 새 번호, 530470210 드릴 일치, ES8311 Power Down 0 µA typ(p.9, `specs/ES8311.yaml`), `R-20261209-0006`은 닫힘(같은 일은 `R-20261214-0001`이 끝냄). 브랜치 `claude/mech-core-8540e1`, master 병합 전
 - 12-26 HANDOFF 정리: 원본 225 KB를 `docs/handoff-archive/HANDOFF-2026-12-26.md`로 옮기고 이 문서를 미완 항목 중심으로 다시 씀
 
 ## 6. 참고: 사용자 환경

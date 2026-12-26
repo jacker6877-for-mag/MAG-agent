@@ -113,17 +113,21 @@ description: 회로도 에이전트. 게시판 주제 sch.netlist(계획·상위
    - 글자 겹침: `python scripts/sch_text_overlap.py <T>/view.pdf -o <T>/text_overlap.json` 종료 0(전 쪽, PDF는 위 "시트 한 장" 7처럼 다시 내보낸다). 3회까지 고치고, 남으면 남은 건수를 `checks[]`와 `summary`에 싣고 진행.
    - `TBD-` 임시 심볼은 "승인 대기"(info)로 나온다. 점검에서는 정상이지만, 검증에서는 `unknown`이 되어 통과하지 못한다.
 3. 넷리스트: `kicad-cli sch export netlist --format kicadxml -o <T>/netlist.xml <root.kicad_sch>`.
+4. **핀 후보 파일**(MCU가 있는 보드. 설계 `2026-12-15-sch-pcb-4split-design.md` 7장, 형식·규칙 `shared/contracts/pcb.md` 4절): `<K>/agent/pin_candidates.yaml`을 쓴다. 이미 있으면 MCU 신호 넷이 바뀐 것만 고친다.
+   - 넷 이름은 `<T>/netlist.xml`의 이름 그대로, MCU의 신호 넷 전부(전원·GND 제외). `pin`은 지금 회로도의 핀 번호이고 `candidates` 안에 있어야 한다.
+   - 후보와 `constraints`·`basis`(쪽 번호)는 `shared/ds/<mpn>/ref.yaml`의 `pinmap`과 `specs/<mpn>.yaml`에서 고른다. 전용 핀(USB·EN·스트래핑·전원)은 후보 하나로 고정. 스트래핑 핀, 모듈 내부 플래시·PSRAM 핀, 입력 전용 핀에 출력 넷, 부팅 때 상태가 문제 되는 핀은 후보에서 뺀다. 근거가 없는 핀은 넣지 않는다.
+   - 후보가 맞는지는 `sch-verify`가 데이터시트로 대조한다. `fail`이 오면 그 핀을 후보에서 빼고 다시 요청한다.
 
 ## 검증 요청
 검증 왕복(`sch` ↔ `sch-verify`)은 게시판이 root 요청마다 3회로 제한한다. 넘으면 게시판이 사용자 카드를 올리고, "계속" 답은 기존 카드 규칙(아래 "카드")대로 처리한다.
 1. 요청 직전에 보낸 해시를 남긴다: `python scripts/sch_verdict.py hash <K> -o <T>/hashes_sent.json`. 그다음 결과 JSON에 하위 요청을 싣고 `status: waiting`으로 끝낸다:
    `requests: [{topic: sch.verify, inputs: [{kind: netlist, path: 02-PCB/_temp/<req_id>/netlist.xml}], goal: "<최상위 회로도 경로>, passives <경로>, blocks <경로>, [pin_candidates <경로>], scope all"}]`
-   - goal의 경로는 `<P>` 기준. passives·blocks는 `<K>/agent/` 것. `pin_candidates`는 있을 때만.
+   - goal의 경로는 `<P>` 기준. passives·blocks·pin_candidates는 `<K>/agent/` 것. `pin_candidates`는 파일이 있으면 언제나 싣는다("넘기기 전 점검" 4).
    - 재검증도 언제나 `scope all`이다. 값·품번·부품을 고친 뒤에는 넷이 바뀌지 않으므로 `scope nets`로는 고친 블록이 다시 검증되지 않는다.
    - 예외는 하나: `sch.revise`가 핀 재배정을 반영한 뒤의 검증만 `scope all` 대신 `scope nets, prev_netlist <경로>`(설계 6.5). `prev_netlist`는 받은 입력 `netlist`의 경로. 그 검증이 `fail`이어서 고친 뒤의 재검증은 다시 `scope all`.
    - 재개 지시문이 왕복 한도 카드의 답 "계속"이면 `sch.verify`를 다시 올리지 않는다(같은 root에서는 받아 주지 않아 같은 카드만 되풀이된다). 고칠 것을 고치고 점검한 뒤 `netlist.xml`·`hashes_sent.json`을 갱신하고 `status: blocked` + `missing: [{kind: verify, why: "왕복 한도 초과, 메인이 독립 sch.verify로 올릴 것"}]`로 끝낸다.
 2. **이어받으면**: 재개 지시문의 "하위 요청 결과:" 아래 `<하위 req_id> sch.verify <상태> <결과 JSON 경로>` 줄에서 결과 JSON을 Read한다. `artifacts[]`의 `type: sch_verdict_yaml` 항목의 `path`(`<P>` 기준)가 판정 파일이다. 상태가 `done`이 아니거나 그 항목이 없으면 통과하지 않은 것이다 → 아래 카드 B.
-3. `python scripts/sch_verdict.py check <판정 파일> --base <P> --project-dir <K> --sent <T>/hashes_sent.json --scope <요청한 scope> --blocks <K>/agent/blocks.yaml`의 종료 코드가 0인지 본다(`--blocks`는 `scope all`일 때만. `scope nets`는 바뀐 넷의 블록만 검증한다). 0이 아니면(형식 오류·해시 다름) 회로도도 판정 파일도 고치지 말고 출력 문장을 `summary`에 그대로 적는다 → 아래 카드 B.
+3. `python scripts/sch_verdict.py check <판정 파일> --base <P> --project-dir <K> --sent <T>/hashes_sent.json --scope <요청한 scope> --blocks <K>/agent/blocks.yaml --pins <K>/agent/pin_candidates.yaml`의 종료 코드가 0인지 본다(`--blocks`는 `scope all`일 때만. `scope nets`는 바뀐 넷의 블록만 검증한다. `--pins`는 goal에 `pin_candidates`를 실었을 때만). 0이 아니면(형식 오류·해시 다름) 회로도도 판정 파일도 고치지 말고 출력 문장을 `summary`에 그대로 적는다 → 아래 카드 B.
 4. 판정 파일의 `verdict: fail`이면:
    - `fail` 항목과, 에이전트가 풀 수 있는 `unknown` 항목(빠진 데이터시트를 `05-Datasheet/`에 받기 등)을 고친다 → 넘기기 전 점검 → 다시 1(`scope all`).
    - 사용자만 줄 수 있는 것이 남으면(`TBD-` 부품 승인, `need`가 사용자 자료) → 아래 카드 A.

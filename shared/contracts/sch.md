@@ -180,6 +180,7 @@ notes: []               # 선택. 문자열 목록(예: "TPS26621: 공식 SPICE 
 | `items[].files` | `spice`: deck·결과 파일. `erc`·`rule`: `sch_check.json`. `footprint`: `footprints.json`과 대조 파일. `base` 기준 상대 경로 |
 | `items[].net` | `pin` 항목의 넷 이름(`pin_candidates.yaml`의 `net` 그대로). 핀 항목은 넷마다 하나 |
 | `items[].cond` | 필수 검사 조건 항목의 조건 id(5.2절). 조건의 단위(레일·부품·넷)마다 항목 하나 |
+| `items[].see` | 참조 항목. 같은 계산을 조건 항목이 판정한 블록 항목(`typical`·`rating`·`calc`)에 그 조건 항목의 `id`를 적는다. `result`를 쓰지 않고 `summary`·`verdict`에 세지 않는다(5.2절) |
 | `conds_na` | 선택(최상위). 이 보드에 해당하는 단위가 없는 조건 `[{id, why}]` |
 | `items[].fp` | `footprint` 부품 항목의 `{mpn, footprint, sha256}`(`footprints.json` 묶음의 값). 수동 소자 묶음 항목에는 없다 |
 | `items[].need` | `result: unknown`일 때 필요한 자료 |
@@ -188,7 +189,7 @@ notes: []               # 선택. 문자열 목록(예: "TPS26621: 공식 SPICE 
 실행: `python scripts/sch_verdict.py check <sch_verdict.yaml> --base <projects/<p>> [--project-dir <KiCad 프로젝트 폴더>] [--sent <hashes_sent.json>] [--scope all|nets] [--blocks <blocks.yaml>] [--fp <footprints.json>] [--pins <pin_candidates.yaml>] [--rules <sch_check.json>] [--conds <sch_verify_conditions.yaml>]` — 문제를 한 줄씩 출력. 종료 0 = 정상, 1 = 문제 있음, 2 = 파일(판정·`--sent`·`--blocks`·`--fp`)을 못 읽거나 YAML 오류.
 `--sent`는 요청 쪽이 검증 요청 전에 `python scripts/sch_verdict.py hash <KiCad 프로젝트 폴더> -o <hashes_sent.json>`으로 남긴 해시다(설계 9장).
 
-`check`가 문제로 잡는 것 (17가지):
+`check`가 문제로 잡는 것 (18가지):
 
 1. 최상위 필수 키(`req_id, root, scope, hashes, items, summary, verdict`) 누락, `items`가 비었음.
 2. `result`·`kind`·`scope`·`verdict`가 위 값이 아님, `id` 중복.
@@ -207,6 +208,7 @@ notes: []               # 선택. 문자열 목록(예: "TPS26621: 공식 SPICE 
 15. `--pins`를 주면: `kind: pin` 항목의 `net`이 그 파일의 넷이 아님, 한 넷에 핀 항목이 둘 이상, `scope: all`인데 핀 항목이 없는 넷(`scope: nets`는 바뀐 넷만 보므로 빠진 넷은 문제가 아님).
 16. `--rules`를 주면: `kind: erc` 항목 수가 `sch_check.json`의 `rule: ERC` 줄 수와, `kind: rule` 항목 수가 나머지 줄 수와 다름(줄마다 항목 하나. 줄이 0개인 쪽은 `pass` 항목 하나).
 17. `--conds`를 주면: 항목의 `cond`나 `conds_na`의 `id`가 목록에 없는 id, `conds_na`의 `why`가 비었음, 한 조건이 항목과 `conds_na` 양쪽에 있음, `scope: all`인데 항목도 `conds_na`도 없는 조건.
+18. `see`가 있는 항목(참조 항목): `see`가 `cond`가 있는 항목의 `id`가 아님, 그 항목이 `cond` 없는 `typical|rating|calc` 항목이 아님, `result`가 있음. 참조 항목에는 2~6을 적용하지 않고 7·10의 개수에 세지 않는다(11의 블록 항목으로는 센다).
 
 형식이 어긋난 입력(`items`가 목록이 아님 등)은 예외 없이 문제 문장으로 보고한다.
 
@@ -236,4 +238,5 @@ notes: []               # 선택. 문자열 목록(예: "TPS26621: 공식 SPICE 
 - 이 보드에 단위가 없는 조건은 최상위 `conds_na: [{id, why}]`.
 - 자료가 없으면 `result: unknown` + `need`(조건을 빼지 않는다).
 - `check --conds`는 조건마다 항목 또는 `conds_na`가 있는지만 본다. 단위를 빠짐없이 골랐는지는 검사하지 못한다(에이전트가 `notes`에 조건별 단위 수와 ref를 적는다).
+- 같은 계산이 블록 항목과 조건 항목 양쪽에 걸리면 판정은 조건 항목만 한다(사용자 결정 2026-12-22). 블록 항목은 `see: <조건 항목 id>`를 적은 참조 항목으로 남기고 `result`·`expected`·`actual`·`basis`를 쓰지 않는다.
 - 조건을 더하거나 고칠 때 id를 다시 쓰지 않는다.

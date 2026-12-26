@@ -1,0 +1,111 @@
+# TSD05CDYFR 데이터시트 추출 (TSDxxC SLVSH42C, 2024-10 개정). page는 PDF 쪽 번호(1부터).
+# 표 5개(핀 기능 p3, 절대 최대 정격 p3, 권장 동작 조건 p4, 열 정보 p4, 전기 특성 p5~10)를 옮겼다.
+# 이 데이터시트는 TSD05C·TSD12C·TSD15C·TSD18C·TSD24C·TSD36C 공용. 이 품번은 TSD05C(DYF, SOD-323).
+# 전기 특성은 품번마다 한 절(5.6 TSD05C p5 … 5.11 TSD36C p10, 목차 p2로 확인). 다른 품번 줄은 conditions에 품번을 적었다.
+# 절대 최대 정격(p3)·TSD05C 전기 특성(p5)은 crop 그림으로 합친 칸을 확인했다:
+#   PPP 390 W는 TSD12C~TSD24C 네 칸 합침, IPP 12 A는 TSD15C·TSD18C 합침, RDYN은 IO to GND·GND to IO 두 줄 합침.
+#   p6~p10의 RDYN도 같은 표 모양(두 줄에 값 하나)이라 한 줄로 옮겼다.
+# ESD 표(5.2 JEDEC, 5.3 IEC)는 다섯 표에 들지 않아 옮기지 않았다. 전기 특성 머리: At TA=25℃ (unless otherwise noted).
+mpn: TSD05CDYFR
+datasheet: {doc: SLVSH42, rev: "C", file: TVS_TexasInstruments_TSD05CDYFR.pdf}
+rows:
+  # ---- 표 4-1 핀 기능 (3쪽). 값 = 핀 번호
+  - {id: pin_io1, table: pin, param: "IO (I/O) Protected Channel. If used as IO, connect pin 2 to ground", symbol: IO, conditions: "", min: null, typ: 1, max: null, unit: "-", page: 3}
+  - {id: pin_io2, table: pin, param: "IO (I/O) Protected Channel. If used as IO, connect pin 1 to ground", symbol: IO, conditions: "", min: null, typ: 2, max: null, unit: "-", page: 3}
+
+  # ---- 5.1 절대 최대 정격 (3쪽)
+  - {id: ppp_05c,  table: abs_max, param: "IEC 61000-4-5 (tp 8/20µs) Peak Pulse Power at 25°C", symbol: PPP, conditions: "TSD05C (이 품번)", min: null, typ: null, max: 400, unit: W, page: 3}
+  - {id: ppp_12_24c, table: abs_max, param: "IEC 61000-4-5 (tp 8/20µs) Peak Pulse Power at 25°C", symbol: PPP, conditions: "TSD12C·TSD15C·TSD18C·TSD24C (합친 칸, 이 품번 아님)", min: null, typ: null, max: 390, unit: W, page: 3}
+  - {id: ppp_36c,  table: abs_max, param: "IEC 61000-4-5 (tp 8/20µs) Peak Pulse Power at 25°C", symbol: PPP, conditions: "TSD36C (이 품번 아님)", min: null, typ: null, max: 400, unit: W, page: 3}
+  - {id: ipp_05c,  table: abs_max, param: "IEC 61000-4-5 (tp 8/20µs) Peak Pulse Current at 25°C", symbol: IPP, conditions: "TSD05C (이 품번)", min: null, typ: null, max: 30, unit: A, page: 3}
+  - {id: ipp_12c,  table: abs_max, param: "IEC 61000-4-5 (tp 8/20µs) Peak Pulse Current at 25°C", symbol: IPP, conditions: "TSD12C (이 품번 아님)", min: null, typ: null, max: 15, unit: A, page: 3}
+  - {id: ipp_15_18c, table: abs_max, param: "IEC 61000-4-5 (tp 8/20µs) Peak Pulse Current at 25°C", symbol: IPP, conditions: "TSD15C·TSD18C (합친 칸, 이 품번 아님)", min: null, typ: null, max: 12, unit: A, page: 3}
+  - {id: ipp_24c,  table: abs_max, param: "IEC 61000-4-5 (tp 8/20µs) Peak Pulse Current at 25°C", symbol: IPP, conditions: "TSD24C (이 품번 아님)", min: null, typ: null, max: 9, unit: A, page: 3}
+  - {id: ipp_36c,  table: abs_max, param: "IEC 61000-4-5 (tp 8/20µs) Peak Pulse Current at 25°C", symbol: IPP, conditions: "TSD36C (이 품번 아님)", min: null, typ: null, max: 6.5, unit: A, page: 3}
+  - {id: ta_absmax,   table: abs_max, param: "Ambient Operating Temperature", symbol: TA, conditions: "", min: -55, typ: null, max: 150, unit: "°C", page: 3}
+  - {id: tstg_absmax, table: abs_max, param: "Storage Temperature", symbol: Tstg, conditions: "", min: -65, typ: null, max: 155, unit: "°C", page: 3}
+
+  # ---- 5.4 권장 동작 조건 (4쪽)
+  - {id: ta_roc, table: recommended, param: "Operating free-air temperature", symbol: TA, conditions: "", min: -55, typ: null, max: 150, unit: "°C", page: 4}
+
+  # ---- 5.5 열 정보 (4쪽). 품번 묶음 세 열, typ 칸. RθJC(bot) 줄은 모두 N/A라 옮기지 않음
+  - {id: th_rja_05c,   table: thermal, param: "Junction-to-ambient thermal resistance", symbol: RθJA, conditions: "TSD05C, DYF (SOD-323) 2 PINS (이 품번)", min: null, typ: 672.0, max: null, unit: "°C/W", page: 4}
+  - {id: th_rja_12_18c, table: thermal, param: "Junction-to-ambient thermal resistance", symbol: RθJA, conditions: "TSD12C / TSD15C / TSD18C", min: null, typ: 683.8, max: null, unit: "°C/W", page: 4}
+  - {id: th_rja_24_36c, table: thermal, param: "Junction-to-ambient thermal resistance", symbol: RθJA, conditions: "TSD24C / TSD36C", min: null, typ: 686.1, max: null, unit: "°C/W", page: 4}
+  - {id: th_rjct_05c,   table: thermal, param: "Junction-to-case (top) thermal resistance", symbol: "RθJC(top)", conditions: "TSD05C (이 품번)", min: null, typ: 230.5, max: null, unit: "°C/W", page: 4}
+  - {id: th_rjct_12_18c, table: thermal, param: "Junction-to-case (top) thermal resistance", symbol: "RθJC(top)", conditions: "TSD12C / TSD15C / TSD18C", min: null, typ: 264.2, max: null, unit: "°C/W", page: 4}
+  - {id: th_rjct_24_36c, table: thermal, param: "Junction-to-case (top) thermal resistance", symbol: "RθJC(top)", conditions: "TSD24C / TSD36C", min: null, typ: 267.0, max: null, unit: "°C/W", page: 4}
+  - {id: th_rjb_05c,    table: thermal, param: "Junction-to-board thermal resistance", symbol: RθJB, conditions: "TSD05C (이 품번)", min: null, typ: 541.4, max: null, unit: "°C/W", page: 4}
+  - {id: th_rjb_12_18c, table: thermal, param: "Junction-to-board thermal resistance", symbol: RθJB, conditions: "TSD12C / TSD15C / TSD18C", min: null, typ: 559.0, max: null, unit: "°C/W", page: 4}
+  - {id: th_rjb_24_36c, table: thermal, param: "Junction-to-board thermal resistance", symbol: RθJB, conditions: "TSD24C / TSD36C", min: null, typ: 560.5, max: null, unit: "°C/W", page: 4}
+  - {id: th_pjt_05c,    table: thermal, param: "Junction-to-top characterization parameter", symbol: ΨJT, conditions: "TSD05C (이 품번)", min: null, typ: 64.4, max: null, unit: "°C/W", page: 4}
+  - {id: th_pjt_12_18c, table: thermal, param: "Junction-to-top characterization parameter", symbol: ΨJT, conditions: "TSD12C / TSD15C / TSD18C", min: null, typ: 89.9, max: null, unit: "°C/W", page: 4}
+  - {id: th_pjt_24_36c, table: thermal, param: "Junction-to-top characterization parameter", symbol: ΨJT, conditions: "TSD24C / TSD36C", min: null, typ: 91.4, max: null, unit: "°C/W", page: 4}
+  - {id: th_pjb_05c,    table: thermal, param: "Junction-to-board characterization parameter", symbol: ΨJB, conditions: "TSD05C (이 품번)", min: null, typ: 527.5, max: null, unit: "°C/W", page: 4}
+  - {id: th_pjb_12_18c, table: thermal, param: "Junction-to-board characterization parameter", symbol: ΨJB, conditions: "TSD12C / TSD15C / TSD18C", min: null, typ: 544.8, max: null, unit: "°C/W", page: 4}
+  - {id: th_pjb_24_36c, table: thermal, param: "Junction-to-board characterization parameter", symbol: ΨJB, conditions: "TSD24C / TSD36C", min: null, typ: 546.2, max: null, unit: "°C/W", page: 4}
+
+  # ---- 5.6 전기 특성 TSD05C (5쪽, 이 품번)
+  - {id: vrwm,        table: electrical, param: "Reverse stand-off voltage", symbol: VRWM, conditions: "TSD05C. IIO <50 nA, across operating temperature range", min: -5.5, typ: null, max: 5.5, unit: V, page: 5}
+  - {id: vbr,         table: electrical, param: "Break-down voltage", symbol: VBR, conditions: "TSD05C. IIO = 1 mA, IO to GND and GND to IO", min: 7, typ: 8, max: 9, unit: V, page: 5}
+  - {id: ileak,       table: electrical, param: "Reverse leakage current", symbol: ILEAK, conditions: "TSD05C. VIO = 5.5 V, IO to GND or GND to IO", min: null, typ: 5, max: 10, unit: nA, page: 5}
+  - {id: vclamp_24a,  table: electrical, param: "Surge clamping voltage, tp = 8/20 µs", symbol: VCLAMP, conditions: "TSD05C. IPP = 24 A, IO to GND or GND to IO", min: null, typ: 10.7, max: 13.8, unit: V, page: 5}
+  - {id: vclamp_30a,  table: electrical, param: "Surge clamping voltage, tp = 8/20 µs", symbol: VCLAMP, conditions: "TSD05C. IPP = 30 A, IO to GND or GND to IO", min: null, typ: 11.5, max: 15, unit: V, page: 5}
+  - {id: vclamp_tlp,  table: electrical, param: "TLP clamping voltage, tp = 100 ns", symbol: VCLAMP, conditions: "TSD05C. IPP = 16 A, IO to GND or GND to IO", min: null, typ: 9.3, max: null, unit: V, page: 5}
+  - {id: rdyn,        table: electrical, param: "Dynamic resistance", symbol: RDYN, conditions: "TSD05C. IO to GND, GND to IO (합친 칸). 각주 3: TLP 10 A~20 A 최소제곱", min: null, typ: 0.15, max: null, unit: "Ω", page: 5}
+  - {id: cl,          table: electrical, param: "Line capacitance", symbol: CL, conditions: "TSD05C. VIO = 0 V; ƒ = 1 MHz, IO to GND", min: null, typ: 4, max: 7, unit: pF, page: 5}
+
+  # ---- 5.7 TSD12C (6쪽, 이 품번 아님)
+  - {id: vrwm_12c,       table: electrical, param: "Reverse stand-off voltage", symbol: VRWM, conditions: "TSD12C (이 품번 아님). IIO <10 nA, across operating temperature range", min: null, typ: null, max: 12, unit: V, page: 6}
+  - {id: vbr_12c,        table: electrical, param: "Breakdown voltage", symbol: VBRR, conditions: "TSD12C. IIO = 10 mA, IO to GND and GND to IO", min: 13.2, typ: 15.6, max: 19, unit: V, page: 6}
+  - {id: ileak_12c,      table: electrical, param: "Reverse leakage current", symbol: ILEAK, conditions: "TSD12C. VIO = 12 V, IO to GND or GND to IO", min: null, typ: 5, max: 10, unit: nA, page: 6}
+  - {id: vclamp_1a_12c,  table: electrical, param: "Surge clamping voltage, tp = 8/20 µs", symbol: VCLAMP, conditions: "TSD12C. IPP = 1 A", min: null, typ: null, max: 18.5, unit: V, page: 6}
+  - {id: vclamp_5a_12c,  table: electrical, param: "Surge clamping voltage, tp = 8/20 µs", symbol: VCLAMP, conditions: "TSD12C. IPP = 5 A", min: null, typ: null, max: 21, unit: V, page: 6}
+  - {id: vclamp_15a_12c, table: electrical, param: "Surge clamping voltage, tp = 8/20 µs", symbol: VCLAMP, conditions: "TSD12C. IPP = 15 A", min: null, typ: null, max: 26, unit: V, page: 6}
+  - {id: vclamp_tlp_12c, table: electrical, param: "TLP clamping voltage, tp = 100 ns", symbol: VCLAMP, conditions: "TSD12C. IPP = 16 A", min: null, typ: 19.4, max: null, unit: V, page: 6}
+  - {id: rdyn_12c,       table: electrical, param: "Dynamic resistance", symbol: RDYN, conditions: "TSD12C. IO to GND, GND to IO", min: null, typ: 0.15, max: null, unit: "Ω", page: 6}
+  - {id: cl_12c,         table: electrical, param: "Line capacitance", symbol: CL, conditions: "TSD12C. VIO = 0 V; ƒ = 1 MHz, IO to GND", min: null, typ: 6.5, max: 8, unit: pF, page: 6}
+
+  # ---- 5.8 TSD15C (7쪽, 이 품번 아님)
+  - {id: vrwm_15c,       table: electrical, param: "Reverse stand-off voltage", symbol: VRWM, conditions: "TSD15C (이 품번 아님). IIO <10 nA", min: null, typ: null, max: 15, unit: V, page: 7}
+  - {id: vbr_15c,        table: electrical, param: "Breakdown voltage", symbol: VBRR, conditions: "TSD15C. IIO = 10 mA", min: 19, typ: 22, max: 25, unit: V, page: 7}
+  - {id: ileak_15c,      table: electrical, param: "Reverse leakage current", symbol: ILEAK, conditions: "TSD15C. VIO = 15 V", min: null, typ: 5, max: 10, unit: nA, page: 7}
+  - {id: vclamp_1a_15c,  table: electrical, param: "Surge clamping voltage, tp = 8/20 µs", symbol: VCLAMP, conditions: "TSD15C. IPP = 1 A", min: null, typ: null, max: 25.6, unit: V, page: 7}
+  - {id: vclamp_5a_15c,  table: electrical, param: "Surge clamping voltage, tp = 8/20 µs", symbol: VCLAMP, conditions: "TSD15C. IPP = 5 A", min: null, typ: null, max: 28, unit: V, page: 7}
+  - {id: vclamp_12a_15c, table: electrical, param: "Surge clamping voltage, tp = 8/20 µs", symbol: VCLAMP, conditions: "TSD15C. IPP = 12 A", min: null, typ: null, max: 33, unit: V, page: 7}
+  - {id: vclamp_tlp_15c, table: electrical, param: "TLP clamping voltage, tp = 100 ns", symbol: VCLAMP, conditions: "TSD15C. IPP = 16 A", min: null, typ: 25, max: null, unit: V, page: 7}
+  - {id: rdyn_15c,       table: electrical, param: "Dynamic resistance", symbol: RDYN, conditions: "TSD15C. IO to GND, GND to IO", min: null, typ: 0.2, max: null, unit: "Ω", page: 7}
+  - {id: cl_15c,         table: electrical, param: "Line capacitance", symbol: CL, conditions: "TSD15C. VIO = 0 V; ƒ = 1 MHz, IO to GND", min: null, typ: 6.7, max: 9, unit: pF, page: 7}
+
+  # ---- 5.9 TSD18C (8쪽, 이 품번 아님)
+  - {id: vrwm_18c,       table: electrical, param: "Reverse stand-off voltage", symbol: VRWM, conditions: "TSD18C (이 품번 아님). IIO <10 nA", min: null, typ: null, max: 18, unit: V, page: 8}
+  - {id: vbr_18c,        table: electrical, param: "Breakdown voltage", symbol: VBRR, conditions: "TSD18C. IIO = 10 mA", min: 19, typ: 22, max: 25, unit: V, page: 8}
+  - {id: ileak_18c,      table: electrical, param: "Reverse leakage current", symbol: ILEAK, conditions: "TSD18C. VIO = 18 V", min: null, typ: 5, max: 10, unit: nA, page: 8}
+  - {id: vclamp_1a_18c,  table: electrical, param: "Surge clamping voltage, tp = 8/20 µs", symbol: VCLAMP, conditions: "TSD18C. IPP = 1 A", min: null, typ: null, max: 25.6, unit: V, page: 8}
+  - {id: vclamp_5a_18c,  table: electrical, param: "Surge clamping voltage, tp = 8/20 µs", symbol: VCLAMP, conditions: "TSD18C. IPP = 5 A", min: null, typ: null, max: 28, unit: V, page: 8}
+  - {id: vclamp_12a_18c, table: electrical, param: "Surge clamping voltage, tp = 8/20 µs", symbol: VCLAMP, conditions: "TSD18C. IPP = 12 A", min: null, typ: null, max: 33, unit: V, page: 8}
+  - {id: vclamp_tlp_18c, table: electrical, param: "TLP clamping voltage, tp = 100 ns", symbol: VCLAMP, conditions: "TSD18C. IPP = 16 A", min: null, typ: 25, max: null, unit: V, page: 8}
+  - {id: rdyn_18c,       table: electrical, param: "Dynamic resistance", symbol: RDYN, conditions: "TSD18C. IO to GND, GND to IO", min: null, typ: 0.2, max: null, unit: "Ω", page: 8}
+  - {id: cl_18c,         table: electrical, param: "Line capacitance", symbol: CL, conditions: "TSD18C. VIO = 0 V; ƒ = 1 MHz, IO to GND", min: null, typ: 6.7, max: 9, unit: pF, page: 8}
+
+  # ---- 5.10 TSD24C (9쪽, 이 품번 아님)
+  - {id: vrwm_24c,       table: electrical, param: "Reverse stand-off voltage", symbol: VRWM, conditions: "TSD24C (이 품번 아님). IIO <10 nA", min: null, typ: null, max: 24, unit: V, page: 9}
+  - {id: vbr_24c,        table: electrical, param: "Breakdown voltage", symbol: VBR, conditions: "TSD24C. IIO = 10 mA", min: 25.5, typ: 30.5, max: 35.5, unit: V, page: 9}
+  - {id: ileak_24c,      table: electrical, param: "Reverse leakage current", symbol: ILEAK, conditions: "TSD24C. VIO = 24 V", min: null, typ: 5, max: 10, unit: nA, page: 9}
+  - {id: vclamp_1a_24c,  table: electrical, param: "Surge clamping voltage, tp = 8/20 µs", symbol: VCLAMP, conditions: "TSD24C. IPP = 1 A", min: null, typ: null, max: 34, unit: V, page: 9}
+  - {id: vclamp_5a_24c,  table: electrical, param: "Surge clamping voltage, tp = 8/20 µs", symbol: VCLAMP, conditions: "TSD24C. IPP = 5 A", min: null, typ: null, max: 43, unit: V, page: 9}
+  - {id: vclamp_9a_24c,  table: electrical, param: "Surge clamping voltage, tp = 8/20 µs", symbol: VCLAMP, conditions: "TSD24C. IPP = 9 A", min: null, typ: null, max: 50, unit: V, page: 9}
+  - {id: vclamp_tlp_24c, table: electrical, param: "TLP clamping voltage, tp = 100 ns", symbol: VCLAMP, conditions: "TSD24C. IPP = 16 A", min: null, typ: 36, max: null, unit: V, page: 9}
+  - {id: rdyn_24c,       table: electrical, param: "Dynamic resistance", symbol: RDYN, conditions: "TSD24C. IO to GND, GND to IO", min: null, typ: 0.35, max: null, unit: "Ω", page: 9}
+  - {id: cl_24c,         table: electrical, param: "Line capacitance", symbol: CL, conditions: "TSD24C. VIO = 0 V; ƒ = 1 MHz, IO to GND", min: null, typ: 4.3, max: 6, unit: pF, page: 9}
+
+  # ---- 5.11 TSD36C (10쪽, 이 품번 아님)
+  - {id: vrwm_36c,       table: electrical, param: "Reverse stand-off voltage", symbol: VRWM, conditions: "TSD36C (이 품번 아님). IIO <50 nA", min: null, typ: null, max: 36, unit: V, page: 10}
+  - {id: vbr_36c,        table: electrical, param: "Breakdown voltage", symbol: VBR, conditions: "TSD36C. IIO = 10 mA, I/O to GND and GND to I/O", min: 37.8, typ: 41.2, max: 44.2, unit: V, page: 10}
+  - {id: ileak_36c,      table: electrical, param: "Reverse leakage current", symbol: ILEAK, conditions: "TSD36C. VIO = 36 V", min: null, typ: 5, max: 10, unit: nA, page: 10}
+  - {id: vclamp_1a_36c,  table: electrical, param: "Surge clamping voltage, tp = 8/20 µs", symbol: VCLAMP, conditions: "TSD36C. IPP = 1 A", min: null, typ: null, max: 47, unit: V, page: 10}
+  - {id: vclamp_5a_36c,  table: electrical, param: "Surge clamping voltage, tp = 8/20 µs", symbol: VCLAMP, conditions: "TSD36C. IPP = 5 A", min: null, typ: null, max: 64, unit: V, page: 10}
+  - {id: vclamp_6a5_36c, table: electrical, param: "Surge clamping voltage, tp = 8/20 µs", symbol: VCLAMP, conditions: "TSD36C. IPP = 6.5 A", min: null, typ: null, max: 71, unit: V, page: 10}
+  - {id: vclamp_tlp_36c, table: electrical, param: "TLP clamping voltage, tp = 100 ns", symbol: VCLAMP, conditions: "TSD36C. IPP = 16 A", min: null, typ: 56, max: null, unit: V, page: 10}
+  - {id: rdyn_36c,       table: electrical, param: "Dynamic resistance", symbol: RDYN, conditions: "TSD36C. IO to GND, GND to IO", min: null, typ: 0.6, max: null, unit: "Ω", page: 10}
+  - {id: cl_36c,         table: electrical, param: "Line capacitance", symbol: CL, conditions: "TSD36C. VIO = 0 V; ƒ = 1 MHz, IO to GND", min: null, typ: 4.3, max: 6, unit: pF, page: 10}

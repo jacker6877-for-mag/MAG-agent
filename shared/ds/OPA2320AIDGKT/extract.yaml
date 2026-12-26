@@ -1,0 +1,120 @@
+# OPA2320AIDGKT 데이터시트 추출 (SBOS513F, 2016-12 개정, OPA320·OPA2320·OPA320S·OPA2320S 공용). page는 PDF 쪽 번호(1부터).
+# 이 품번은 OPA2320(2채널, SHDN 없음), DGK(VSSOP-8) 패키지.
+# 표 5개(절대 최대 정격·권장 동작 조건·열 정보·전기 특성·핀 기능). 핀 표는 OPA2320 표(p4 아래쪽, SOIC·VSSOP 열 = 이 품번)만 옮겼다.
+#   OPA320·OPA320S(p4 위쪽)·OPA2320S(p5) 핀 표는 다른 품번이라 옮기지 않았다.
+# 전기 특성 표 머리 조건(p7): VS = 1.8 V to 5.5 V or ±0.9 V to ±2.75 V, TA = 25°C, RL = 10 kΩ connected to VS/2, VCM = VS/2, VOUT = VS/2.
+# p7·p8·p9 전기 특성 표는 extract 'unreliable' — 쪽 그림(_temp/R-20261226-0003/img/opa_p7_ec·p8_ec·p9_ec.png)으로 MIN·TYP·MAX 열을 확인했다.
+# 칸이 식인 줄(입력 핀 전압 (V–) – 0.5 ~ (V+) + 0.5, VCM, VIH 0.7 × VS+, VIL 0.3 × VS+)은 rows에 넣지 않고 ref.yaml 지침에 글로 옮겼다.
+# ESD 등급 표(6.2)는 다섯 표 밖이라 옮기지 않았다.
+mpn: OPA2320AIDGKT
+datasheet: {doc: SBOS513, rev: "F", file: Other_TexasInstruments_OPA2320AIDGKT.pdf}
+rows:
+  # ---- Pin Functions: OPA2320 (4쪽). 값 = 핀 번호, SOIC·VSSOP 열(DGK = 이 품번). SON 열도 같은 번호. SHDN A·B는 '—'(없음)
+  - {id: pin_outa,  table: pin, param: "OUT A, VOUT A (O) Output, channel A", symbol: OUT A, conditions: "SOIC, VSSOP (이 품번)", min: null, typ: 1, max: null, unit: "-", page: 4}
+  - {id: pin_ina_n, table: pin, param: "–IN A (I) Inverting input, channel A", symbol: –IN A, conditions: "SOIC, VSSOP (이 품번)", min: null, typ: 2, max: null, unit: "-", page: 4}
+  - {id: pin_ina_p, table: pin, param: "+IN A (I) Noninverting input, channel A", symbol: +IN A, conditions: "SOIC, VSSOP (이 품번)", min: null, typ: 3, max: null, unit: "-", page: 4}
+  - {id: pin_vneg,  table: pin, param: "V– Negative (lowest) power supply", symbol: V–, conditions: "SOIC, VSSOP (이 품번)", min: null, typ: 4, max: null, unit: "-", page: 4}
+  - {id: pin_inb_p, table: pin, param: "+IN B (I) Noninverting input, channel B", symbol: +IN B, conditions: "SOIC, VSSOP (이 품번)", min: null, typ: 5, max: null, unit: "-", page: 4}
+  - {id: pin_inb_n, table: pin, param: "–IN B (I) Inverting input, channel B", symbol: –IN B, conditions: "SOIC, VSSOP (이 품번)", min: null, typ: 6, max: null, unit: "-", page: 4}
+  - {id: pin_outb,  table: pin, param: "OUT B, VOUT B (O) Output, channel B", symbol: OUT B, conditions: "SOIC, VSSOP (이 품번)", min: null, typ: 7, max: null, unit: "-", page: 4}
+  - {id: pin_vpos,  table: pin, param: "V+ Positive (highest) power supply", symbol: V+, conditions: "SOIC, VSSOP (이 품번)", min: null, typ: 8, max: null, unit: "-", page: 4}
+
+  # ---- 6.1 Absolute Maximum Ratings (6쪽)
+  - {id: vs_absmax,    table: abs_max, param: "Supply, VS = (V+) – (V–)", symbol: VS, conditions: "", min: null, typ: null, max: 6, unit: V, page: 6}
+  - {id: iin_absmax,   table: abs_max, param: "Signal input pin current", symbol: IIN, conditions: "각주 2: 레일보다 0.5 V 넘게 흔들리는 입력은 10 mA 이하로 전류 제한", min: -10, typ: null, max: 10, unit: mA, page: 6}
+  - {id: ta_absmax,    table: abs_max, param: "Operating range", symbol: TA, conditions: "", min: -40, typ: null, max: 150, unit: "°C", page: 6}
+  - {id: tj_absmax,    table: abs_max, param: "Junction", symbol: TJ, conditions: "", min: null, typ: null, max: 150, unit: "°C", page: 6}
+  - {id: tstg_absmax,  table: abs_max, param: "Storage", symbol: Tstg, conditions: "", min: -65, typ: null, max: 150, unit: "°C", page: 6}
+
+  # ---- 6.3 Recommended Operating Conditions (6쪽)
+  - {id: vs_roc, table: recommended, param: "Specified voltage", symbol: VS, conditions: "", min: 1.8, typ: null, max: 5.5, unit: V, page: 6}
+  - {id: ta_roc, table: recommended, param: "Specified temperature", symbol: TA, conditions: "", min: -40, typ: null, max: 125, unit: "°C", page: 6}
+
+  # ---- 6.5 Thermal Information: OPA2320 (7쪽). DGK (VSSOP) 열이 이 품번
+  - {id: th_rja_dgk,   table: thermal, param: "Junction-to-ambient thermal resistance", symbol: RθJA, conditions: "OPA2320 DGK (VSSOP) 8 PINS (이 품번)", min: null, typ: 174.8, max: null, unit: "°C/W", page: 7}
+  - {id: th_rjct_dgk,  table: thermal, param: "Junction-to-case(top) thermal resistance", symbol: RθJC(top), conditions: "OPA2320 DGK (이 품번)", min: null, typ: 43.9, max: null, unit: "°C/W", page: 7}
+  - {id: th_rjb_dgk,   table: thermal, param: "Junction-to-board thermal resistance", symbol: RθJB, conditions: "OPA2320 DGK (이 품번)", min: null, typ: 95, max: null, unit: "°C/W", page: 7}
+  - {id: th_pjt_dgk,   table: thermal, param: "Junction-to-top characterization parameter", symbol: ψJT, conditions: "OPA2320 DGK (이 품번)", min: null, typ: 2, max: null, unit: "°C/W", page: 7}
+  - {id: th_pjb_dgk,   table: thermal, param: "Junction-to-board characterization parameter", symbol: ψJB, conditions: "OPA2320 DGK (이 품번)", min: null, typ: 93.5, max: null, unit: "°C/W", page: 7}
+  - {id: th_rja_d,     table: thermal, param: "Junction-to-ambient thermal resistance", symbol: RθJA, conditions: "OPA2320 D (SOIC) 전용", min: null, typ: 122.6, max: null, unit: "°C/W", page: 7}
+  - {id: th_rjct_d,    table: thermal, param: "Junction-to-case(top) thermal resistance", symbol: RθJC(top), conditions: "OPA2320 D (SOIC) 전용", min: null, typ: 67.1, max: null, unit: "°C/W", page: 7}
+  - {id: th_rjb_d,     table: thermal, param: "Junction-to-board thermal resistance", symbol: RθJB, conditions: "OPA2320 D (SOIC) 전용", min: null, typ: 64, max: null, unit: "°C/W", page: 7}
+  - {id: th_pjt_d,     table: thermal, param: "Junction-to-top characterization parameter", symbol: ψJT, conditions: "OPA2320 D (SOIC) 전용", min: null, typ: 13.2, max: null, unit: "°C/W", page: 7}
+  - {id: th_pjb_d,     table: thermal, param: "Junction-to-board characterization parameter", symbol: ψJB, conditions: "OPA2320 D (SOIC) 전용", min: null, typ: 63.4, max: null, unit: "°C/W", page: 7}
+  - {id: th_rja_drg,   table: thermal, param: "Junction-to-ambient thermal resistance", symbol: RθJA, conditions: "OPA2320 DRG (SON) 전용", min: null, typ: 50.6, max: null, unit: "°C/W", page: 7}
+  - {id: th_rjct_drg,  table: thermal, param: "Junction-to-case(top) thermal resistance", symbol: RθJC(top), conditions: "OPA2320 DRG (SON) 전용", min: null, typ: 54.9, max: null, unit: "°C/W", page: 7}
+  - {id: th_rjb_drg,   table: thermal, param: "Junction-to-board thermal resistance", symbol: RθJB, conditions: "OPA2320 DRG (SON) 전용", min: null, typ: 25.2, max: null, unit: "°C/W", page: 7}
+  - {id: th_pjt_drg,   table: thermal, param: "Junction-to-top characterization parameter", symbol: ψJT, conditions: "OPA2320 DRG (SON) 전용", min: null, typ: 0.6, max: null, unit: "°C/W", page: 7}
+  - {id: th_pjb_drg,   table: thermal, param: "Junction-to-board characterization parameter", symbol: ψJB, conditions: "OPA2320 DRG (SON) 전용", min: null, typ: 25.3, max: null, unit: "°C/W", page: 7}
+  - {id: th_rjcb_drg,  table: thermal, param: "Junction-to-case(bottom) thermal resistance", symbol: RθJC(bot), conditions: "OPA2320 DRG (SON) 전용 (D·DGK는 '—')", min: null, typ: 5.7, max: null, unit: "°C/W", page: 7}
+  - {id: th_rja_dbv5,  table: thermal, param: "Junction-to-ambient thermal resistance", symbol: RθJA, conditions: "OPA320 DBV (SOT-23) 5 PINS 전용", min: null, typ: 219.3, max: null, unit: "°C/W", page: 6}
+  - {id: th_rjct_dbv5, table: thermal, param: "Junction-to-case(top) thermal resistance", symbol: RθJC(top), conditions: "OPA320 DBV 5 PINS 전용", min: null, typ: 107.5, max: null, unit: "°C/W", page: 6}
+  - {id: th_rjb_dbv5,  table: thermal, param: "Junction-to-board thermal resistance", symbol: RθJB, conditions: "OPA320 DBV 5 PINS 전용", min: null, typ: 57.5, max: null, unit: "°C/W", page: 6}
+  - {id: th_pjt_dbv5,  table: thermal, param: "Junction-to-top characterization parameter", symbol: ψJT, conditions: "OPA320 DBV 5 PINS 전용", min: null, typ: 7.4, max: null, unit: "°C/W", page: 6}
+  - {id: th_pjb_dbv5,  table: thermal, param: "Junction-to-board characterization parameter", symbol: ψJB, conditions: "OPA320 DBV 5 PINS 전용", min: null, typ: 56.9, max: null, unit: "°C/W", page: 6}
+  - {id: th_rja_dbv6,  table: thermal, param: "Junction-to-ambient thermal resistance", symbol: RθJA, conditions: "OPA320S DBV (SOT-23) 6 PINS 전용", min: null, typ: 177.5, max: null, unit: "°C/W", page: 6}
+  - {id: th_rjct_dbv6, table: thermal, param: "Junction-to-case(top) thermal resistance", symbol: RθJC(top), conditions: "OPA320S DBV 6 PINS 전용", min: null, typ: 108.9, max: null, unit: "°C/W", page: 6}
+  - {id: th_rjb_dbv6,  table: thermal, param: "Junction-to-board thermal resistance", symbol: RθJB, conditions: "OPA320S DBV 6 PINS 전용", min: null, typ: 27.4, max: null, unit: "°C/W", page: 6}
+  - {id: th_pjt_dbv6,  table: thermal, param: "Junction-to-top characterization parameter", symbol: ψJT, conditions: "OPA320S DBV 6 PINS 전용", min: null, typ: 13.3, max: null, unit: "°C/W", page: 6}
+  - {id: th_pjb_dbv6,  table: thermal, param: "Junction-to-board characterization parameter", symbol: ψJB, conditions: "OPA320S DBV 6 PINS 전용", min: null, typ: 26.9, max: null, unit: "°C/W", page: 6}
+  - {id: th_rja_dgs,   table: thermal, param: "Junction-to-ambient thermal resistance", symbol: RθJA, conditions: "OPA2320S DGS (VSSOP) 10 PINS 전용", min: null, typ: 171.5, max: null, unit: "°C/W", page: 7}
+  - {id: th_rjct_dgs,  table: thermal, param: "Junction-to-case (top) thermal resistance", symbol: RθJC(top), conditions: "OPA2320S DGS 전용", min: null, typ: 43, max: null, unit: "°C/W", page: 7}
+  - {id: th_rjb_dgs,   table: thermal, param: "Junction-to-board thermal resistance", symbol: RθJB, conditions: "OPA2320S DGS 전용", min: null, typ: 91.4, max: null, unit: "°C/W", page: 7}
+  - {id: th_pjt_dgs,   table: thermal, param: "Junction-to-top characterization parameter", symbol: ψJT, conditions: "OPA2320S DGS 전용", min: null, typ: 1.9, max: null, unit: "°C/W", page: 7}
+  - {id: th_pjb_dgs,   table: thermal, param: "Junction-to-board characterization parameter", symbol: ψJB, conditions: "OPA2320S DGS 전용", min: null, typ: 89.9, max: null, unit: "°C/W", page: 7}
+
+  # ---- 6.7 Electrical Characteristics (7~9쪽). 머리 조건은 맨 위 주석
+  - {id: vos,          table: electrical, param: "Input offset voltage", symbol: VOS, conditions: "", min: null, typ: 40, max: 150, unit: "µV", page: 7}
+  - {id: dvos_dt,      table: electrical, param: "Input offset voltage vs temperature", symbol: dVOS/dT, conditions: "VS = 5.5 V, TA = –40°C to 125°C", min: null, typ: 1.5, max: 5, unit: "µV/°C", page: 7}
+  - {id: psr_25,       table: electrical, param: "Input offset voltage vs power supply", symbol: PSR, conditions: "VS = 1.8 V to 5.5 V, TA = 25°C", min: null, typ: 5, max: 20, unit: "µV/V", page: 7}
+  - {id: psr_full,     table: electrical, param: "Input offset voltage vs power supply", symbol: PSR, conditions: "VS = 1.8 V to 5.5 V, TA = –40°C to 125°C", min: null, typ: 15, max: null, unit: "µV/V", page: 7}
+  - {id: ch_sep,       table: electrical, param: "Channel separation", symbol: "", conditions: "1 kHz", min: null, typ: 130, max: null, unit: dB, page: 7}
+  - {id: cmrr_25,      table: electrical, param: "Common-mode rejection ratio", symbol: CMRR, conditions: "VS = 5.5 V, (V–) – 0.1 V < VCM < (V+) + 0.1 V, TA = 25°C", min: 100, typ: 114, max: null, unit: dB, page: 7}
+  - {id: cmrr_full,    table: electrical, param: "Common-mode rejection ratio", symbol: CMRR, conditions: "VS = 5.5 V, (V–) – 0.1 V < VCM < (V+) + 0.1 V, TA = –40°C to 125°C", min: 96, typ: null, max: null, unit: dB, page: 7}
+  - {id: ib_25,        table: electrical, param: "Input bias current", symbol: IB, conditions: "TA = 25°C (표 값 ±0.2 typ, ±0.9 max)", min: null, typ: 0.2, max: 0.9, unit: pA, page: 7}
+  - {id: ib_85,        table: electrical, param: "Input bias current", symbol: IB, conditions: "TA = –40°C to 85°C (표 값 ±50)", min: null, typ: null, max: 50, unit: pA, page: 7}
+  - {id: ib_125_2320,  table: electrical, param: "Input bias current", symbol: IB, conditions: "TA = –40°C to 125°C, OPA2320 and OPA2320S (이 품번, 표 값 ±400)", min: null, typ: null, max: 400, unit: pA, page: 7}
+  - {id: ib_125_320,   table: electrical, param: "Input bias current", symbol: IB, conditions: "TA = –40°C to 125°C, OPA320 and OPA320S 전용 (표 값 ±600)", min: null, typ: null, max: 600, unit: pA, page: 7}
+  - {id: ios_25,       table: electrical, param: "Input offset current", symbol: IOS, conditions: "TA = 25°C (표 값 ±0.2 typ, ±0.9 max)", min: null, typ: 0.2, max: 0.9, unit: pA, page: 7}
+  - {id: ios_85,       table: electrical, param: "Input offset current", symbol: IOS, conditions: "TA = –40°C to 85°C (표 값 ±50)", min: null, typ: null, max: 50, unit: pA, page: 7}
+  - {id: ios_125,      table: electrical, param: "Input offset current", symbol: IOS, conditions: "TA = –40°C to 125°C (표 값 ±400)", min: null, typ: null, max: 400, unit: pA, page: 7}
+  - {id: en_pp,        table: electrical, param: "Input voltage noise", symbol: "", conditions: "f = 0.1 Hz to 10 Hz", min: null, typ: 2.8, max: null, unit: "µVPP", page: 8}
+  - {id: en_1k,        table: electrical, param: "Input voltage noise density", symbol: en, conditions: "f = 1 kHz", min: null, typ: 8.5, max: null, unit: "nV/√Hz", page: 8}
+  - {id: en_10k,       table: electrical, param: "Input voltage noise density", symbol: en, conditions: "f = 10 kHz", min: null, typ: 7, max: null, unit: "nV/√Hz", page: 8}
+  - {id: in_1k,        table: electrical, param: "Input current noise density", symbol: in, conditions: "f = 1 kHz", min: null, typ: 0.6, max: null, unit: "fA/√Hz", page: 8}
+  - {id: cin_diff,     table: electrical, param: "Input capacitance, Differential", symbol: "", conditions: "", min: null, typ: 5, max: null, unit: pF, page: 8}
+  - {id: cin_cm,       table: electrical, param: "Input capacitance, Common mode", symbol: "", conditions: "", min: null, typ: 4, max: null, unit: pF, page: 8}
+  - {id: aol_10k_25,   table: electrical, param: "Open-loop voltage gain", symbol: AOL, conditions: "0.1 V < VO < (V+) – 0.1 V, RL = 10 kΩ, TA = 25°C", min: 114, typ: 132, max: null, unit: dB, page: 8}
+  - {id: aol_10k_full, table: electrical, param: "Open-loop voltage gain", symbol: AOL, conditions: "0.1 V < VO < (V+) – 0.1 V, RL = 10 kΩ, TA = –40°C to 125°C", min: 100, typ: 130, max: null, unit: dB, page: 8}
+  - {id: aol_2k_25,    table: electrical, param: "Open-loop voltage gain", symbol: AOL, conditions: "0.2 V < VO < (V+) – 0.2 V, RL = 2 kΩ, TA = 25°C", min: 108, typ: 123, max: null, unit: dB, page: 8}
+  - {id: aol_2k_full,  table: electrical, param: "Open-loop voltage gain", symbol: AOL, conditions: "0.2 V < VO < (V+) – 0.2 V, RL = 2 kΩ, TA = –40°C to 125°C", min: 96, typ: 130, max: null, unit: dB, page: 8}
+  - {id: pm,           table: electrical, param: "Phase margin", symbol: PM, conditions: "VS = 5 V, CL = 50 pF", min: null, typ: 47, max: null, unit: "°", page: 8}
+  - {id: gbp,          table: electrical, param: "Gain bandwidth product", symbol: GBP, conditions: "Unity gain (FREQUENCY RESPONSE, VS = 5 V, CL = 50 pF)", min: null, typ: 20, max: null, unit: MHz, page: 8}
+  - {id: sr,           table: electrical, param: "Slew rate", symbol: SR, conditions: "G = +1 (VS = 5 V, CL = 50 pF)", min: null, typ: 10, max: null, unit: "V/µs", page: 8}
+  - {id: ts_01,        table: electrical, param: "Settling time", symbol: tS, conditions: "to 0.1%, 2-V step, G = +1", min: null, typ: 0.25, max: null, unit: "µs", page: 8}
+  - {id: ts_001,       table: electrical, param: "Settling time", symbol: tS, conditions: "to 0.01%, 2-V step, G = +1", min: null, typ: 0.32, max: null, unit: "µs", page: 8}
+  - {id: ts_00015,     table: electrical, param: "Settling time", symbol: tS, conditions: "to 0.0015%, 2-V step, G = +1 (각주 1: Based on simulation)", min: null, typ: 0.5, max: null, unit: "µs", page: 8}
+  - {id: t_ovl,        table: electrical, param: "Overload recovery time", symbol: "", conditions: "VIN × G > VS", min: null, typ: 100, max: null, unit: ns, page: 8}
+  - {id: thdn_10k,     table: electrical, param: "Total harmonic distortion + noise", symbol: THD+N, conditions: "VO = 4 VPP, G = 1, f = 10 kHz, RL = 10 kΩ", min: null, typ: 0.0005, max: null, unit: "%", page: 8}
+  - {id: thdn_600,     table: electrical, param: "Total harmonic distortion + noise", symbol: THD+N, conditions: "VO = 2 VPP, G = 1, f = 10 kHz, RL = 600 Ω", min: null, typ: 0.0011, max: null, unit: "%", page: 8}
+  - {id: vo_10k_25,    table: electrical, param: "Voltage output swing from both rails", symbol: VO, conditions: "RL = 10 kΩ, TA = 25°C", min: null, typ: 10, max: 20, unit: mV, page: 8}
+  - {id: vo_2k_25,     table: electrical, param: "Voltage output swing from both rails", symbol: VO, conditions: "RL = 2 kΩ, TA = 25°C", min: null, typ: 25, max: 35, unit: mV, page: 8}
+  - {id: vo_10k_full,  table: electrical, param: "Voltage output swing from both rails", symbol: VO, conditions: "RL = 10 kΩ, TA = –40°C to 125°C", min: null, typ: null, max: 30, unit: mV, page: 8}
+  - {id: vo_2k_full,   table: electrical, param: "Voltage output swing from both rails", symbol: VO, conditions: "RL = 2 kΩ, TA = –40°C to 125°C", min: null, typ: null, max: 45, unit: mV, page: 8}
+  - {id: isc,          table: electrical, param: "Short-circuit current", symbol: ISC, conditions: "VS = 5.5 V (표 값 ±65)", min: null, typ: 65, max: null, unit: mA, page: 8}
+  - {id: ro,           table: electrical, param: "Open-loop output resistance", symbol: RO, conditions: "IO = 0 mA, f = 1 MHz", min: null, typ: 90, max: null, unit: "Ω", page: 8}
+  - {id: iqsd,         table: electrical, param: "Quiescent current per amplifier (shutdown)", symbol: IQSD, conditions: "All amplifiers disabled, SHDN = V– — SHDN 핀 있는 OPA320S·OPA2320S 전용(이 품번에는 SHDN 없음)", min: null, typ: 0.1, max: 0.5, unit: "µA", page: 8}
+  - {id: iqsd_a_off,   table: electrical, param: "Quiescent current per amplifier (shutdown)", symbol: IQSD, conditions: "OPA2320S only, SHDN A = VS–, SHDN B = VS+ (그림에서 값이 MIN·TYP 사이에 있어 TYP로 둠)", min: null, typ: 1.6, max: null, unit: mA, page: 8}
+  - {id: iqsd_b_off,   table: electrical, param: "Quiescent current per amplifier (shutdown)", symbol: IQSD, conditions: "OPA2320S only, SHDN A = VS+, SHDN B = VS– (그림에서 값이 MIN·TYP 사이에 있어 TYP로 둠)", min: null, typ: 1.6, max: null, unit: mA, page: 8}
+  - {id: vih_shdn_max, table: electrical, param: "High-level input voltage (SHDN)", symbol: VIH, conditions: "Amplifier enabled — MIN 칸은 식 '0.7 × VS+'(지침 shdn_vih). OPA320S·OPA2320S 전용", min: null, typ: null, max: 5.5, unit: V, page: 8}
+  - {id: ton_full,     table: electrical, param: "Amplifier enable time", symbol: tON, conditions: "G = 1, VOUT = 0.1 × VS/2, full shutdown — S 품번 전용", min: null, typ: 20, max: null, unit: "µs", page: 8}
+  - {id: ton_partial,  table: electrical, param: "Amplifier enable time", symbol: tON, conditions: "OPA2320S only, partial shutdown", min: null, typ: 6, max: null, unit: "µs", page: 8}
+  - {id: toff,         table: electrical, param: "Amplifier disable time", symbol: tOFF, conditions: "G = 1, VOUT = 0.1 × VS/2 — S 품번 전용", min: null, typ: 3, max: null, unit: "µs", page: 8}
+  - {id: ishdn_h,      table: electrical, param: "SHDN pin input bias current (per pin)", symbol: "", conditions: "VIH = 5 V — S 품번 전용", min: null, typ: 0.13, max: null, unit: "µA", page: 8}
+  - {id: ishdn_l,      table: electrical, param: "SHDN pin input bias current (per pin)", symbol: "", conditions: "VIL = 0 V — S 품번 전용", min: null, typ: 0.04, max: null, unit: "µA", page: 8}
+  - {id: vs_ec,        table: electrical, param: "Specified voltage", symbol: VS, conditions: "", min: 1.8, typ: null, max: 5.5, unit: V, page: 9}
+  - {id: iq_320_25,    table: electrical, param: "Quiescent current per amplifier, OPA320 and OPA320S", symbol: IQ, conditions: "IO = 0 mA, VS = 5.5 V, TA = 25°C — OPA320·OPA320S 전용", min: null, typ: 1.5, max: 1.75, unit: mA, page: 9}
+  - {id: iq_320_full,  table: electrical, param: "Quiescent current per amplifier, OPA320 and OPA320S", symbol: IQ, conditions: "IO = 0 mA, VS = 5.5 V, TA = –40°C to 125°C — OPA320·OPA320S 전용", min: null, typ: null, max: 1.85, unit: mA, page: 9}
+  - {id: iq_2320_25,   table: electrical, param: "Quiescent current per amplifier, OPA2320 and OPA2320S", symbol: IQ, conditions: "IO = 0 mA, VS = 5.5 V, TA = 25°C (이 품번)", min: null, typ: 1.45, max: 1.6, unit: mA, page: 9}
+  - {id: iq_2320_full, table: electrical, param: "Quiescent current per amplifier, OPA2320 and OPA2320S", symbol: IQ, conditions: "IO = 0 mA, VS = 5.5 V, TA = –40°C to 125°C (이 품번)", min: null, typ: null, max: 1.7, unit: mA, page: 9}
+  - {id: t_poweron,    table: electrical, param: "Power-on time", symbol: "", conditions: "V+ = 0 V to 5 V, to 90% IQ level", min: null, typ: 28, max: null, unit: "µs", page: 9}

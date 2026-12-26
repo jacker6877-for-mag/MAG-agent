@@ -1,0 +1,111 @@
+# MAX98357AETE+T 데이터시트 추출 (MAX98357A/MAX98357B, Maxim 19-6779 판, 유통사 사본 PDF). page는 PDF 쪽 번호(1부터).
+# 이 품번은 MAX98357A, 16 TQFN(ETE), 테이프·릴(+T). 동작 온도 -40~+85°C (p34 Ordering Information).
+# 데이터시트에 권장 동작 조건 표·별도 열 정보 표는 없다: 열 저항은 p4 PACKAGE THERMAL CHARACTERISTICS 줄을 thermal로 옮겼고,
+#   전원 범위는 전기 특성의 Supply Voltage Range 줄(electrical)이다.
+# 절대 최대 정격(p4)은 표가 아니라 점선 목록이다 — 쪽 그림(_temp/R-20261226-0003/img/max_p4.png)과 text로 읽었다.
+# 전기 특성 표(p4~p7)는 Maxim형(머리 칸 MIN TYP MAX 한 칸) — 쪽 그림(max_p4~p7.png)으로 열을 확인했다.
+# 글자 주의: 이 PDF 글자 층은 °C를 'NC', µ를 'F', ±를 'Q', Ω를 'I', ∞를 'J'로 뽑는다. 값은 그림 기준으로 옮겼다.
+# 칸이 식인 줄(All Other Pins -0.3V to (VDD + 0.3V), 디지털 필터 0.443 x fS 등, GAIN_SLOT 문턱 0.65 x VDD 등)과
+#   숫자가 아닌 줄(Resolution 16/24/32, 16/32)은 rows에 넣지 않았다. 필터·GAIN_SLOT 식은 ref.yaml 지침에 글로 둠.
+# 전기 특성 머리 조건: VDD = 5V, VGND = 0V, GAIN_SLOT = VDD, BCLK = 3.072MHz, LRCLK = 48kHz, ZSPK = ∞, TA = TMIN to TMAX, typ TA = +25°C.
+mpn: MAX98357AETE+T
+datasheet: {doc: "MAX98357A/MAX98357B", rev: "19-6779 (사본)", file: "AudioAmp_AnalogDevices(Maxim)_MAX98357AETE+T_copy.pdf"}
+rows:
+  # ---- Pin Description (15쪽). 값 = TQFN 핀 번호(이 품번). EP(Exposed Pad)는 표에 번호 없음 — rows에 넣지 않음
+  - {id: pin_din,      table: pin, param: "DIN Digital Input Signal", symbol: DIN, conditions: "TQFN", min: null, typ: 1, max: null, unit: "-", page: 15}
+  - {id: pin_gainslot, table: pin, param: "GAIN_SLOT Gain and Channel Selection", symbol: GAIN_SLOT, conditions: "TQFN", min: null, typ: 2, max: null, unit: "-", page: 15}
+  - {id: pin_gnd_3,    table: pin, param: "GND Ground", symbol: GND, conditions: "TQFN (표에 3, 11, 15)", min: null, typ: 3, max: null, unit: "-", page: 15}
+  - {id: pin_sdmode,   table: pin, param: "SD_MODE Shutdown and Channel Select", symbol: SD_MODE, conditions: "TQFN", min: null, typ: 4, max: null, unit: "-", page: 15}
+  - {id: pin_nc_5,     table: pin, param: "N.C. No Connection", symbol: N.C., conditions: "TQFN (표에 5, 6, 12, 13)", min: null, typ: 5, max: null, unit: "-", page: 15}
+  - {id: pin_nc_6,     table: pin, param: "N.C. No Connection", symbol: N.C., conditions: "TQFN", min: null, typ: 6, max: null, unit: "-", page: 15}
+  - {id: pin_vdd_7,    table: pin, param: "VDD Power-Supply Input", symbol: VDD, conditions: "TQFN (표에 7, 8)", min: null, typ: 7, max: null, unit: "-", page: 15}
+  - {id: pin_vdd_8,    table: pin, param: "VDD Power-Supply Input", symbol: VDD, conditions: "TQFN", min: null, typ: 8, max: null, unit: "-", page: 15}
+  - {id: pin_outp,     table: pin, param: "OUTP Positive Speaker Amplifier Output", symbol: OUTP, conditions: "TQFN", min: null, typ: 9, max: null, unit: "-", page: 15}
+  - {id: pin_outn,     table: pin, param: "OUTN Negative Speaker Amplifier Output", symbol: OUTN, conditions: "TQFN", min: null, typ: 10, max: null, unit: "-", page: 15}
+  - {id: pin_gnd_11,   table: pin, param: "GND Ground", symbol: GND, conditions: "TQFN", min: null, typ: 11, max: null, unit: "-", page: 15}
+  - {id: pin_nc_12,    table: pin, param: "N.C. No Connection", symbol: N.C., conditions: "TQFN", min: null, typ: 12, max: null, unit: "-", page: 15}
+  - {id: pin_nc_13,    table: pin, param: "N.C. No Connection", symbol: N.C., conditions: "TQFN", min: null, typ: 13, max: null, unit: "-", page: 15}
+  - {id: pin_lrclk,    table: pin, param: "LRCLK Frame Clock", symbol: LRCLK, conditions: "TQFN", min: null, typ: 14, max: null, unit: "-", page: 15}
+  - {id: pin_gnd_15,   table: pin, param: "GND Ground", symbol: GND, conditions: "TQFN", min: null, typ: 15, max: null, unit: "-", page: 15}
+  - {id: pin_bclk,     table: pin, param: "BCLK Bit Clock Input", symbol: BCLK, conditions: "TQFN", min: null, typ: 16, max: null, unit: "-", page: 15}
+
+  # ---- ABSOLUTE MAXIMUM RATINGS (4쪽)
+  - {id: vdd_absmax,    table: abs_max, param: "VDD, LRCLK, BCLK, and DIN to GND", symbol: VDD, conditions: "", min: -0.3, typ: null, max: 6, unit: V, page: 4}
+  - {id: icont_absmax,  table: abs_max, param: "Continuous Current In/Out of VDD/GND/OUT_", symbol: "", conditions: "원문 ±1.6A", min: -1.6, typ: null, max: 1.6, unit: A, page: 4}
+  - {id: iin_absmax,    table: abs_max, param: "Continuous Input Current (all other pins)", symbol: "", conditions: "원문 ±20mA", min: -20, typ: null, max: 20, unit: mA, page: 4}
+  - {id: pd_tqfn_absmax, table: abs_max, param: "Continuous Power Dissipation, TQFN", symbol: PD, conditions: "TA = +70°C, derate 20.8mW/°C above +70°C (이 품번)", min: null, typ: null, max: 1666, unit: mW, page: 4}
+  - {id: pd_wlp_absmax, table: abs_max, param: "Continuous Power Dissipation, WLP", symbol: PD, conditions: "TA = +70°C, derate 13.7mW/°C above +70°C — WLP 전용", min: null, typ: null, max: 1096, unit: mW, page: 4}
+  - {id: tj_absmax,     table: abs_max, param: "Junction Temperature", symbol: TJ, conditions: "", min: null, typ: null, max: 150, unit: "°C", page: 4}
+  - {id: ta_absmax,     table: abs_max, param: "Operating Temperature Range", symbol: TA, conditions: "", min: -40, typ: null, max: 85, unit: "°C", page: 4}
+  - {id: tstg_absmax,   table: abs_max, param: "Storage Temperature Range", symbol: Tstg, conditions: "", min: -65, typ: null, max: 150, unit: "°C", page: 4}
+  - {id: tsol_absmax,   table: abs_max, param: "Soldering Temperature (reflow)", symbol: "", conditions: "", min: null, typ: null, max: 230, unit: "°C", page: 4}
+
+  # ---- PACKAGE THERMAL CHARACTERISTICS (4쪽, Note 1: JESD51-7, four-layer board)
+  - {id: th_rja_tqfn, table: thermal, param: "Junction-to-Ambient Thermal Resistance", symbol: θJA, conditions: "TQFN (이 품번)", min: null, typ: 48, max: null, unit: "°C/W", page: 4}
+  - {id: th_rjc_tqfn, table: thermal, param: "Junction-to-Case Thermal Resistance", symbol: θJC, conditions: "TQFN (이 품번)", min: null, typ: 7, max: null, unit: "°C/W", page: 4}
+  - {id: th_rja_wlp,  table: thermal, param: "Junction-to-Ambient Thermal Resistance", symbol: θJA, conditions: "WLP 전용", min: null, typ: 73, max: null, unit: "°C/W", page: 4}
+  - {id: th_rjc_wlp,  table: thermal, param: "Junction-to-Case Thermal Resistance", symbol: θJC, conditions: "WLP 전용", min: null, typ: 50, max: null, unit: "°C/W", page: 4}
+
+  # ---- ELECTRICAL CHARACTERISTICS (4쪽)
+  - {id: vdd_range,   table: electrical, param: "Supply Voltage Range", symbol: VDD, conditions: "Guaranteed by PSSR test", min: 2.5, typ: null, max: 5.5, unit: V, page: 4}
+  - {id: uvlo,        table: electrical, param: "Undervoltage Lockout", symbol: UVLO, conditions: "", min: 1.4, typ: 1.8, max: 2.3, unit: V, page: 4}
+  - {id: idd_5v,      table: electrical, param: "Quiescent Current", symbol: IDD, conditions: "TA = +25°C", min: null, typ: 2.75, max: 3.35, unit: mA, page: 4}
+  - {id: idd_3v7,     table: electrical, param: "Quiescent Current", symbol: IDD, conditions: "TA = +25°C, VDD = 3.7V", min: null, typ: 2.4, max: 2.85, unit: mA, page: 4}
+  - {id: ishdn,       table: electrical, param: "Shutdown Current", symbol: ISHDN, conditions: "SD_MODE = 0V, TA = +25°C", min: null, typ: 0.6, max: 2, unit: "µA", page: 4}
+  - {id: istndby,     table: electrical, param: "Standby Current", symbol: ISTNDBY, conditions: "SD_MODE = 1.8V, no BCLK, TA = +25°C", min: null, typ: 340, max: 400, unit: "µA", page: 4}
+  - {id: ton,         table: electrical, param: "Turn-On Time", symbol: tON, conditions: "", min: null, typ: 7, max: 7.5, unit: ms, page: 4}
+  - {id: vos,         table: electrical, param: "Output Offset Voltage", symbol: VOS, conditions: "TA = +25°C, gain = 15dB (원문 ±0.3 typ, ±2.5 max)", min: null, typ: 0.3, max: 2.5, unit: mV, page: 4}
+  - {id: kcp_in,      table: electrical, param: "Click-and-Pop Level", symbol: KCP, conditions: "Peak voltage, TA = +25°C, A-weighted, 32 samples per second, Into shutdown", min: null, typ: -72, max: null, unit: dBV, page: 4}
+  - {id: kcp_out,     table: electrical, param: "Click-and-Pop Level", symbol: KCP, conditions: "Peak voltage, TA = +25°C, A-weighted, 32 samples per second, Out of shutdown", min: null, typ: -66, max: null, unit: dBV, page: 4}
+  - {id: psrr_dc,     table: electrical, param: "Power-Supply Rejection Ratio", symbol: PSRR, conditions: "VDD = 2.5V to 5.5V, TA = +25°C", min: 60, typ: 75, max: null, unit: dB, page: 4}
+  - {id: psrr_217,    table: electrical, param: "Power-Supply Rejection Ratio", symbol: PSRR, conditions: "TA = +25°C, f = 217Hz, 200mVP-P ripple", min: null, typ: 77, max: null, unit: dB, page: 4}
+  - {id: psrr_10k,    table: electrical, param: "Power-Supply Rejection Ratio", symbol: PSRR, conditions: "TA = +25°C, f = 10kHz, 200mVP-P ripple", min: null, typ: 60, max: null, unit: dB, page: 4}
+  # ---- (5쪽)
+  - {id: pout_10_4,   table: electrical, param: "Output Power", symbol: POUT, conditions: "THD+N 10%, gain = 12dB, ZSPK = 4Ω + 33µH", min: null, typ: 3.2, max: null, unit: W, page: 5}
+  - {id: pout_10_8,   table: electrical, param: "Output Power", symbol: POUT, conditions: "THD+N 10%, gain = 12dB, ZSPK = 8Ω + 68µH", min: null, typ: 1.8, max: null, unit: W, page: 5}
+  - {id: pout_10_8_3v7, table: electrical, param: "Output Power", symbol: POUT, conditions: "THD+N 10%, gain = 12dB, ZSPK = 8Ω + 68µH, VDD = 3.7V", min: null, typ: 0.93, max: null, unit: W, page: 5}
+  - {id: pout_1_4,    table: electrical, param: "Output Power", symbol: POUT, conditions: "THD+N = 1%, gain = 12dB, ZSPK = 4Ω + 33µH", min: null, typ: 2.5, max: null, unit: W, page: 5}
+  - {id: pout_1_8,    table: electrical, param: "Output Power", symbol: POUT, conditions: "THD+N = 1%, gain = 12dB, ZSPK = 8Ω + 68µH", min: null, typ: 1.4, max: null, unit: W, page: 5}
+  - {id: pout_1_8_3v7, table: electrical, param: "Output Power", symbol: POUT, conditions: "THD+N = 1%, gain = 12dB, ZSPK = 8Ω + 68µH, VDD = 3.7V", min: null, typ: 0.77, max: null, unit: W, page: 5}
+  - {id: thdn_wlp,    table: electrical, param: "Total Harmonic Distortion + Noise", symbol: THD+N, conditions: "f = 1kHz, POUT = 1W, TA = +25°C, ZSPK = 4Ω + 33µH, WLP 전용", min: null, typ: 0.02, max: 0.06, unit: "%", page: 5}
+  - {id: thdn_tqfn,   table: electrical, param: "Total Harmonic Distortion + Noise", symbol: THD+N, conditions: "f = 1kHz, POUT = 1W, TA = +25°C, ZSPK = 4Ω + 33µH, TQFN (이 품번)", min: null, typ: 0.02, max: null, unit: "%", page: 5}
+  - {id: thdn_8,      table: electrical, param: "Total Harmonic Distortion + Noise", symbol: THD+N, conditions: "f = 1kHz, POUT = 0.5W, TA = +25°C, ZSPK = 8Ω + 68µH", min: null, typ: 0.013, max: null, unit: "%", page: 5}
+  - {id: dr,          table: electrical, param: "Dynamic Range", symbol: DR, conditions: "A-weighted, VRMS = 2.54V, 24- or 32-bit data", min: null, typ: 105, max: null, unit: dB, page: 5}
+  - {id: vn,          table: electrical, param: "Output Noise", symbol: VN, conditions: "A-weighted, 24- or 32-bit data (Note 4)", min: null, typ: 25, max: null, unit: "µVRMS", page: 5}
+  - {id: av_15,       table: electrical, param: "Gain (Relative to a 2.1dBV Reference Level)", symbol: AV, conditions: "GAIN_SLOT = GND through 100kΩ", min: 14.4, typ: 15, max: 15.6, unit: dB, page: 5}
+  - {id: av_12,       table: electrical, param: "Gain (Relative to a 2.1dBV Reference Level)", symbol: AV, conditions: "GAIN_SLOT = GND", min: 11.4, typ: 12, max: 12.6, unit: dB, page: 5}
+  - {id: av_9,        table: electrical, param: "Gain (Relative to a 2.1dBV Reference Level)", symbol: AV, conditions: "GAIN_SLOT = unconnected", min: 8.4, typ: 9, max: 9.6, unit: dB, page: 5}
+  - {id: av_6,        table: electrical, param: "Gain (Relative to a 2.1dBV Reference Level)", symbol: AV, conditions: "GAIN_SLOT = VDD", min: 5.4, typ: 6, max: 6.6, unit: dB, page: 5}
+  - {id: av_3,        table: electrical, param: "Gain (Relative to a 2.1dBV Reference Level)", symbol: AV, conditions: "GAIN_SLOT = VDD through 100kΩ", min: 2.4, typ: 3, max: 3.6, unit: dB, page: 5}
+  - {id: ilim,        table: electrical, param: "Current Limit", symbol: ILIM, conditions: "", min: null, typ: 2.8, max: null, unit: A, page: 5}
+  - {id: eff,         table: electrical, param: "Efficiency", symbol: ε, conditions: "ZSPK = 8Ω + 68µH, THD+N = 10%, f = 1kHz, gain = 12dB", min: null, typ: 92, max: null, unit: "%", page: 5}
+  - {id: dac_gain_err, table: electrical, param: "DAC Gain Error", symbol: "", conditions: "", min: null, typ: 1, max: null, unit: "%", page: 5}
+  - {id: freq_resp,   table: electrical, param: "Frequency Response", symbol: "", conditions: "", min: -0.2, typ: null, max: 0.2, unit: dB, page: 5}
+  - {id: fosc,        table: electrical, param: "Class D Switching Frequency", symbol: fOSC, conditions: "", min: null, typ: 330, max: null, unit: kHz, page: 5}
+  - {id: ss_bw,       table: electrical, param: "Spread-Spectrum Bandwidth", symbol: "", conditions: "원문 ±20", min: null, typ: 20, max: null, unit: kHz, page: 5}
+  - {id: sb_att_voice, table: electrical, param: "Stopband Attenuation", symbol: "", conditions: "VOICE MODE IIR LOWPASS FILTER (LRCLK < 30kHz), f > fSLP", min: 75, typ: null, max: null, unit: dB, page: 5}
+  # ---- (6쪽)
+  - {id: sb_att_audio1, table: electrical, param: "Stopband Attenuation", symbol: "", conditions: "AUDIO MODE FIR LOWPASS FILTER (30kHz < LRCLK < 50kHz), f > fSLP", min: 60, typ: null, max: null, unit: dB, page: 6}
+  - {id: sb_att_audio2, table: electrical, param: "Stopband Attenuation", symbol: "", conditions: "AUDIO MODE FIR LOWPASS FILTER (LRCLK > 50kHz), f < fSLP (원문 그대로)", min: 60, typ: null, max: null, unit: dB, page: 6}
+  - {id: fs1,         table: electrical, param: "LRCLK Range 1", symbol: fS1, conditions: "", min: 7.6, typ: 8, max: 8.4, unit: kHz, page: 6}
+  - {id: fs2,         table: electrical, param: "LRCLK Range 2", symbol: fS2, conditions: "", min: 15.2, typ: 16, max: 16.8, unit: kHz, page: 6}
+  - {id: fs3,         table: electrical, param: "LRCLK Range 3", symbol: fS3, conditions: "", min: 30.4, typ: 48, max: 50.4, unit: kHz, page: 6}
+  - {id: fs4,         table: electrical, param: "LRCLK Range 4", symbol: fS4, conditions: "", min: 83.8, typ: 96, max: 100.8, unit: kHz, page: 6}
+  - {id: fbclk,       table: electrical, param: "BCLK Frequency Range", symbol: fBCLK, conditions: "BCLK must be 32, 48, or 64X of LRCLK", min: 0.2432, typ: null, max: 25.804, unit: MHz, page: 6}
+  - {id: tbclkh,      table: electrical, param: "BCLK High Time", symbol: tBCLKH, conditions: "", min: 15, typ: null, max: null, unit: ns, page: 6}
+  - {id: tbclkl,      table: electrical, param: "BCLK Low Time", symbol: tBCLKL, conditions: "", min: 15, typ: null, max: null, unit: ns, page: 6}
+  - {id: jit_low,     table: electrical, param: "Maximum Low Frequency BCLK and LRCLK Jitter", symbol: "", conditions: "RMS jitter below 40kHz", min: null, typ: 0.5, max: null, unit: ns, page: 6}
+  - {id: jit_high,    table: electrical, param: "Maximum High Frequency BCLK and LRCLK Jitter", symbol: "", conditions: "RMS jitter above 40kHz", min: null, typ: 12, max: null, unit: ns, page: 6}
+  - {id: vih,         table: electrical, param: "Input High Voltage", symbol: VIH, conditions: "Digital audio inputs", min: 1.3, typ: null, max: null, unit: V, page: 6}
+  # ---- (7쪽)
+  - {id: vil,         table: electrical, param: "Input Low Voltage", symbol: VIL, conditions: "Digital audio inputs", min: null, typ: null, max: 0.6, unit: V, page: 7}
+  - {id: ileak,       table: electrical, param: "Input Leakage Current", symbol: "IIH, IIL", conditions: "VIN = 0V, VDD = 5.5V, TA = +25°C", min: -1, typ: null, max: 1, unit: "µA", page: 7}
+  - {id: cin,         table: electrical, param: "Input Capacitance", symbol: CIN, conditions: "", min: null, typ: 3, max: null, unit: pF, page: 7}
+  - {id: tsetup,      table: electrical, param: "DIN to BCLK Setup Time", symbol: tSETUP, conditions: "", min: 10, typ: null, max: null, unit: ns, page: 7}
+  - {id: tsyncset,    table: electrical, param: "LRCLK to BCLK Setup Time", symbol: tSYNCSET, conditions: "", min: 10, typ: null, max: null, unit: ns, page: 7}
+  - {id: thold,       table: electrical, param: "DIN to BCLK Hold Time", symbol: tHOLD, conditions: "", min: 10, typ: null, max: null, unit: ns, page: 7}
+  - {id: tsynchold,   table: electrical, param: "LRCLK to BCLK Hold Time", symbol: tSYNCHOLD, conditions: "", min: 10, typ: null, max: null, unit: ns, page: 7}
+  - {id: sd_b0,       table: electrical, param: "SD_MODE COMPARATOR TRIP POINTS B0", symbol: B0, conditions: "See SD_MODE and shutdown operation for details", min: 0.08, typ: 0.16, max: 0.355, unit: V, page: 7}
+  - {id: sd_b1,       table: electrical, param: "SD_MODE COMPARATOR TRIP POINTS B1", symbol: B1, conditions: "See SD_MODE and shutdown operation for details", min: 0.65, typ: 0.77, max: 0.825, unit: V, page: 7}
+  - {id: sd_b2,       table: electrical, param: "SD_MODE COMPARATOR TRIP POINTS B2", symbol: B2, conditions: "See SD_MODE and shutdown operation for details", min: 1.245, typ: 1.4, max: 1.5, unit: V, page: 7}
+  - {id: rpd,         table: electrical, param: "SD_MODE Pulldown Resistor", symbol: RPD, conditions: "", min: 92, typ: 100, max: 108, unit: "kΩ", page: 7}

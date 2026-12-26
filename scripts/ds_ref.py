@@ -1,10 +1,12 @@
 """근거 묶음(shared/ds/<mpn>/ref.yaml, extract.yaml)과 회로 쪽 계산 검사(calc.yaml) 도구.
 사용: python scripts/ds_ref.py lint <shared/ds/mpn> [--pdf 문서id=pdf경로]... [--strict]
       python scripts/ds_ref.py calc <calc.yaml> --ds <shared/ds 루트> [--json]
+      python scripts/ds_ref.py diff <shared/ds/mpn> <mpn.codex_ref.yaml>
 lint: 형식 검사. --pdf를 주면 sha256과, 그 문서를 가리키는 quote가 그 쪽 글자에 있는지도 대조한다.
       --strict면 대조하지 못한 quote가 있는 것도 문제로 본다.
 calc: 식(R4)과 숫자로 적은 정격(R1)을 다시 판정해 적힌 값·판정과 대조하고, ref가 실제로 있는지,
       전형 회로 조건 밖의 R2 통과에 받침 항목이 있는지 본다. 쓰는 묶음마다 lint를 돌린다.
+diff: Codex가 같은 PDF에서 따로 읽은 값과 묶음의 수치·단위·핀 이름을 대조한다 (종료 1 = 불일치·미추출 있음).
 종료 코드: 0 = 정상(위반·근거 없음 판정이 있어도 0), 1 = 형식·대조 문제, 2 = 사용법·파일 없음.
 """
 import argparse
@@ -77,7 +79,7 @@ def _num_in(v, q):
     """수 v가 정규화한 quote q에 있는지. 양수는 숫자 경계, 단 붙은 -의 앞이 글자·숫자가 아니면(부호) 불일치.
     음수는 - 뒤 공백 0~1개 다음에 본다. 한계: 음수는 범위 "3.3v-5v"에도 맞고, 양수는 "2.5 -5.5"의 5.5에 안 맞는다."""
     head = r"- ?" if v < 0 else r"(?<![\d.])(?<!\W-)(?<!^-)"
-    return re.search(head + re.escape(f"{abs(v):g}") + r"(?!\d|\.\d)", q) is not None
+    return re.search(head + re.escape(f"{abs(v):g}") + r"(?:\.0+)?(?!\d|\.\d)", q) is not None
 
 
 # ---- lint ----
@@ -463,15 +465,14 @@ def _r4(c, rows_of, bundle, flags, p):
         p.append(f"식: {e}")
         return res
     same = lambda a, b: abs(a - b) <= 1e-12 * max(abs(a), abs(b))
-    for nm in names:  # 값을 1%(0이면 +1) 흔들어 식의 결과가 그대로면 장식 이름
-        x = vals.get(nm)
-        try:
-            bumped = {**vals, nm: x * 1.01 if x else 1} if x is not None else None
-            if bumped is None or not (same(v, sm._formula(c["expr"], bumped)) and same(lim, sm._formula(c["limit"], bumped))):
-                continue
-        except ValueError:
-            continue
-        p.append(f"이름 {nm}: 식의 결과에 영향이 없음")
+    for k, base in (("expr", v), ("limit", lim)):  # 이름 값을 1%(0이면 +1) 흔들어도 그대로인 식은 손으로 적은 값이다
+        def moves(nm):
+            try:
+                return not same(base, sm._formula(c[k], {**vals, nm: vals[nm] * 1.01 if vals[nm] else 1}))
+            except ValueError:
+                return True
+        if not any(moves(nm) for nm in vals):
+            flags.add("unchecked")
     for k, got in (("value", v), ("limit_value", lim)):
         if not sm._num(c.get(k)) or not _close(got, c[k]):
             p.append(f"{k}: 적힌 {c.get(k)!r}, 다시 계산한 값 {got:g}")
@@ -593,6 +594,104 @@ def _summary(items):
             "info": n("info"), "error": n(None)}
 
 
+# ---- Codex 독립 대조 (게시판 주제 codex.parts_ref) ----
+
+def _dicts(v):
+    return [x for x in v if isinstance(x, dict)] if isinstance(v, list) else []
+
+
+def blank(ds_dir):
+    """Codex에게 줄 빈 묶음: 줄·지침·전형 회로·핀의 이름과 쪽만. 값·단위·quote는 넣지 않고 글 속 숫자는 #로 가린다."""
+    d = Path(ds_dir)
+    ex, ref = _load(d / "extract.yaml"), _load(d / "ref.yaml")
+    mask = lambda t: re.sub(r"\d+(?:\.\d+)?", "#", str(t or ""))
+    return {
+        "mpn": ref.get("mpn"),
+        "rows": [{k: r.get(k) for k in ("id", "table", "param", "symbol", "conditions", "page")}
+                 for r in _dicts(ex.get("rows"))],
+        "guidelines": [{"id": g.get("id"), "text": mask(g.get("text")), "param": g.get("param"),
+                        "doc": (g.get("source") or {}).get("doc"), "page": (g.get("source") or {}).get("page")}
+                       for g in _dicts(ref.get("guidelines")) if any(k in g for k in sm.VALS)],
+        "typical": [{"id": t.get("id"), "doc": t.get("doc"), "figure": t.get("figure"), "page": t.get("page"),
+                     "conditions": list(t["conditions"]) if isinstance(t.get("conditions"), dict) else [],
+                     "parts": [{"name": x.get("name"), "role": mask(x.get("role"))}
+                               for x in _dicts(t.get("parts")) if "value" in x]}
+                    for t in _dicts(ref.get("typical"))],
+        "pinmap": [{"num": x.get("num"), "page": x.get("page")} for x in _dicts(ref.get("pinmap"))],
+    }
+
+
+def _flat(b):
+    """대조할 칸 {키: 값}. 키는 rows.<id>.max, guidelines.<id>.min, typical.<id>.conditions.<이름>.max,
+    typical.<id>.parts.<이름>.value, pinmap.<번호>.name."""
+    out = {}
+    for sec in ("rows", "guidelines"):
+        for r in _dicts(b.get(sec)):
+            for k in (*sm.VALS, "unit"):
+                out[f"{sec}.{r.get('id')}.{k}"] = r.get(k)
+    for t in _dicts(b.get("typical")):
+        cs = t.get("conditions")
+        for nm, cd in (cs.items() if isinstance(cs, dict) else ()):
+            for k in ("min", "max", "unit"):
+                out[f"typical.{t.get('id')}.conditions.{nm}.{k}"] = cd.get(k) if isinstance(cd, dict) else None
+        for x in _dicts(t.get("parts")):
+            for k in ("value", "unit"):
+                out[f"typical.{t.get('id')}.parts.{x.get('name')}.{k}"] = x.get(k)
+    for x in _dicts(b.get("pinmap")):
+        out[f"pinmap.{x.get('num')}.name"] = x.get("name")
+    return out
+
+
+def _cnum(x):
+    """Codex는 숫자를 글자로도 낸다('–10', '0.1250', 빈 칸 '-')."""
+    if not isinstance(x, str):
+        return x
+    t = HYPHENS.sub("-", x).strip()
+    if t in ("", "-", "—"):
+        return None
+    try:
+        return float(t)
+    except ValueError:
+        return x
+
+
+def _same_cell(key, a, b):
+    if not key.endswith((".unit", ".name")):
+        a, b = _cnum(a), _cnum(b)
+        if a is None and b is None:
+            return True
+    if sm._num(a) and sm._num(b):
+        return _close(a, b)
+    if key.endswith(".unit"):  # uF = µF = μF, 단위 없음은 "-"·빈 값과 같다
+        u = lambda x: "" if x in (None, "-", "—") else _unit(unicodedata.normalize("NFKC", str(x))).replace("\u03bc", "u")  # Ω(U+2126)=Ω
+        return u(a) == u(b)
+    if key.startswith("pinmap."):  # EN/UVLO 같은 별칭은 하나만 같아도 일치
+        al = lambda x: {t.strip().upper() for t in str(x).split("/")}
+        return bool(al(a) & al(b))
+    return str(a).strip() == str(b).strip()
+
+
+def diff(ds_dir, codex):
+    """묶음(ref.yaml + extract.yaml의 rows)과 Codex가 따로 읽은 값의 대조.
+    {"same": n, "mismatch": [{key, claude, codex}], "codex_missing": [항목]}. 내 값이 있는 칸만 센다."""
+    d = Path(ds_dir)
+    ex = _load(d / "extract.yaml")
+    mine = _flat({**_load(d / "ref.yaml"), "rows": ex.get("rows") if isinstance(ex, dict) else None})
+    theirs = _flat(codex if isinstance(codex, dict) else {})
+    got = {k.rsplit(".", 1)[0] for k, v in theirs.items() if v is not None}
+    same, mismatch, missing = 0, [], set()
+    for key, a in mine.items():
+        item, b = key.rsplit(".", 1)[0], theirs.get(key)
+        if item not in got:
+            if a is not None:
+                missing.add(item)
+        elif _same_cell(key, a, b):
+            same += a is not None
+        else:
+            mismatch.append({"key": key, "claude": a, "codex": b})
+    return {"same": same, "mismatch": mismatch, "codex_missing": sorted(missing)}
+
+
 def main(argv=None):
     sys.stdout.reconfigure(encoding="utf-8")
     sys.stderr.reconfigure(encoding="utf-8")
@@ -606,7 +705,21 @@ def main(argv=None):
     s.add_argument("calc_yaml", type=Path)
     s.add_argument("--ds", type=Path, required=True)
     s.add_argument("--json", action="store_true")
+    s = sub.add_parser("diff", help="Codex가 따로 읽은 값(<mpn>.codex_ref.yaml)과 묶음 대조")
+    s.add_argument("ds_dir", type=Path)
+    s.add_argument("codex_yaml", type=Path)
     a = ap.parse_args(argv)
+    if a.cmd == "diff":
+        try:
+            r = diff(a.ds_dir, _load(a.codex_yaml))
+        except (OSError, yaml.YAMLError, UnicodeDecodeError, AttributeError) as e:
+            print(f"읽을 수 없음: {e}")
+            return 2
+        for m in r["mismatch"]:
+            print(f"불일치 {m['key']}: 묶음 {m['claude']!r}, Codex {m['codex']!r}")
+        print("\n".join(f"Codex 미추출 {x}" for x in r["codex_missing"]) or "Codex 미추출 없음")
+        print(f"같음 {r['same']}, 불일치 {len(r['mismatch'])}, Codex 미추출 {len(r['codex_missing'])}")
+        return 1 if r["mismatch"] or r["codex_missing"] else 0
     if a.cmd == "lint":
         pdfs = dict(x.split("=", 1) for x in a.pdf if "=" in x)
         if len(pdfs) != len(a.pdf):

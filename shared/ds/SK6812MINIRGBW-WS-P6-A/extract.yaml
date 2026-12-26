@@ -1,0 +1,32 @@
+# SK6812MINIRGBW-WS-P6-A 데이터시트 추출 (Dongguan OPSCO 규격서 SK6812MINIRGBW-XX-P6-A-000 Rev. A/1, 2025-07-22, LCSC 호스팅 사본). page는 PDF 쪽 번호(1부터).
+# 주문 품번 SK6812MINIRGBW-WS-P6-A = 규격서 4번 모델 SK6812MINIRGBW-WS-P6-A-000(색온도 2800-3200K, p4 3.1).
+# 이 문서는 표준 절 제목이 없어 extract가 표를 못 찾았다 — text·page 그림으로 읽었다(_temp/R-20261227-0001/img/sk_p5·p6·p7.png).
+# 표 다섯에 대응: 절대 최대 정격 = "7.IC极限参数 IC limit parameter (Ta=25℃)"(p6), 전기 특성 = "9. IC电气参数 IC electrical parameters (TA=25℃)"(p7),
+#   핀 기능 = "5. Pin Function Description"(p5). 권장 동작 조건·열 정보 표는 없다.
+# p6 쪽 글자 층에서는 표 머리 "7.IC极限参数"가 표 뒤에 나오지만 그림(sk_p6.png)으로 표 위 제목임을 확인했다(6절은 패드 그림만).
+# IC limit parameter 표의 ESD 줄(VESD 2K V)은 칸이 "2K"이고 ESD 표 성격이라 옮기지 않았다.
+# 칸이 식인 줄(VIH 0.65*VDD, VIL 0.35*VDD)은 rows에 넣지 않고 ref.yaml 지침에 옮겼다.
+# 광학 특성 표(p7 8절: 파장·색온도·광도), 타이밍 표(p8 10절)는 다섯 표 밖이라 옮기지 않았다(타이밍은 ref.yaml 지침).
+mpn: SK6812MINIRGBW-WS-P6-A
+datasheet: {doc: SK6812MINIRGBW-XX-P6-A-000, rev: "A/1", file: LED_DongguanOPSCOOptoelectronicTechnology_SK6812MINIRGBW-WS-P6-A.pdf}
+rows:
+  # ---- 5. Pin Function Description (5쪽). 값 = 핀 번호
+  - {id: pin_nc,    table: pin, param: "NC — Empty feet. This empty foot cannot be used for any circuit design", symbol: NC, conditions: "", min: null, typ: 1, max: null, unit: "-", page: 5}
+  - {id: pin_gnd,   table: pin, param: "GND — Power grounding", symbol: GND, conditions: "", min: null, typ: 2, max: null, unit: "-", page: 5}
+  - {id: pin_din,   table: pin, param: "DIN — Control data signal input", symbol: DIN, conditions: "", min: null, typ: 3, max: null, unit: "-", page: 5}
+  - {id: pin_vdd4,  table: pin, param: "VDD — Power supply pins", symbol: VDD, conditions: "", min: null, typ: 4, max: null, unit: "-", page: 5}
+  - {id: pin_dout,  table: pin, param: "DOUT — Control data signal output", symbol: DOUT, conditions: "", min: null, typ: 5, max: null, unit: "-", page: 5}
+  - {id: pin_vdd6,  table: pin, param: "VDD — Power supply pins", symbol: VDD, conditions: "", min: null, typ: 6, max: null, unit: "-", page: 5}
+
+  # ---- 7. IC limit parameter (6쪽, Ta=25℃). Range 칸 하나 — 범위 양 끝을 min·max로
+  - {id: vdd_limit,  table: abs_max, param: "Working voltage (逻辑电源电压)", symbol: VDD, conditions: "Range +3.7～+5.5", min: 3.7, typ: null, max: 5.5, unit: V, page: 6}
+  - {id: topt_limit, table: abs_max, param: "Operation temperature", symbol: Topt, conditions: "Range -40~+80", min: -40, typ: null, max: 80, unit: "℃", page: 6}
+  - {id: tstg_limit, table: abs_max, param: "Storage temperature", symbol: Tstg, conditions: "Range -40~+80", min: -40, typ: null, max: 80, unit: "℃", page: 6}
+
+  # ---- 9. IC electrical parameters (7쪽, TA=25℃)
+  - {id: vdd_ec,   table: electrical, param: "Chip input voltage", symbol: VDD, conditions: "---", min: 3.7, typ: null, max: 5.5, unit: V, page: 7}
+  - {id: idout_bgr, table: electrical, param: "B/G/R output drive current", symbol: IDOUT, conditions: "VDD=5V VDS =1.0V", min: null, typ: 8, max: null, unit: mA, page: 7}
+  - {id: idout_w,   table: electrical, param: "W output drive current", symbol: IDOUT, conditions: "VDD=5V VDS =1.0V", min: null, typ: 16.5, max: null, unit: mA, page: 7}
+  - {id: fpwm,      table: electrical, param: "PWM frequency", symbol: FPWM, conditions: "IOUTR/G/B=8mA， IOUTW=16.5mA， OUT port connects 200Ω resistor to VDD in series", min: null, typ: 4.0, max: null, unit: KHz, page: 7}
+  - {id: idd_static, table: electrical, param: "Static power consumption", symbol: IDD, conditions: "VDD =5V IOUT \"OFF\"", min: null, typ: 0.29, max: null, unit: mA, page: 7}
+  - {id: fdin,      table: electrical, param: "Transfer rate", symbol: FDIN, conditions: "---", min: null, typ: 800, max: null, unit: Kbps, page: 7}

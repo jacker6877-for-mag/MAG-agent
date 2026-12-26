@@ -463,15 +463,14 @@ def _r4(c, rows_of, bundle, flags, p):
         p.append(f"식: {e}")
         return res
     same = lambda a, b: abs(a - b) <= 1e-12 * max(abs(a), abs(b))
-    for nm in names:  # 값을 1%(0이면 +1) 흔들어 식의 결과가 그대로면 장식 이름
-        x = vals.get(nm)
-        try:
-            bumped = {**vals, nm: x * 1.01 if x else 1} if x is not None else None
-            if bumped is None or not (same(v, sm._formula(c["expr"], bumped)) and same(lim, sm._formula(c["limit"], bumped))):
-                continue
-        except ValueError:
-            continue
-        p.append(f"이름 {nm}: 식의 결과에 영향이 없음")
+    for k, base in (("expr", v), ("limit", lim)):  # 이름 값을 1%(0이면 +1) 흔들어도 그대로인 식은 손으로 적은 값이다
+        def moves(nm):
+            try:
+                return not same(base, sm._formula(c[k], {**vals, nm: vals[nm] * 1.01 if vals[nm] else 1}))
+            except ValueError:
+                return True
+        if not any(moves(nm) for nm in vals):
+            flags.add("unchecked")
     for k, got in (("value", v), ("limit_value", lim)):
         if not sm._num(c.get(k)) or not _close(got, c[k]):
             p.append(f"{k}: 적힌 {c.get(k)!r}, 다시 계산한 값 {got:g}")

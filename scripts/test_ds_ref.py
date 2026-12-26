@@ -298,7 +298,7 @@ class CalcTest(Base):
         return r, r["items"][0]
 
     def test_r4_name_kinds(self):
-        r, i = self.one(r4({"A": VDO}, "A", 0.238))
+        r, i = self.one(r4({"A": VDO}, "A", 0.238, limit="A*10", limit_value=2.38))
         self.assertEqual((r["problems"], i["flags"]), ([], []))
         ceff = {"value": 0.047, "source": "x", "kind": "min"}
         r, i = self.one(r4({"CEFF_MIN": ceff}, "CEFF_MIN", 0.047, compare="ge", limit="0.01", limit_value=0.01))
@@ -308,15 +308,14 @@ class CalcTest(Base):
         r, i = self.one(r4({"C": {**ceff, "kind": "curve"}}, "C", 0.047, compare="ge", limit="0", limit_value=0))
         self.assertEqual((r["problems"], i["flags"]), ([], ["typ", "unchecked"]))
         g = {"mpn": MPN, "guideline": "g1", "field": "min"}
-        r, i = self.one(r4({"G": g}, "G", 0.47))
+        r, i = self.one(r4({"G": g}, "G", 0.47, limit="G*10", limit_value=4.7))
         self.assertEqual(r["problems"], [])
         self.assertAlmostEqual(i["value"], 0.47)
         self.assertEqual(i["flags"], [])
         self.has(self.one(r4({"G": {**g, "guideline": "zz"}}, "G", 0.47))[0]["problems"], "지침 'zz'이 없음")
         circ = {"value": 0.047, "source": "x", "kind": "circuit"}
         r, i = self.one(r4({"A": VDO, "C": circ}, "C", 0.047, compare="ge", limit="0", limit_value=0))
-        self.has(r["problems"], "이름 A: 식의 결과에 영향이 없음")
-        self.assertIsNone(i["verdict"])
+        self.assertEqual((r["problems"], i["flags"]), ([], ["unchecked"]))  # 안 쓴 이름은 문제가 아님, 손 한계 0은 unchecked
 
     def test_r1_numeric(self):
         def r1(**kw):
@@ -350,7 +349,7 @@ class CalcTest(Base):
         def r2(**kw):
             return chk("R2", **{"ref": {"mpn": MPN, "typical": "fig", "part": "CIN"}, "same": True,
                                 "observed": "o", "observed_source": "s", **kw})
-        r4_ok = r4({"A": VDO}, "A", 0.238, id="r4_ok")
+        r4_ok = r4({"A": VDO}, "A", 0.238, limit="A*10", limit_value=2.38, id="r4_ok")
         other = r2(id="r2_other", at=ok_at)
         run = lambda *cs: self.calc({"checks": list(cs)})
         self.has(run(r2())["problems"], "at.vin: 전형 회로 조건이 있어")
@@ -371,7 +370,7 @@ class CalcTest(Base):
         self.has(res["problems"], "backed_by 'r4_bad': " + not_backing)
         self.assertIsNone(res["items"][0]["verdict"])
         self.has(run(r2(at=wide, backed_by=["r2"]))["problems"], "자기 자신을 가리킴")
-        typ_backer = r4({"V": VOUT_TYP}, "V", 3.3, limit="10", limit_value=10, id="r4_typ")  # A6
+        typ_backer = r4({"V": VOUT_TYP}, "V", 3.3, limit="V*10", limit_value=33, id="r4_typ")  # A6
         res = run(r2(at=wide, backed_by=["r4_ok", "r4_typ"]), r4_ok, typ_backer)
         self.assertEqual((res["problems"], res["items"][0]["flags"]), ([], ["typ"]))
         self.has(self.lint_ref(lambda r: r["typical"][0].update(conditions="Vin 4.3 V")), "fig.conditions가 매핑")
@@ -410,8 +409,8 @@ class CalcTest(Base):
         self.assertEqual((s["pass"], s["error"]), (0, 1))
 
     def test_summary_weak(self):
-        doc = {"checks": [r4({"A": VDO}, "A", 0.238, id="a"),
-                          r4({"V": VOUT_TYP}, "V", 3.3, limit="10", limit_value=10, id="b"),
+        doc = {"checks": [r4({"A": VDO}, "A", 0.238, limit="A*10", limit_value=2.38, id="a"),
+                          r4({"V": VOUT_TYP}, "V", 3.3, limit="V*10", limit_value=33, id="b"),
                           chk("R1", id="c", ref={"mpn": MPN, "row": "vin_absmax"}, observed="o", observed_source="s")]}
         s = self.calc(doc)["summary"]
         self.assertEqual((s["pass"], s["pass_tool"], s["pass_weak"], s["typ"], s["unchecked"]), (3, 2, 2, 1, 1))
@@ -433,18 +432,24 @@ class CalcTest(Base):
             r, i = self.one(r4(names, expr, value, limit=lim, limit_value=lv))
             self.assertEqual((r["problems"], i["flags"]), ([], ["unchecked"]), expr)
         for expr, value in (("VDO*1000 + 0", 238), ("VDO/0.01", 23.8), ("VDO*1e-3", 0.000238)):
-            r, i = self.one(r4({"VDO": VDO}, expr, value, limit="1000", limit_value=1000))
+            r, i = self.one(r4(both, expr, value, limit="VMAX*1000", limit_value=6000))
             self.assertEqual((r["problems"], i["flags"]), ([], []), expr)
 
-    def test_r4_name_without_effect(self):  # A2
+    def test_r4_formula_without_names(self):  # 식·한계 각각에 영향 있는 이름이 없으면 unchecked (문제는 아님)
         vmax = {"mpn": MPN, "row": "vin_absmax", "col": "max"}
-        r, i = self.one(r4({"VMAX": vmax}, "VMAX*0 + 4.59", 4.59, limit="6", limit_value=6))
-        self.has(r["problems"], "이름 VMAX: 식의 결과에 영향이 없음")
-        self.assertIsNone(i["verdict"])
-        self.has(self.one(r4({"A": VDO}, "A - A", 0))[0]["problems"], "이름 A: 식의 결과에 영향이 없음")
-        zero = {"value": 0, "source": "x", "kind": "circuit"}  # 0이면 +1로 흔든다
-        self.assertEqual(self.one(r4({"Z": zero, "A": VDO}, "Z + A", 0.238))[0]["problems"], [])
-        self.assertEqual(self.one(r4({"A": VDO, "B": VDO}, "A", 0.238, limit="B*10", limit_value=2.38))[0]["problems"], [])
+        both = {"VMAX": vmax, "VDO": VDO}
+        for names, expr, value, lim, lv in (({"VMAX": vmax}, "VMAX*0 + 1", 1, "VMAX", 6),      # 식에 영향 없음
+                                            ({"A": VDO}, "A - A", 0, "A", 0.238),
+                                            ({"VDO": VDO}, "VDO", 0.238, "10 - 1 - 1 - 1", 7),  # 손 한계
+                                            ({"VDO": VDO}, "VDO", 0.238, "1", 1)):
+            r, i = self.one(r4(names, expr, value, limit=lim, limit_value=lv))
+            self.assertEqual((r["problems"], i["flags"]), ([], ["unchecked"]), (expr, lim))
+        # 정직한 max(): 지는 쪽 이름이 있어도 문제·표시 없음. 0은 +1로 흔든다
+        r, i = self.one(r4(both, "max(VDO, VMAX)", 6, limit="VMAX*10", limit_value=60))
+        self.assertEqual((r["problems"], i["flags"]), ([], []))
+        zero = {"value": 0, "source": "x", "kind": "circuit"}
+        r, i = self.one(r4({"Z": zero, "A": VDO}, "Z + A", 0.238, limit="A*10", limit_value=2.38))
+        self.assertEqual((r["problems"], i["flags"]), ([], []))
 
     def test_r4_scale_pow10(self):  # A3
         for sc, ok in ((2, False), (0.002, False), (1e-9, True), (1000, True), (1, True)):

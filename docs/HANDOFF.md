@@ -55,7 +55,7 @@
 12. **회로 잔여 소항목 (상태 불확실)** — `codex.sch_review`, `parts_needed` 일괄 승인, `sch_check`가 오류로 끝나면 이전 결과 파일이 남음, 연습 폴더 `projects/sch-smoke`·`SPIKE-sch-ldo` 정리, 상위 시트 외부 커넥터 도형 표시·장부 위치 `<K>/agent/`·TLV75533 `pinmap` 5번 핀 확인. 12-16 이후 기록 없음. 선행: 없음. 완료: 항목별로 처리하거나 삭제 결정. (L112~113, L208~209)
 13. **기구 interview-test 잔여 (상태 불확실)** — 공용 라이브러리 EC21A STEP이 외곽 모델인지(L93은 Alps 원본 등록, L231은 외곽 모델이라 어긋남, 뒤쪽 L231을 따름), 파생 파일(`placement.dxf` 등)·Fusion 부품 이름이 옛 번호, 디버그 패드 위치를 `interface.yaml` `fixed_parts`에 넣기(지금 `check_interface.py` 오류 1건), 12-14 목록(배터리 리드, 530470210 드릴, ES8311 대기 전류, 막힌 요청 R-20261209-0006). 파일: `shared/mech/parts/EC21A1540401/`, `projects/interview-test/01-Case/`. 선행: 없음. 완료: 확인 뒤 해당 줄 정리. (L98, L218, L231, L416)
 14. **정리 소항목** — 루트 `fusion_hang_*.png` 5개(삭제는 사용자 승인), 프롬프트 감사 잔여 2건(`parts.md:82`의 형식 기준 파일이 git 제외 `projects/`에 있음, 사용자 수준 kicad 서브에이전트와 sch의 잠금 파일 규칙 충돌 가능), 체크리스트 보류 6항목(IP 시험·EVT/DVT/PVT·안전·수명·보안·유해물질, 필요할 때 추가). 선행: 없음. 완료: 항목별 처리. (L474, L508, L506)
-15. **병합된 브랜치·워크트리 정리** — 사용자 결정 필요(삭제). `git branch --merged master`에 나오는 `claude/*` 브랜치와 그 워크트리(`.claude/worktrees/`)를 지운다. 병합 안 된 것(`claude/parts-core-5c2ea9`, `claude/sch-verify-core-29229c`, `claude/awesome-feistel-b6f218`)은 남긴다. 선행: 없음. 완료: `git branch`에 `master`·`<에이전트>-core`·진행 중 브랜치만 남음.
+15. **병합된 `claude/*` 브랜치·워크트리 정리** — 사용자 결정 필요(삭제). 대상: `git branch --merged master`. 완료: `master`·`<에이전트>-core`·진행 중 브랜치만 남음.
 
 ## 5-1. 완료 이력
 - 11-28 요구사항 에이전트 1단계, 계약 v5, 체크리스트 87항목 (L28~L35)
@@ -79,7 +79,7 @@
 - 12-26 기구 `interface.yaml` `functions[]` 이름을 spec 기능 이름에 맞춤(오류 13 → 1, 백업 `01-Backup/261226_Case.zip`), 깨우기 마이크는 MIC401·U401(사용자 결정)
 - 12-26 디버그 커넥터 필수(사용자 규칙): 체크리스트 `debug_connector`·템플릿·스킬 추가, `interview-test` spec v3(테스트 패드 + 지그). PR #14 병합, 보고서 `docs/reports/` PR #15
 - 12-26 HANDOFF 정리: 원본 225 KB를 `docs/handoff-archive/HANDOFF-2026-12-26.md`로 옮기고 이 문서를 미완 항목 중심으로 다시 씀
-- 12-26 브랜치 규칙 변경(사용자 규칙): 브랜치는 에이전트 단위의 큰 개발에만(`<에이전트>-core`), HANDOFF의 작은 작업은 브랜치·PR 없이 `master`에 바로 커밋(`CLAUDE.md` 작업 원칙)
+- 12-26 브랜치 규칙 변경: 브랜치는 큰 에이전트 개발에만, 작은 작업은 `master`에 바로 커밋 (`CLAUDE.md`)
 
 ## 6. 참고: 사용자 환경
 - Windows PC, KiCad 10.0, Fusion 360, ESP-IDF, VS Code, GitHub, Notion, Synology NAS(Git 활용 검토), DDNS 보유

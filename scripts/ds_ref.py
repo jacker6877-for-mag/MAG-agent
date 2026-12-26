@@ -79,7 +79,7 @@ def _num_in(v, q):
     """수 v가 정규화한 quote q에 있는지. 양수는 숫자 경계, 단 붙은 -의 앞이 글자·숫자가 아니면(부호) 불일치.
     음수는 - 뒤 공백 0~1개 다음에 본다. 한계: 음수는 범위 "3.3v-5v"에도 맞고, 양수는 "2.5 -5.5"의 5.5에 안 맞는다."""
     head = r"- ?" if v < 0 else r"(?<![\d.])(?<!\W-)(?<!^-)"
-    return re.search(head + re.escape(f"{abs(v):g}") + r"(?!\d|\.\d)", q) is not None
+    return re.search(head + re.escape(f"{abs(v):g}") + r"(?:\.0+)?(?!\d|\.\d)", q) is not None
 
 
 # ---- lint ----
@@ -642,11 +642,28 @@ def _flat(b):
     return out
 
 
+def _cnum(x):
+    """Codex는 숫자를 글자로도 낸다('–10', '0.1250', 빈 칸 '-')."""
+    if not isinstance(x, str):
+        return x
+    t = HYPHENS.sub("-", x).strip()
+    if t in ("", "-", "—"):
+        return None
+    try:
+        return float(t)
+    except ValueError:
+        return x
+
+
 def _same_cell(key, a, b):
+    if not key.endswith((".unit", ".name")):
+        a, b = _cnum(a), _cnum(b)
+        if a is None and b is None:
+            return True
     if sm._num(a) and sm._num(b):
         return _close(a, b)
     if key.endswith(".unit"):  # uF = µF = μF, 단위 없음은 "-"·빈 값과 같다
-        u = lambda x: "" if x in (None, "-", "—") else _unit(x).replace("\u03bc", "u")
+        u = lambda x: "" if x in (None, "-", "—") else _unit(unicodedata.normalize("NFKC", str(x))).replace("\u03bc", "u")  # Ω(U+2126)=Ω
         return u(a) == u(b)
     if key.startswith("pinmap."):  # EN/UVLO 같은 별칭은 하나만 같아도 일치
         al = lambda x: {t.strip().upper() for t in str(x).split("/")}
@@ -669,7 +686,7 @@ def diff(ds_dir, codex):
             if a is not None:
                 missing.add(item)
         elif _same_cell(key, a, b):
-            same += a is not None or b is not None
+            same += a is not None
         else:
             mismatch.append({"key": key, "claude": a, "codex": b})
     return {"same": same, "mismatch": mismatch, "codex_missing": sorted(missing)}

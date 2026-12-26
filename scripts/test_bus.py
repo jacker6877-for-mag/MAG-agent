@@ -1139,7 +1139,7 @@ class TickTest(BusTestBase):
 
     def test_launch_flags_allowed_tools(self):
         parts = self.flow.launch_flags(self.reg, "parts")
-        self.assertEqual(parts[parts.index("--allowedTools") + 1], "WebSearch,WebFetch,Bash(python scripts/ds_figure.py:*),Bash(python scripts/bus.py stage:*)")
+        self.assertEqual(parts[parts.index("--allowedTools") + 1], "WebSearch,WebFetch,Bash(python scripts/ds_figure.py:*),Bash(python scripts/ds_ref.py:*),Bash(python scripts/bus.py stage:*)")
         bom = self.flow.launch_flags(self.reg, "bom")  # bom·fw도 데이터시트 표 읽기 도구만 허용 (2026-12-15)
         self.assertEqual(bom[bom.index("--allowedTools") + 1], "Bash(python scripts/ds_figure.py:*)")
 

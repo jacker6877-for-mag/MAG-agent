@@ -494,6 +494,13 @@ class CalcTest(Base):
         self.assertEqual((res["items"][0]["verdict"], res["summary"]["error"]), (None, 1))
 
 
+class NumInTest(unittest.TestCase):
+    def test_trailing_zero(self):  # 2026-12-26: 값 3은 문구의 "3.0"과 같은 수다
+        for v, q, ok in ((3, "above 3.0 v", True), (3, "3.00v", True), (3, "3.05 v", False), (3, "3.01", False),
+                         (3.3, "3.30 v", False), (3, "13.0", False), (2, "2.0 v to 3.6 v", True)):
+            self.assertEqual(ds_ref._num_in(v, q), ok, (v, q))
+
+
 class DiffTest(Base):  # Codex 독립 대조 (codex.parts_ref)
     def test_blank_hides_values(self):
         write(self.d, "ref.yaml", {**ref(), "pinmap": [{"num": "1", "name": "VBAT", "page": 3}],
@@ -513,9 +520,9 @@ class DiffTest(Base):  # Codex 독립 대조 (codex.parts_ref)
         r["typical"][0]["conditions"] = {"VIN": {"min": 4.3, "max": 4.3, "unit": "V"}}
         r["pinmap"] = [{"num": "1", "name": "EN/UVLO", "page": 3}, {"num": "2", "name": "GND", "page": 3}]
         write(self.d, "ref.yaml", r)
-        codex = {"rows": [{"id": "vdo", "max": 238, "unit": "mV"}, {"id": "vin_absmax", "min": -0.3, "max": 6.5, "unit": "V"},
-                          {"id": "cin_roc", "min": 1, "unit": "uF"}, {"id": "vout_nom", "typ": 3.3, "max": 3.4, "unit": "V"}],
-                 "guidelines": [{"id": "g1", "min": 0.47, "unit": "µF"}],
+        codex = {"rows": [{"id": "vdo", "max": 238, "unit": "mV"}, {"id": "vin_absmax", "min": "\u22120.3", "max": 6.5, "unit": "V"},
+                          {"id": "cin_roc", "min": "1.0", "max": "-", "unit": "uF"}, {"id": "vout_nom", "typ": 3.3, "max": 3.4, "unit": "V"}],
+                 "guidelines": [{"id": "g1", "min": 0.47, "unit": "\u00b5F"}],  # micro sign = uF
                  "typical": [{"id": "fig", "conditions": {"VIN": {"min": 4.3, "max": 4.3, "unit": "V"}},
                               "parts": [{"name": "CIN", "value": 10, "unit": "uF"}]}],
                  "pinmap": [{"num": "1", "name": "en"}, {"num": "2", "name": "VSS"}, "깨진 줄"]}

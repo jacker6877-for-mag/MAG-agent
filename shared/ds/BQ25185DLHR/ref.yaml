@@ -2,7 +2,9 @@
 # 쪽 번호는 PDF 쪽(1부터). quote는 scripts/ds_figure.py text 출력에서 그대로 옮겼다(줄바꿈은 공백 하나로).
 # 문서 안의 불일치 (원문 그대로 옮기고 여기 적음):
 #   - 그림 7-1(p20)의 ILIM/VSET 저항은 5kΩ인데, 7.2.2.1(p21) 본문은 같은 설계 조건(4.2V, 500mA)에 18kΩ을 적는다.
-#     표 6-1(p16)에서 18kΩ = ILIM500·4.2V, 5.1kΩ = ILIM1100·3.65V. typical.parts에는 그림 값을, 본문 값은 지침 r_ilim_design에 적었다.
+#     ILIM/VSET에는 계산식이 없고 표 6-1(p16) 저항 맵이 도출 근거다: 18kΩ = ILIM500·4.2V(본문과 같음), 5.1kΩ = ILIM1100·3.65V, 5kΩ은 표에 없는 값.
+#     설정 저항은 식·설정 표에서 도출한다(사용자 규칙 2026-12-26): RILIM은 지침 rmap_18(표 6-1), RISET은 지침 iset_formula(ICHG = KISET/RISET, 300AΩ/0.3A = 1kΩ).
+#     그래서 typical.parts의 RILIM에는 값을 두지 않았다(그림의 5kΩ은 쓰지 않는다). 본문 값은 확인용 지침 r_ilim_design·r_iset_design.
 #   - 7.2.1(p20)은 "design example in Figure 9-1"이라고 적지만 이 판에서 그림 번호는 7-1이다(절 번호가 한 단계씩 밀린 개정 흔적).
 #   - 권장 동작 조건 VIN 2.7~5.5V(p5)와 7.3절 3.3V~18V(p23)·VIN_OP 3.6~18V(p6)·EVM 표 2-2 3.3~18V가 다르다. 지침 vin_supply_range에 p23 값을 적었다.
 mpn: BQ25185DLHR
@@ -38,13 +40,13 @@ typical:
       VBATREG: {min: 4.2, max: 4.2, unit: V}
       ICHG: {min: 300, max: 300, unit: mA}
       ILIM: {min: 500, max: 500, unit: mA}
-    conditions_note: "표 7-1(p20) Design Parameters: IN supply voltage 5V, Battery regulation voltage 4.2V, Fast charge current 300mA, Input current limit 500mA. 7.2.2(p21): RILIM/VSET 18kΩ, RISET 1kΩ. 그림의 ILIM/VSET 저항 5kΩ은 본문(18kΩ)과 다르다(머리 주석)"
+    conditions_note: "표 7-1(p20) Design Parameters: IN supply voltage 5V, Battery regulation voltage 4.2V, Fast charge current 300mA, Input current limit 500mA. 7.2.2(p21): RILIM/VSET 18kΩ, RISET 1kΩ. 그림의 ILIM/VSET 저항 5kΩ은 표 6-1에 없는 값이라 쓰지 않는다 — 표 6-1 도출값은 18kΩ(머리 주석)"
     parts:
       - {name: CIN,   role: "IN–GND 입력 캐패시터 (VBUS 쪽)", value: 1, unit: uF, required: true, quote: "1uF"}
       - {name: CSYS,  role: "SYS–GND 출력 캐패시터", value: 10, unit: uF, required: true, quote: "10uF"}
       - {name: CBAT,  role: "BAT–GND 캐패시터", value: 1, unit: uF, required: true, quote: "1uF"}
-      - {name: RILIM, role: "ILIM/VSET–GND 저항 (그림 값, 본문은 18kΩ)", value: 5, unit: "kΩ", required: true, quote: "5kΩ"}
-      - {name: RISET, role: "ISET–GND 저항 (충전 전류 300mA)", value: 1, unit: "kΩ", required: true, quote: "1kΩ"}
+      - {name: RILIM, role: "ILIM/VSET–GND 저항. 값은 표 6-1(p16)에서 VBATREG·입력 전류 제한으로 고른다 — 4.2V·ILIM500이면 18kΩ", unit: "kΩ", required: true, derive: {guideline: rmap_18}, quote: "ILIM/VSET"}
+      - {name: RISET, role: "ISET–GND 저항. 값은 식 RISET = KISET/ICHG로 계산한다 — 300AΩ/0.3A = 1kΩ(그림 값과 같음)", value: 1, unit: "kΩ", required: true, derive: {guideline: iset_formula, expr: "KISET / ICHG"}, quote: "1kΩ"}
     pins:
       - {pin: IN, connect: "VBUS, CIN", page: 20, quote: "VBUS"}
       - {pin: SYS, connect: "Regulated Load, CSYS", page: 20, quote: "Regulated Load"}
@@ -358,14 +360,14 @@ guidelines:
   # ---- 7.2.2 상세 설계 (p21)
   - id: r_ilim_design
     class: setting
-    text: "VBATREG 4.2V·입력 전류 제한 500mA에는 RILIM/VSET 18kΩ (그림 7-1의 5kΩ과 다름)"
+    text: "설계 예(확인용): VBATREG 4.2V·입력 전류 제한 500mA에 RILIM/VSET 18kΩ — 표 6-1 도출값(rmap_18)과 같다. 도출 근거는 표 6-1"
     param: RILIM/VSET
     typ: 18
     unit: "kΩ"
     source: {doc: ds, page: 21, quote: "set the RILIM/VSET resistor to 18kΩ"}
   - id: r_iset_design
     class: setting
-    text: "충전 전류 300mA에는 RISET 1kΩ"
+    text: "설계 예(확인용): 충전 전류 300mA에 RISET 1kΩ — 식 KISET/ICHG(iset_formula) 계산값과 같다. 도출 근거는 식"
     param: RISET
     typ: 1
     unit: "kΩ"

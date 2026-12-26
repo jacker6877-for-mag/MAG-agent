@@ -10,6 +10,7 @@
   - `pinmap`(선택): 데이터시트 핀 표 `[{num: "1", name: OUT, page: 3}]`. `num`은 따옴표로 감싼 글자, `num` 중복 금지, `page`는 1 이상 정수(`--pdf`가 있으면 그 PDF 안의 쪽). 패키지 열은 심볼의 패키지와 맞는 것만 옮긴다. `name`에 `/`가 있으면 별칭(`EN/UVLO`)으로 보고 그 가운데 하나와 같으면 일치. 심볼 대조: `python scripts/sch_pin_check.py --symlib <lib.kicad_sym> --symbol <이름> --ref <ref.yaml>` (핀 번호 집합이 같고 번호마다 이름이 같아야 통과).
   - 전형 회로마다 `conditions`(비어 있지 않은 매핑 `{이름: {min?, max?, unit}}`, 숫자, min·max 중 하나 이상) 또는 `conditions_none`(조건이 없는 사유, 글) 중 하나가 필수다. 둘 다 없거나 `conditions: {}`, 글자인 `conditions`는 문제. 조건을 글로 남길 곳은 `conditions_note`(선택).
   - 전형 회로 `pins[]` 항목의 `conditions_apply`(bool, 선택, 기본 `true`). `false`면 조건과 무관한 핀(접지 등)이라 그 핀을 가리키는 R2 항목에 `at`을 요구하지 않고 `outside`도 내지 않는다. bool이 아니면 문제.
+  - `codex`(선택): Codex 독립 대조 기록 `{status: done|failed, date, kept: [{key, note}], note}`. `kept`는 다시 읽어 내 값이 맞다고 확인한 불일치(키는 `ref_diff.json`의 `key`, `note`에 쪽과 근거).
 - 회로 쪽 `calc.yaml` — 항목마다 `basis`(`R1` 정격, `R2` 전형 회로, `R3` 설계 지침, `R4` 계산, `R5` 참고 설계)와 `verdict`(`pass|violation|no_basis|info`). `no_basis`(근거 없음)와 `info`(사실 기록)는 통과가 아니며 `note`가 필요하다.
   - `R4`: `names`, `expr`, `compare`(`ge|le`), `limit`, `value`, `limit_value`. `scale`은 10의 거듭제곱(1, 0.001, 1e-9, 1000 …, `log10(scale)`이 정수에 1e-9 안).
     - 이름 없는 식: `expr`·`limit` 각각, 이름마다 값을 1% 키워(0이면 +1) 다시 계산해도 그 식의 결과가 한 번도 안 바뀌면 `unchecked`(문제는 아님). 숫자만 적은 한계(`"10 - 1 - 1 - 1"`, `"1"`, `"0"`), `X*0`, `X - X`가 여기에 걸린다. `max()`·`min()`에서 지는 쪽 이름이나 식에 안 쓴 이름은 걸리지 않는다(2026-12-26, 이름마다 문제를 내던 규칙을 대신함).
@@ -38,7 +39,9 @@
 ```
 python scripts/ds_ref.py lint shared/ds/<mpn> [--pdf <문서id>=<pdf>]... [--strict]
 python scripts/ds_ref.py calc <calc.yaml> --ds shared/ds [--json]
+python scripts/ds_ref.py diff shared/ds/<mpn> <mpn>.codex_ref.yaml
 ```
+`diff`: Codex가 같은 PDF에서 따로 읽은 값(게시판 주제 `codex.parts_ref`가 쓴 `<mpn>.codex_ref.yaml`)과 묶음을 칸마다 대조한다 — `extract.yaml` 줄의 `min·typ·max·unit`, 지침의 `min·typ·max·unit`, 전형 회로 `conditions`·`parts` 값, `pinmap` 이름. 숫자는 0.1% 안, 단위는 `uF`=`µF`, 핀 이름은 `/` 별칭 중 하나가 같으면 일치. 내 칸이 비었는데 Codex가 값을 낸 것도 불일치다. 종료 1 = 불일치·Codex 미추출 있음. 대조하지 않는 것: quote, 전형 회로 `pins`의 연결, 지침의 글(수치 없는 지침).
 종료 코드: 0 정상(위반·근거 없음 판정이 있어도 0), 1 형식·대조 문제, 2 사용법·파일 없음.
 `calc` 요약 줄: `통과 N (도구 재판정 T, 약한 근거 M: 전형·곡선 a, 대조 안 됨 b), 위반 N, 근거 없음 N, 사실 기록 N, 검사 실패 N`. `도구 재판정`(`pass_tool`)은 통과 가운데 도구가 판정을 다시 낸 것(R4, 숫자 R1)의 수다. 항목 줄 끝의 ` [typ,unchecked]`가 표시다.
 

@@ -79,7 +79,7 @@
 - 12-26 기구 `interface.yaml` `functions[]` 이름을 spec 기능 이름에 맞춤(오류 13 → 1, 백업 `01-Backup/261226_Case.zip`), 깨우기 마이크는 MIC401·U401(사용자 결정)
 - 12-26 디버그 커넥터 필수(사용자 규칙): 체크리스트 `debug_connector`·템플릿·스킬 추가, `interview-test` spec v3(테스트 패드 + 지그). PR #14 병합, 보고서 `docs/reports/` PR #15
 - 12-26 HANDOFF 정리: 원본 225 KB를 `docs/handoff-archive/HANDOFF-2026-12-26.md`로 옮기고 이 문서를 미완 항목 중심으로 다시 씀
-- 12-26 브랜치 규칙 변경: 브랜치는 큰 에이전트 개발에만, 작은 작업은 `master`에 바로 커밋 (`CLAUDE.md`)
+- 12-26 브랜치 규칙 변경: 작업마다 브랜치를 만들지 않고, 작은 작업도 해당 에이전트의 `<에이전트>-core`에 커밋 (`CLAUDE.md`)
 
 ## 6. 참고: 사용자 환경
 - Windows PC, KiCad 10.0, Fusion 360, ESP-IDF, VS Code, GitHub, Notion, Synology NAS(Git 활용 검토), DDNS 보유

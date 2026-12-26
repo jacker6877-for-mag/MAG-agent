@@ -37,11 +37,12 @@
 | **Agent Bus** (요청 게시판) | 완료 | `scripts/bus*.py`, `shared/bus/` |
 | **감시·성능 측정 (watch)** | 구현·실제 실행 확인 완료 (진행률·남은 시간·지연 진단·개입 카드·교훈), 웹훅 알림·단계 목록 확인 전 | `scripts/watch.py`, `.claude/agents/main.md`(진단·분석), 아래 절 |
 | **토큰 절감** (색인·요약·실행 설정) | 완료, 측정·승인 반영 | 설계 13장, `shared/bus/agents.yaml` |
-| **부품 검증 에이전트 (parts)** | 구현 완료, 실측 5차 완료 (승인·비교표·사양 요약) | `.claude/agents/parts.md`, 아래 절 |
+| **부품 검증 에이전트 (parts)** | 구현 완료, 실측 5차 완료 (승인·비교표·사양 요약). 근거 묶음(`parts.ref`, Codex 독립 대조) 16개 작성, 실제 프로젝트의 `stage.parts_ref` 실행은 확인 전 | `.claude/agents/parts.md`, 아래 절 |
 | **기구 설계 에이전트 (mech)** | 구현 완료, interview-test 케이스 C2 상세 설계 확정 (2026-12-14: 엔코더 EC21A1540401, PCB R31.45, USB 구멍 Dock 방식 MECH-S44, Codex 교차 검증) | `.claude/agents/mech.md`, `shared/mech/`, `scripts/fusion/` |
+| 데이터시트 근거 묶음 (`extract.yaml` 표 값, `ref.yaml` 전형 회로·지침·핀) | 승인 IC·모듈·마이크·LED 16개, `ds_ref.py lint --strict` 통과 | `shared/ds/`, `scripts/ds_ref.py` |
 | 공용 부품 라이브러리 (STEP·DXF·dims) | 20종 등록 (원본 STEP 우선, MECH-S23) | `shared/mech/parts/` |
 | **회로·PCB 에이전트 (sch)** | 1차-A 도구·정의·게시판 등록 완료, 실사용 시험 전 (블록 찍기·규칙 검사·ngspice·심볼 비교 그림, MCP는 `kicad` 하나) | `.claude/agents/sch.md`, `shared/contracts/sch.md`, `shared/kicad/` |
-| **회로 검증 에이전트 (sch-verify)** | 구현·실제 실행 확인 (2026-12-22: 풋프린트 랜드 패턴을 데이터시트와 대조 `kind: footprint`, 핀 항목은 넷마다 하나, erc·rule 항목은 `sch_check.json` 줄마다 하나, L1 정격 초과는 사용자 `waiver`만 예외, 필수 검사 조건 13개) | `.claude/agents/sch-verify.md`, `scripts/sch_verdict.py`, `scripts/sch_fp.py`, `shared/contracts/sch_verify_conditions.yaml` |
+| **회로 검증 에이전트 (sch-verify)** | 구현·실제 실행 확인 (2026-12-22: 풋프린트 랜드 패턴을 데이터시트와 대조 `kind: footprint`, 핀 항목은 넷마다 하나, erc·rule 항목은 `sch_check.json` 줄마다 하나, L1 정격 초과는 사용자 `waiver`만 예외, 필수 검사 조건 13개. 2026-12-26: 조건과 겹치는 블록 항목은 `see`로 참조만, 새 정의로 실제 실행 전) | `.claude/agents/sch-verify.md`, `scripts/sch_verdict.py`, `scripts/sch_fp.py`, `shared/contracts/sch_verify_conditions.yaml` |
 | BOM·펌웨어 에이전트 | 다음 | `.claude/agents/` (예정) |
 | 메인 감독 에이전트 (`main`: 계약 검사 → spec `functions[]`로 단계 계획 → 승인 카드 → 단계 시작·범위 확인·게이트 보고) | 구현 완료, `main.start`·`main.step` 실제 실행 확인. 하위 에이전트까지 넣은 전체 실행과 계약 v6 실제 실행은 확인 전 | `.claude/agents/main.md`, `scripts/bus_main.py`, `docs/evaluations/2026-12-23_main-agent-run.md` |
 
@@ -164,9 +165,10 @@ python scripts/watch.py stats                                       # 주제·�
 
 ```
 # 의존성: pyyaml, ezdxf (pip install ezdxf)
-python scripts/test_bus.py                  # Agent Bus·parts 246개 (가짜 에이전트·가짜 Codex, 네트워크 없음, 비용 0)
-python scripts/test_watch.py                # 감시 87개 (모델·네트워크 없음)
-python scripts/test_ds_figure.py            # 비교표·사양 요약 12개
+python scripts/test_bus.py                  # Agent Bus·parts 277개 (가짜 에이전트·가짜 Codex, 네트워크 없음, 비용 0)
+python scripts/test_watch.py                # 감시 88개 (모델·네트워크 없음)
+python scripts/test_ds_figure.py            # 비교표·사양 요약 37개
+python -m unittest scripts.test_ds_ref          # 근거 묶음 검사·대조 30개
 python scripts/test_check_spec_contract.py  # 전달 계약 검사
 python scripts/test_check_parts_verified.py # 부품 결과 검사기
 python -m unittest scripts.test_check_interface  # 기구 interface.yaml 검사 (USB 돌출 1.0·외벽에서 1.2 안쪽, MECH-S18·S44)

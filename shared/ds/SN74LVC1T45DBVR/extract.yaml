@@ -1,0 +1,118 @@
+# SN74LVC1T45DBVR 데이터시트 추출 (SCES515N, 2024-06 개정). page는 PDF 쪽 번호(1부터).
+# 표 5개(핀 기능 p2·p3, 절대 최대 정격 p4, 권장 동작 조건 p4~5, 열 정보 p5, 전기 특성 p6)를 옮겼다.
+# 이 품번: DBV(SOT-23-6). 핀 기능 표 4-1(p2, DBV·DCK·DRL·DPK 공통)은 extract가 놓쳐 text로 읽었다.
+# 표 4-2(p3, YZP DSBGA 볼 A1~C2)는 번호가 글자(볼 이름)라 옮기지 않았다(이 품번 패키지 아님).
+# 절대 최대 정격·전기 특성 표는 unreliable 표시라 p4·p6를 crop 그림으로 열을 확인했다.
+# 칸이 식(VCCI × 0.65, VCCA + 0.5, VCCO – 0.1, VCCO)인 줄은 rows에 넣지 않고 ref.yaml 지침에 글로 옮겼다.
+# '±1'·'±50'처럼 ± 칸은 min = −값, max = +값으로 적고 conditions에 원문 칸 글자를 남겼다.
+# 전기 특성 표 머리: over recommended operating free-air temperature range, TA = –40 to +85°C.
+# 스위칭 특성(5.6~5.9)·동작 특성 표는 다섯 표에 들지 않아 옮기지 않았다.
+mpn: SN74LVC1T45DBVR
+datasheet: {doc: SCES515, rev: "N", file: Other_TexasInstruments_SN74LVC1T45DBVR.pdf}
+rows:
+  # ---- 표 4-1 핀 기능 (2쪽, DBV·DCK·DRL·DPK 공통). 값 = 핀 번호
+  - {id: pin_vcca, table: pin, param: "VCCA (P) SYSTEM-1 supply voltage (1.65V to 5.5V)", symbol: VCCA, conditions: "DBV, DCK, DRL, DPK", min: null, typ: 1, max: null, unit: "-", page: 2}
+  - {id: pin_gnd,  table: pin, param: "GND (G) Device GND", symbol: GND, conditions: "DBV, DCK, DRL, DPK", min: null, typ: 2, max: null, unit: "-", page: 2}
+  - {id: pin_a,    table: pin, param: "A (I/O) Output level depends on VCC1 voltage", symbol: A, conditions: "DBV, DCK, DRL, DPK", min: null, typ: 3, max: null, unit: "-", page: 2}
+  - {id: pin_b,    table: pin, param: "B (I/O) Input threshold value depends on VCC2 voltage", symbol: B, conditions: "DBV, DCK, DRL, DPK", min: null, typ: 4, max: null, unit: "-", page: 2}
+  - {id: pin_dir,  table: pin, param: "DIR (I) GND (low level) determines B-port to A-port direction", symbol: DIR, conditions: "DBV, DCK, DRL, DPK", min: null, typ: 5, max: null, unit: "-", page: 2}
+  - {id: pin_vccb, table: pin, param: "VCCB (P) SYSTEM-2 supply voltage (1.65V to 5.5V)", symbol: VCCB, conditions: "DBV, DCK, DRL, DPK", min: null, typ: 6, max: null, unit: "-", page: 2}
+
+  # ---- 5.1 절대 최대 정격 (4쪽). 음수 부호는 원문 U+2013(–)
+  - {id: vcc_absmax,     table: abs_max, param: "Supply voltage", symbol: "VCCA, VCCB", conditions: "", min: -0.5, typ: null, max: 6.5, unit: V, page: 4}
+  - {id: vi_absmax,      table: abs_max, param: "Input voltage", symbol: VI, conditions: "각주 2: 입력·출력 전류 정격을 지키면 전압 정격을 넘어도 됨", min: -0.5, typ: null, max: 6.5, unit: V, page: 4}
+  - {id: vo_z_absmax,    table: abs_max, param: "Voltage range applied to any output in the high-impedance or power-off state", symbol: VO, conditions: "", min: -0.5, typ: null, max: 6.5, unit: V, page: 4}
+  - {id: vo_a_absmax,    table: abs_max, param: "Voltage range applied to any output in the high or low state", symbol: VO, conditions: "A port. MAX 칸은 'VCCA + 0.5' — 숫자가 아니라 null", min: -0.5, typ: null, max: null, unit: V, page: 4}
+  - {id: vo_b_absmax,    table: abs_max, param: "Voltage range applied to any output in the high or low state", symbol: VO, conditions: "B port. MAX 칸은 'VCCB + 0.5' — 숫자가 아니라 null", min: -0.5, typ: null, max: null, unit: V, page: 4}
+  - {id: iik_absmax,     table: abs_max, param: "Input clamp current", symbol: IIK, conditions: "VI < 0 (MAX 칸 –50)", min: null, typ: null, max: -50, unit: mA, page: 4}
+  - {id: iok_absmax,     table: abs_max, param: "Output clamp current", symbol: IOK, conditions: "VO < 0 (MAX 칸 –50)", min: null, typ: null, max: -50, unit: mA, page: 4}
+  - {id: io_absmax,      table: abs_max, param: "Continuous output current", symbol: IO, conditions: "MAX 칸 '±50'", min: -50, typ: null, max: 50, unit: mA, page: 4}
+  - {id: icc_absmax,     table: abs_max, param: "Continuous current through VCC or GND", symbol: "", conditions: "MAX 칸 '±100'", min: -100, typ: null, max: 100, unit: mA, page: 4}
+  - {id: tj_absmax,      table: abs_max, param: "Junction temperature", symbol: TJ, conditions: "", min: null, typ: null, max: 150, unit: "°C", page: 4}
+  - {id: tstg_absmax,    table: abs_max, param: "Storage temperature", symbol: Tstg, conditions: "", min: -65, typ: null, max: 150, unit: "°C", page: 4}
+
+  # ---- 5.3 권장 동작 조건 (4~5쪽). VCCI = 입력 포트의 VCC, VCCO = 출력 포트의 VCC
+  - {id: vcca_roc,      table: recommended, param: "Supply voltage", symbol: VCCA, conditions: "", min: 1.65, typ: null, max: 5.5, unit: V, page: 4}
+  - {id: vccb_roc,      table: recommended, param: "Supply voltage", symbol: VCCB, conditions: "", min: 1.65, typ: null, max: 5.5, unit: V, page: 4}
+  - {id: vih_data_2v5,  table: recommended, param: "High-level input voltage, Data inputs", symbol: VIH, conditions: "VCCI 2.3 to 2.7V", min: 1.7, typ: null, max: null, unit: V, page: 4}
+  - {id: vih_data_3v3,  table: recommended, param: "High-level input voltage, Data inputs", symbol: VIH, conditions: "VCCI 3 to 3.6V", min: 2, typ: null, max: null, unit: V, page: 4}
+  - {id: vil_data_2v5,  table: recommended, param: "Low-level input voltage, Data inputs", symbol: VIL, conditions: "VCCI 2.3 to 2.7V", min: null, typ: null, max: 0.7, unit: V, page: 4}
+  - {id: vil_data_3v3,  table: recommended, param: "Low-level input voltage, Data inputs", symbol: VIL, conditions: "VCCI 3 to 3.6V", min: null, typ: null, max: 0.8, unit: V, page: 4}
+  - {id: vih_dir_2v5,   table: recommended, param: "High-level input voltage, DIR (referenced to VCCA)", symbol: VIH, conditions: "VCCI 2.3 to 2.7V", min: 1.7, typ: null, max: null, unit: V, page: 4}
+  - {id: vih_dir_3v3,   table: recommended, param: "High-level input voltage, DIR (referenced to VCCA)", symbol: VIH, conditions: "VCCI 3 to 3.6V", min: 2, typ: null, max: null, unit: V, page: 4}
+  - {id: vil_dir_2v5,   table: recommended, param: "Low-level input voltage, DIR (referenced to VCCA)", symbol: VIL, conditions: "VCCI 2.3 to 2.7V", min: null, typ: null, max: 0.7, unit: V, page: 5}
+  - {id: vil_dir_3v3,   table: recommended, param: "Low-level input voltage, DIR (referenced to VCCA)", symbol: VIL, conditions: "VCCI 3 to 3.6V", min: null, typ: null, max: 0.8, unit: V, page: 5}
+  - {id: vi_roc,        table: recommended, param: "Input voltage", symbol: VI, conditions: "", min: 0, typ: null, max: 5.5, unit: V, page: 5}
+  - {id: vo_roc,        table: recommended, param: "Output voltage", symbol: VO, conditions: "MAX 칸은 'VCCO' — 숫자가 아니라 null", min: 0, typ: null, max: null, unit: V, page: 5}
+  - {id: ioh_1v8,       table: recommended, param: "High-level output current", symbol: IOH, conditions: "VCCO 1.65 to 1.95V (MAX 칸)", min: null, typ: null, max: -4, unit: mA, page: 5}
+  - {id: ioh_2v5,       table: recommended, param: "High-level output current", symbol: IOH, conditions: "VCCO 2.3 to 2.7V (MAX 칸)", min: null, typ: null, max: -8, unit: mA, page: 5}
+  - {id: ioh_3v3,       table: recommended, param: "High-level output current", symbol: IOH, conditions: "VCCO 3 to 3.6V (MAX 칸)", min: null, typ: null, max: -24, unit: mA, page: 5}
+  - {id: ioh_5v,        table: recommended, param: "High-level output current", symbol: IOH, conditions: "VCCO 4.5 to 5.5V (MAX 칸)", min: null, typ: null, max: -32, unit: mA, page: 5}
+  - {id: iol_1v8,       table: recommended, param: "Low-level output current", symbol: IOL, conditions: "VCCO 1.65 to 1.95V", min: null, typ: null, max: 4, unit: mA, page: 5}
+  - {id: iol_2v5,       table: recommended, param: "Low-level output current", symbol: IOL, conditions: "VCCO 2.3 to 2.7V", min: null, typ: null, max: 8, unit: mA, page: 5}
+  - {id: iol_3v3,       table: recommended, param: "Low-level output current", symbol: IOL, conditions: "VCCO 3 to 3.6V", min: null, typ: null, max: 24, unit: mA, page: 5}
+  - {id: iol_5v,        table: recommended, param: "Low-level output current", symbol: IOL, conditions: "VCCO 4.5 to 5.5V", min: null, typ: null, max: 32, unit: mA, page: 5}
+  - {id: tr_data_1v8,   table: recommended, param: "Input transition rise or fall rate, Data inputs", symbol: "Δt/Δv", conditions: "VCCI 1.65 to 1.95V", min: null, typ: null, max: 20, unit: ns/V, page: 5}
+  - {id: tr_data_2v5,   table: recommended, param: "Input transition rise or fall rate, Data inputs", symbol: "Δt/Δv", conditions: "VCCI 2.3 to 2.7V", min: null, typ: null, max: 20, unit: ns/V, page: 5}
+  - {id: tr_data_3v3,   table: recommended, param: "Input transition rise or fall rate, Data inputs", symbol: "Δt/Δv", conditions: "VCCI 3 to 3.6V", min: null, typ: null, max: 10, unit: ns/V, page: 5}
+  - {id: tr_data_5v,    table: recommended, param: "Input transition rise or fall rate, Data inputs", symbol: "Δt/Δv", conditions: "VCCI 4.5 to 5.5V", min: null, typ: null, max: 5, unit: ns/V, page: 5}
+  - {id: tr_ctrl,       table: recommended, param: "Input transition rise or fall rate, Control inputs", symbol: "Δt/Δv", conditions: "VCCI 1.65 to 5.5V", min: null, typ: null, max: 5, unit: ns/V, page: 5}
+  - {id: ta_roc,        table: recommended, param: "Operating free-air temperature", symbol: TA, conditions: "", min: -40, typ: null, max: 85, unit: "°C", page: 5}
+
+  # ---- 5.4 열 정보 (5쪽). 한 칸 값이라 typ 칸
+  - {id: th_rja_dbv,  table: thermal, param: "Junction-to-ambient thermal resistance", symbol: RθJA, conditions: "DBV (SOT-23) 6 PINS (이 품번)", min: null, typ: 215.1, max: null, unit: "°C/W", page: 5}
+  - {id: th_rja_dck,  table: thermal, param: "Junction-to-ambient thermal resistance", symbol: RθJA, conditions: "DCK (SC70)", min: null, typ: 210.9, max: null, unit: "°C/W", page: 5}
+  - {id: th_rja_dpk,  table: thermal, param: "Junction-to-ambient thermal resistance", symbol: RθJA, conditions: "DPK (USON)", min: null, typ: 278.3, max: null, unit: "°C/W", page: 5}
+  - {id: th_rja_drl,  table: thermal, param: "Junction-to-ambient thermal resistance", symbol: RθJA, conditions: "DRL (SOT)", min: null, typ: 223.7, max: null, unit: "°C/W", page: 5}
+  - {id: th_rja_yzp,  table: thermal, param: "Junction-to-ambient thermal resistance", symbol: RθJA, conditions: "YZP (DSBGA)", min: null, typ: 131.0, max: null, unit: "°C/W", page: 5}
+  - {id: th_rjct_dbv, table: thermal, param: "Junction-to-case (top) thermal resistance", symbol: "RθJC(top)", conditions: "DBV (이 품번)", min: null, typ: 136.5, max: null, unit: "°C/W", page: 5}
+  - {id: th_rjct_dck, table: thermal, param: "Junction-to-case (top) thermal resistance", symbol: "RθJC(top)", conditions: "DCK", min: null, typ: 139.2, max: null, unit: "°C/W", page: 5}
+  - {id: th_rjct_dpk, table: thermal, param: "Junction-to-case (top) thermal resistance", symbol: "RθJC(top)", conditions: "DPK", min: null, typ: 133.4, max: null, unit: "°C/W", page: 5}
+  - {id: th_rjct_drl, table: thermal, param: "Junction-to-case (top) thermal resistance", symbol: "RθJC(top)", conditions: "DRL", min: null, typ: 88.7, max: null, unit: "°C/W", page: 5}
+  - {id: th_rjct_yzp, table: thermal, param: "Junction-to-case (top) thermal resistance", symbol: "RθJC(top)", conditions: "YZP", min: null, typ: 1.3, max: null, unit: "°C/W", page: 5}
+  - {id: th_rjb_dbv,  table: thermal, param: "Junction-to-board thermal resistance", symbol: RθJB, conditions: "DBV (이 품번)", min: null, typ: 96.6, max: null, unit: "°C/W", page: 5}
+  - {id: th_rjb_dck,  table: thermal, param: "Junction-to-board thermal resistance", symbol: RθJB, conditions: "DCK", min: null, typ: 72, max: null, unit: "°C/W", page: 5}
+  - {id: th_rjb_dpk,  table: thermal, param: "Junction-to-board thermal resistance", symbol: RθJB, conditions: "DPK", min: null, typ: 174.1, max: null, unit: "°C/W", page: 5}
+  - {id: th_rjb_drl,  table: thermal, param: "Junction-to-board thermal resistance", symbol: RθJB, conditions: "DRL", min: null, typ: 58.4, max: null, unit: "°C/W", page: 5}
+  - {id: th_rjb_yzp,  table: thermal, param: "Junction-to-board thermal resistance", symbol: RθJB, conditions: "YZP", min: null, typ: 22.6, max: null, unit: "°C/W", page: 5}
+  - {id: th_pjt_dbv,  table: thermal, param: "Junction-to-top characterization parameter", symbol: ψJT, conditions: "DBV (이 품번)", min: null, typ: 71.5, max: null, unit: "°C/W", page: 5}
+  - {id: th_pjt_dck,  table: thermal, param: "Junction-to-top characterization parameter", symbol: ψJT, conditions: "DCK", min: null, typ: 54.9, max: null, unit: "°C/W", page: 5}
+  - {id: th_pjt_dpk,  table: thermal, param: "Junction-to-top characterization parameter", symbol: ψJT, conditions: "DPK", min: null, typ: 23.4, max: null, unit: "°C/W", page: 5}
+  - {id: th_pjt_drl,  table: thermal, param: "Junction-to-top characterization parameter", symbol: ψJT, conditions: "DRL", min: null, typ: 5.9, max: null, unit: "°C/W", page: 5}
+  - {id: th_pjt_yzp,  table: thermal, param: "Junction-to-top characterization parameter", symbol: ψJT, conditions: "YZP", min: null, typ: 5.2, max: null, unit: "°C/W", page: 5}
+  - {id: th_pjb_dbv,  table: thermal, param: "Junction-to-board characterization parameter", symbol: ψJB, conditions: "DBV (이 품번)", min: null, typ: 96.3, max: null, unit: "°C/W", page: 5}
+  - {id: th_pjb_dck,  table: thermal, param: "Junction-to-board characterization parameter", symbol: ψJB, conditions: "DCK", min: null, typ: 71.7, max: null, unit: "°C/W", page: 5}
+  - {id: th_pjb_dpk,  table: thermal, param: "Junction-to-board characterization parameter", symbol: ψJB, conditions: "DPK", min: null, typ: 173.5, max: null, unit: "°C/W", page: 5}
+  - {id: th_pjb_drl,  table: thermal, param: "Junction-to-board characterization parameter", symbol: ψJB, conditions: "DRL", min: null, typ: 58.1, max: null, unit: "°C/W", page: 5}
+  - {id: th_pjb_yzp,  table: thermal, param: "Junction-to-board characterization parameter", symbol: ψJB, conditions: "YZP", min: null, typ: 22.6, max: null, unit: "°C/W", page: 5}
+
+  # ---- 5.5 전기 특성 (6쪽). crop 그림으로 열 확인. VOH의 IOH = –100μA 줄은 MIN 칸이 'VCCO – 0.1'이라 rows에 넣지 않음
+  - {id: voh_4ma,   table: electrical, param: "VOH", symbol: VOH, conditions: "IOH = –4mA, VI = VIH, VCCA 1.65V, VCCB 1.65V", min: 1.2, typ: null, max: null, unit: V, page: 6}
+  - {id: voh_8ma,   table: electrical, param: "VOH", symbol: VOH, conditions: "IOH = –8mA, VI = VIH, VCCA 2.3V, VCCB 2.3V", min: 1.9, typ: null, max: null, unit: V, page: 6}
+  - {id: voh_24ma,  table: electrical, param: "VOH", symbol: VOH, conditions: "IOH = –24mA, VI = VIH, VCCA 3V, VCCB 3V", min: 2.4, typ: null, max: null, unit: V, page: 6}
+  - {id: voh_32ma,  table: electrical, param: "VOH", symbol: VOH, conditions: "IOH = –32mA, VI = VIH, VCCA 4.5V, VCCB 4.5V", min: 3.8, typ: null, max: null, unit: V, page: 6}
+  - {id: vol_100u,  table: electrical, param: "VOL", symbol: VOL, conditions: "IOL = 100μA, VI = VIL, VCCA 1.65 to 4.5V, VCCB 1.65 to 4.5V", min: null, typ: null, max: 0.1, unit: V, page: 6}
+  - {id: vol_4ma,   table: electrical, param: "VOL", symbol: VOL, conditions: "IOL = 4mA, VI = VIL, VCCA 1.65V, VCCB 1.65V", min: null, typ: null, max: 0.45, unit: V, page: 6}
+  - {id: vol_8ma,   table: electrical, param: "VOL", symbol: VOL, conditions: "IOL = 8mA, VI = VIL, VCCA 2.3V, VCCB 2.3V", min: null, typ: null, max: 0.3, unit: V, page: 6}
+  - {id: vol_24ma,  table: electrical, param: "VOL", symbol: VOL, conditions: "IOL = 24mA, VI = VIL, VCCA 3V, VCCB 3V", min: null, typ: null, max: 0.55, unit: V, page: 6}
+  - {id: vol_32ma,  table: electrical, param: "VOL", symbol: VOL, conditions: "IOL = 32mA, VI = VIL, VCCA 4.5V, VCCB 4.5V", min: null, typ: null, max: 0.55, unit: V, page: 6}
+  - {id: ii_dir_25, table: electrical, param: "II DIR", symbol: II, conditions: "VI = VCCA or GND, VCCA 1.65 to 5.5V, VCCB 1.65 to 5.5V, TA = 25 °C (MAX 칸 '±1')", min: -1, typ: null, max: 1, unit: "μA", page: 6}
+  - {id: ii_dir_85, table: electrical, param: "II DIR", symbol: II, conditions: "VI = VCCA or GND, VCCA 1.65 to 5.5V, VCCB 1.65 to 5.5V, TA = –40 to +85°C (MAX 칸 '±2')", min: -2, typ: null, max: 2, unit: "μA", page: 6}
+  - {id: ioff_a_25, table: electrical, param: "Ioff A port", symbol: Ioff, conditions: "VI or VO = 0 to 5.5V, VCCA 0V, VCCB 0 to 5.5V, TA = 25 °C (MAX 칸 '±1')", min: -1, typ: null, max: 1, unit: "μA", page: 6}
+  - {id: ioff_a_85, table: electrical, param: "Ioff A port", symbol: Ioff, conditions: "VI or VO = 0 to 5.5V, VCCA 0V, VCCB 0 to 5.5V, TA = –40 to +85°C (MAX 칸 '±2')", min: -2, typ: null, max: 2, unit: "μA", page: 6}
+  - {id: ioff_b_25, table: electrical, param: "Ioff B port", symbol: Ioff, conditions: "VI or VO = 0 to 5.5V, VCCA 0 to 5.5V, VCCB 0V, TA = 25 °C (MAX 칸 '±1')", min: -1, typ: null, max: 1, unit: "μA", page: 6}
+  - {id: ioff_b_85, table: electrical, param: "Ioff B port", symbol: Ioff, conditions: "VI or VO = 0 to 5.5V, VCCA 0 to 5.5V, VCCB 0V, TA = –40 to +85°C (MAX 칸 '±2')", min: -2, typ: null, max: 2, unit: "μA", page: 6}
+  - {id: ioz_25,    table: electrical, param: "IOZ A or B port", symbol: IOZ, conditions: "VO = VCCO or GND, VCCA 1.65 to 5.5V, VCCB 1.65 to 5.5V, TA = 25 °C (MAX 칸 '±1')", min: -1, typ: null, max: 1, unit: "μA", page: 6}
+  - {id: ioz_85,    table: electrical, param: "IOZ A or B port", symbol: IOZ, conditions: "VO = VCCO or GND, VCCA 1.65 to 5.5V, VCCB 1.65 to 5.5V, TA = –40 to +85°C (MAX 칸 '±2')", min: -2, typ: null, max: 2, unit: "μA", page: 6}
+  - {id: icca,      table: electrical, param: "ICCA", symbol: ICCA, conditions: "VI = VCCI or GND, IO = 0, VCCA 1.65 to 5.5V, VCCB 1.65 to 5.5V", min: null, typ: null, max: 3, unit: "μA", page: 6}
+  - {id: icca_b0,   table: electrical, param: "ICCA", symbol: ICCA, conditions: "VI = VCCI or GND, IO = 0, VCCA 5.5V, VCCB 0V", min: null, typ: null, max: 2, unit: "μA", page: 6}
+  - {id: icca_a0,   table: electrical, param: "ICCA", symbol: ICCA, conditions: "VI = VCCI or GND, IO = 0, VCCA 0V, VCCB 5.5V (MAX 칸 –2)", min: null, typ: null, max: -2, unit: "μA", page: 6}
+  - {id: iccb,      table: electrical, param: "ICCB", symbol: ICCB, conditions: "VI = VCCI or GND, IO = 0, VCCA 1.65 to 5.5V, VCCB 1.65 to 5.5V", min: null, typ: null, max: 3, unit: "μA", page: 6}
+  - {id: iccb_b0,   table: electrical, param: "ICCB", symbol: ICCB, conditions: "VI = VCCI or GND, IO = 0, VCCA 5.5V, VCCB 0V (MAX 칸 –2)", min: null, typ: null, max: -2, unit: "μA", page: 6}
+  - {id: iccb_a0,   table: electrical, param: "ICCB", symbol: ICCB, conditions: "VI = VCCI or GND, IO = 0, VCCA 0V, VCCB 5.5V", min: null, typ: null, max: 2, unit: "μA", page: 6}
+  - {id: icc_total, table: electrical, param: "ICCA + ICCB (see Table 7-1)", symbol: "ICCA + ICCB", conditions: "VI = VCCI or GND, IO = 0, VCCA 1.65 to 5.5V, VCCB 1.65 to 5.5V", min: null, typ: null, max: 4, unit: "μA", page: 6}
+  - {id: dicca_a,   table: electrical, param: "ΔICCA A port", symbol: ΔICCA, conditions: "A port at VCCA – 0.6V, DIR at VCCA, B port = open, VCCA 3 to 5.5V, VCCB 3 to 5.5V", min: null, typ: null, max: 50, unit: "μA", page: 6}
+  - {id: dicca_dir, table: electrical, param: "ΔICCA DIR", symbol: ΔICCA, conditions: "DIR at VCCA – 0.6V, B port = open, A port at VCCA or GND, VCCA 3 to 5.5V, VCCB 3 to 5.5V", min: null, typ: null, max: 50, unit: "μA", page: 6}
+  - {id: diccb_b,   table: electrical, param: "ΔICCB B port", symbol: ΔICCB, conditions: "B port at VCCB – 0.6V, DIR at GND, A port = open, VCCA 3 to 5.5V, VCCB 3 to 5.5V", min: null, typ: null, max: 50, unit: "μA", page: 6}
+  - {id: ci_dir,    table: electrical, param: "Ci DIR", symbol: Ci, conditions: "VI = VCCA or GND, VCCA 3.3V, VCCB 3.3V, TA = 25 °C", min: null, typ: 2.5, max: null, unit: pF, page: 6}
+  - {id: cio,       table: electrical, param: "Cio A or B port", symbol: Cio, conditions: "VO = VCCA/B or GND, VCCA 3.3V, VCCB 3.3V, TA = 25 °C", min: null, typ: 6, max: null, unit: pF, page: 6}

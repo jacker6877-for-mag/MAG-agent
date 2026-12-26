@@ -1,0 +1,170 @@
+# SK6812MINIRGBW-WS-P6-A 근거 묶음 — 전형 회로·설계 지침·핀 (2026-12-27).
+# 쪽 번호는 PDF 쪽(1부터). quote는 scripts/ds_figure.py text 출력과 같은 글자로 적었다(µs는 문서에 'µ s'로 띄어 뽑히는 곳이 있음).
+# 규격서 SK6812MINIRGBW-XX-P6-A-000 Rev. A/1(2025-07-22) LCSC 호스팅 사본. opscoled.com 공식 PDF는 확보하지 못했다.
+# 구동 IC 내장 RGBW LED(단선 귀환 0 코드, 800Kbps). 응용 회로 그림(p10)은 _temp/R-20261227-0001/img/sk_p10.png로 확인했다.
+# 타이밍 표(p8)의 '0.30'·'0.40'·'0.80'·'0.20'처럼 끝에 0이 붙은 값은 lint 숫자 대조(숫자 경계)가 맞추지 못해 숫자 칸에 넣지 않고 지침 글로 적었다.
+mpn: SK6812MINIRGBW-WS-P6-A
+documents:
+  - id: ds
+    kind: datasheet
+    title: "SK6812MINIRGBW-XX-P6-A-000 产品规格书 / Product specification (Rev. A/1, 2025-07-22, Dongguan OPSCO, LCSC 호스팅본)"
+    file: LED_DongguanOPSCOOptoelectronicTechnology_SK6812MINIRGBW-WS-P6-A.pdf
+    sha256: e0f2fa0c374da5c5e2358b9457a84fa179a0f88e2e27b342b27e4376c82c462d
+    url: https://atta.szlcsc.com/upload/public/pdf/source/20260416/4E6379868680C6DADC4D611D4377006C.pdf
+    retrieved: "2026-12-27"
+    note: "PDF는 projects/parts-ref-run/02-PCB/05-Datasheet/SK6812MINIRGBW-WS-P6-A/ 에 게시판이 받아 둔 것. url은 projects/parts-ref-stage parts_verified_R-20261208-0006.yaml에 적힌 LCSC 호스팅 주소(같은 문서 번호·판). extract가 표준 절을 못 찾아 tables.yaml이 없으므로 sha256은 PDF 파일에서 직접 구함(sha256sum, 2026-12-27)"
+searched: >-
+  2026-12-27 웹 검색 1회 "OPSCO SK6812MINIRGBW datasheet application note opscoled.com" → 이 부품 전용 응용 노트는 없음.
+  결과는 LCSC·JLCPCB 상품 페이지와 같은 규격서 사본(atta.szlcsc.com, Rev A/1 2025-07-22), 2021년판 XW 규격서, 다른 SK6812/SK6812MINI(RGB·4핀)
+  규격서(Akizuki·LCSC·ledyilighting)뿐. 다른 품번 문서는 핀·타이밍이 달 수 있어 받지 않았다. 지침은 이 규격서만 근거로 함.
+typical:
+  - id: fig14_app
+    doc: ds
+    figure: "14.应用电路原理图 Principles of Applied Circuits"
+    page: 10
+    conditions_none: "그림·본문에 설계 조건 표가 없다. 그림의 전원 표기는 5V이고 동작 전압 범위는 IC limit parameter(p6, extract.yaml vdd_limit)를 따른다"
+    conditions_note: "LED 3개 직렬 연결 그림. 각 LED의 VDD(4·6)는 5V 줄에, GND는 GND 줄에, Data는 R1을 거쳐 첫 DIN, DOUT은 다음 DIN, 마지막 DOUT은 R2로. 각 LED 옆 C1(값 표기 없음)을 5V–GND에. R1·R2 약 500Ω은 Application 1(짧은 거리 소프트·하드 스트립)의 값이고 Application 2(모듈·긴 거리)는 실제 사용에 맞춰 정한다"
+    parts:
+      - {name: R1, role: "Data–첫 DIN 직렬 보호 저항 (Application 1: 약 500Ω, 실제 신호 시험으로 확정)", value: 500, unit: "Ω", required: true, quote: "about 500 ohms for R1 and R2"}
+      - {name: R2, role: "마지막 DOUT 직렬 보호 저항 (Application 1: 약 500Ω)", value: 500, unit: "Ω", required: true, quote: "about 500 ohms for R1 and R2"}
+      - {name: C1, role: "LED마다 5V–GND 디커플링 (값 표기 없음)", required: true, quote: "C1"}
+    pins:
+      - {pin: VDD, connect: "5V 전원(4·6번 모두), C1을 GND로", page: 10, quote: "VDD"}
+      - {pin: GND, connect: "GND", page: 10, quote: "GND", conditions_apply: false}
+      - {pin: DIN, connect: "첫 LED는 R1을 거쳐 Data, 다음 LED는 앞 LED의 DOUT", page: 10, quote: "DIN"}
+      - {pin: DOUT, connect: "다음 LED의 DIN, 마지막 LED는 R2", page: 10, quote: "DOUT"}
+      - {pin: NC, connect: "연결하지 않음 (핀 표 p5: 어떤 회로에도 쓰지 않음)", page: 5, quote: "This empty foot cannot be used for any", conditions_apply: false}
+guidelines:
+  # ---- 수치가 있는 요구
+  - id: vdd_range
+    class: rating
+    text: "동작(로직 전원) 전압 3.7V~5.5V (IC limit parameter 표)"
+    param: VDD
+    min: 3.7
+    max: 5.5
+    unit: V
+    source: {doc: ds, page: 6, quote: "+3.7～+5.5"}
+  - id: vih
+    class: threshold
+    text: "DIN 입력 High 문턱 VIH 최소 0.65×VDD (시험 조건 VDD=5.0V → 3.25V). 3.3V 로직으로 5V 구동 시 확인 필요"
+    param: VIH
+    min: 0.65
+    unit: "×VDD"
+    source: {doc: ds, page: 7, quote: "0.65*VDD"}
+  - id: vil
+    class: threshold
+    text: "DIN 입력 Low 문턱 VIL 최대 0.35×VDD (시험 조건 VDD=5.0V)"
+    param: VIL
+    max: 0.35
+    unit: "×VDD"
+    source: {doc: ds, page: 7, quote: "0.35*VDD"}
+  - id: series_r
+    class: protection
+    text: "신호 입력·출력 끝에 직렬 보호 저항 — 짧은 거리(스트립)는 R1·R2 약 500Ω, 실제 신호 시험으로 확정"
+    param: "R1, R2"
+    typ: 500
+    unit: "Ω"
+    source: {doc: ds, page: 10, quote: "about 500 ohms for R1 and R2"}
+  - id: code_period
+    class: signal
+    text: "코드(심볼) 주기 최소 1.2µs"
+    param: T
+    min: 1.2
+    unit: "µs"
+    source: {doc: ds, page: 8, quote: "the minimum required code period is 1.2 µ s"}
+  - id: t0h
+    class: signal
+    text: "0 코드 High 시간 0.25~0.40µs (실제값 0.30µs). typ 0.30·max 0.40은 표 글자 끝 0 때문에 숫자 칸 없이 이 글로만"
+    param: T0H
+    min: 0.25
+    unit: "µs"
+    source: {doc: ds, page: 8, quote: "0.25 0.30 0.40 µs"}
+  - id: t1h
+    class: signal
+    text: "1 코드 High 시간 0.65~1.00µs (실제값 0.75µs)"
+    param: T1H
+    min: 0.65
+    typ: 0.75
+    max: 1
+    unit: "µs"
+    source: {doc: ds, page: 8, quote: "0.65 0.75 1.00 µs"}
+  - id: t0l
+    class: signal
+    text: "0 코드 Low 시간 최소 0.80µs (표 글자 끝 0 때문에 숫자 칸 없이 글로만)"
+    param: T0L
+    source: {doc: ds, page: 8, quote: "0 code, low-level time 0.80"}
+  - id: t1l
+    class: signal
+    text: "1 코드 Low 시간 최소 0.20µs (표 글자 끝 0 때문에 숫자 칸 없이 글로만)"
+    param: T1L
+    source: {doc: ds, page: 8, quote: "1 code, low-level time 0.20"}
+  - id: low_max
+    class: signal
+    text: "0·1 코드의 Low 시간은 20µs 미만"
+    param: "TxL max"
+    max: 20
+    unit: "µs"
+    source: {doc: ds, page: 8, quote: "codes should be less than 20 µ s"}
+  - id: reset_low
+    class: signal
+    text: "리셋 코드 Low 시간 200µs 초과"
+    param: Trst
+    min: 200
+    unit: "µs"
+    source: {doc: ds, page: 8, quote: "Reset code, low-level time >200"}
+  - id: cascade_limit
+    class: budget
+    text: "800Kbps에서 초당 30프레임 갱신이면 직렬 개수 1024개 미만"
+    param: "cascade number"
+    max: 1024
+    unit: "-"
+    source: {doc: ds, page: 3, quote: "the cascade number is less than 1024 points"}
+  # ---- 수치가 없는 요구
+  - id: decoupling_each
+    class: rail
+    text: "LED마다 디커플링 캐패시터 필수 (그림 C1, 값 표기 없음)"
+    source: {doc: ds, page: 10, quote: "the decoupling capacitance between each LED is essential"}
+  - id: series_r_long
+    class: protection
+    text: "모듈·긴 전송 거리는 선재·거리에 따라 보호 저항 값을 실제 사용으로 정함"
+    source: {doc: ds, page: 10, quote: "Based on actual usage."}
+  - id: nc_unused
+    class: setting
+    text: "1번 NC 핀은 어떤 회로에도 연결하지 않음"
+    source: {doc: ds, page: 5, quote: "This empty foot cannot be used for any"}
+  - id: data_order
+    class: signal
+    text: "데이터는 상위 비트 먼저, G→R→B→W 순서 32비트"
+    source: {doc: ds, page: 9, quote: "send data in GRBW order"}
+  - id: power_on_dark
+    class: startup
+    text: "내장 리셋 회로 — 전원 인가만으로는 켜지지 않음"
+    source: {doc: ds, page: 3, quote: "Built-in reset circuit, power does not light"}
+  - id: msl
+    class: protection
+    text: "습기 민감도 MSL 5a — 개봉 뒤 보관·베이킹 관리"
+    source: {doc: ds, page: 3, quote: "MSL：5a"}
+# 핀 표: 5. Pin Function Description (p5). 4·6번이 모두 VDD.
+pinmap:
+  - {num: "1", name: NC, page: 5}
+  - {num: "2", name: GND, page: 5}
+  - {num: "3", name: DIN, page: 5}
+  - {num: "4", name: VDD, page: 5}
+  - {num: "5", name: DOUT, page: 5}
+  - {num: "6", name: VDD, page: 5}
+codex:
+  status: done
+  date: "2026-12-27"
+  note: "R-20261227-0003 ref_diff: 같음 58, 불일치 11, Codex 미추출 0. 11건 모두 원문 재확인 뒤 내 값 유지(고친 것 0). 대부분 단위 표기 차이(Ω↔ohms, '-'↔points)와 식 표기 방식 차이"
+  kept:
+    - {key: rows.idout_w.unit, note: "p7 9절 표 그림(img/sk_p7.png): Unit 칸 'mA'가 B/G/R·W 두 행에 세로로 합쳐져 있음 — W 행 단위도 mA"}
+    - {key: guidelines.vih.min, note: "p7 VIH 칸이 '0.65*VDD'(식). 숫자 칸은 계수 0.65, 단위 '×VDD'로 표현 — 같은 뜻"}
+    - {key: guidelines.vih.unit, note: "위와 같음: 값이 VDD의 배수라 단위가 V가 아니라 ×VDD"}
+    - {key: guidelines.vil.max, note: "p7 VIL 칸이 '0.35*VDD'(식). 계수 0.35, 단위 ×VDD로 표현"}
+    - {key: guidelines.vil.unit, note: "위와 같음: ×VDD"}
+    - {key: guidelines.series_r.unit, note: "p10 'about 500 ohms' — ohms와 Ω은 같은 단위, 기호로 적음"}
+    - {key: guidelines.t0h.typ, note: "p8 타이밍 표 실제값 0.30 맞음. 표 글자 '0.30'의 끝 0 때문에 lint 숫자 대조가 실패해 숫자 칸을 비우고 text에 적음(파일 머리말)"}
+    - {key: guidelines.t0h.max, note: "p8 0.40 맞음. 위와 같은 이유로 text에만 적음"}
+    - {key: guidelines.cascade_limit.unit, note: "p3 'less than 1024 points' — 개수라 단위 '-'(무차원)로 둠. points와 같은 뜻"}
+    - {key: typical.fig14_app.parts.R1.unit, note: "p10 'about 500 ohms for R1 and R2' — ohms=Ω"}
+    - {key: typical.fig14_app.parts.R2.unit, note: "위와 같음"}

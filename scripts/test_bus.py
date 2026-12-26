@@ -104,6 +104,10 @@ class RegistryTest(unittest.TestCase):
         st = self.reg["stages"]
         self.assertEqual(st["parts_ref"], {"owner": "parts", "needs": ["gate_1"], "gives": ["parts_ref"]})
         self.assertEqual(st["schematic"]["needs"], ["interface", "parts_candidates", "parts_ref"])
+        t = self.reg["topics"]  # 근거 묶음: parts가 만들고 Codex가 따로 읽어 대조한다
+        self.assertEqual(t["parts.ref"], {"owner": "parts", "needs": [], "returns": "parts_ref"})
+        self.assertEqual(t["codex.parts_ref"], {"owner": "codex", "needs": ["ds_ref"], "returns": "ref_diff_json"})
+        self.assertIn("Bash(python scripts/ds_ref.py:*)", self.reg["agents"]["parts"]["allowed_tools"])
 
     def test_pcb_registered(self):
         t, ag = self.reg["topics"]["pcb.place"], self.reg["agents"]["pcb"]
@@ -1135,7 +1139,7 @@ class TickTest(BusTestBase):
 
     def test_launch_flags_allowed_tools(self):
         parts = self.flow.launch_flags(self.reg, "parts")
-        self.assertEqual(parts[parts.index("--allowedTools") + 1], "WebSearch,WebFetch,Bash(python scripts/ds_figure.py:*),Bash(python scripts/bus.py stage:*)")
+        self.assertEqual(parts[parts.index("--allowedTools") + 1], "WebSearch,WebFetch,Bash(python scripts/ds_figure.py:*),Bash(python scripts/ds_ref.py:*),Bash(python scripts/bus.py stage:*)")
         bom = self.flow.launch_flags(self.reg, "bom")  # bom·fw도 데이터시트 표 읽기 도구만 허용 (2026-12-15)
         self.assertEqual(bom[bom.index("--allowedTools") + 1], "Bash(python scripts/ds_figure.py:*)")
 
@@ -3019,6 +3023,45 @@ class CodexAgentTest(BusTestBase):
         self.assertNotIn("x: -1", seen[0])  # Claude 좌표는 Codex에 가지 않는다
         self.assertIn("pages:" + chr(10) + "- 4", seen[0])
         self.assertIn((self.p / "x.pdf").resolve().as_posix(), seen[0])  # Codex(cwd=저장소)가 열 수 있는 경로
+
+    def test_main_parts_ref(self):  # 근거 묶음(shared/ds/<mpn>)의 값은 Codex가 따로 읽고 대조 → <mpn>.ref_diff.json
+        bf = self.ca.bus_flow
+        repo = Path(tempfile.mkdtemp())
+        ds = repo / "shared" / "ds" / "M1"
+        ds.mkdir(parents=True)
+        row = {"id": "vin", "table": "abs_max", "param": "Input voltage", "symbol": "VIN", "conditions": "c",
+               "min": -0.3, "typ": None, "max": 6.0, "unit": "V", "page": 4}
+        (ds / "extract.yaml").write_text(yaml.safe_dump({"mpn": "M1", "rows": [row]}), encoding="utf-8")
+        g = {"id": "g1", "class": "rail", "text": "출력 0.47uF 이상", "min": 0.47, "unit": "uF",
+             "source": {"doc": "ds", "page": 15, "quote": "비밀 문구 0.47"}}
+        (ds / "ref.yaml").write_text(yaml.safe_dump({"mpn": "M1", "guidelines": [g], "typical": []}, allow_unicode=True), encoding="utf-8")
+        work = self.p / "02-PCB" / "_temp" / "R-000" / "ref"
+        work.mkdir(parents=True)
+        (self.p / "x.pdf").write_bytes(b"%PDF")
+        ptr = "02-PCB/_temp/R-000/ref/M1.yaml"
+        (self.p / ptr).write_text(yaml.safe_dump({"mpn": "M1", "pdfs": {"ds": "x.pdf"}}), encoding="utf-8")
+        bus_core.save(self.p, {**self.req, "topic": "codex.parts_ref", "inputs": [{"kind": "ds_ref", "path": ptr}]})
+        out = "```yaml\nrows:\n  - {id: vin, min: -0.3, max: 6.5, unit: V}\nguidelines:\n  - {id: g1, min: 0.47, unit: uF}\n```"
+        self.fake(f"Path(sys.argv[1]).write_text({out!r}, encoding='utf-8')")
+        seen, orig_cmd, orig_repo = [], self.ca.CODEX_CMD, bf.REPO
+        self.ca.CODEX_CMD = lambda prompt, last_msg: seen.append(prompt) or orig_cmd(prompt, last_msg)
+        bf.REPO = repo
+        try:
+            rc, _, res = self.run_main()
+            self.assertEqual(res["status"], "done", res["summary"])
+            self.assertEqual(res["artifacts"][0], {"type": "ref_diff_json", "path": "02-PCB/_temp/R-000/ref/M1.ref_diff.json",
+                                                   "summary": "Codex 근거 묶음 대조: 같음 4, 불일치 1, Codex 미추출 0"})
+            got = json.loads((work / "M1.ref_diff.json").read_text(encoding="utf-8"))
+            self.assertEqual(got["mismatch"], [{"key": "rows.vin.max", "claude": 6.0, "codex": 6.5}])
+            self.assertTrue((work / "M1.codex_ref.yaml").is_file())
+            for secret in ("6.0", "0.47", "비밀 문구"):  # 내 값·문구는 Codex에 가지 않는다
+                self.assertNotIn(secret, seen[0])
+            self.assertIn("출력 #uF 이상", seen[0])
+            self.assertIn((self.p / "x.pdf").resolve().as_posix(), seen[0])
+            (self.p / ptr).write_text(yaml.safe_dump({"mpn": "../M1", "pdfs": {"ds": "x.pdf"}}), encoding="utf-8")
+            self.assertIn("근거 묶음 없음", self.run_main()[2]["summary"])  # 품번에 경로 구분자 금지
+        finally:
+            bf.REPO = orig_repo
 
     def test_footprint_attaches_page_images(self):  # 2026-12-08: Codex는 도면 그림을 못 봐서 쪽 이미지를 -i로 붙인다
         bf = self.ca.bus_flow

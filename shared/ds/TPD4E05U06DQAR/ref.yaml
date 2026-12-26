@@ -1,0 +1,146 @@
+# TPD4E05U06DQAR 근거 묶음 — 전형 회로·설계 지침·핀 (2026-12-26).
+# 쪽 번호는 PDF 쪽(1부터). quote는 scripts/ds_figure.py text 출력과 같은 글자로 적었다.
+# 데이터시트는 TPD1E05U06·TPD4E05U06·TPD6E05U06 공용. 이 품번 전용(DQA, 4채널) 내용만 옮겼다.
+mpn: TPD4E05U06DQAR
+documents:
+  - id: ds
+    kind: datasheet
+    title: "TPDxE05U06 Ultra-Low Capacitance IEC ESD Protection Diode (SLVSBO7O, 2024-08 개정)"
+    file: TVS_TexasInstruments_TPD4E05U06DQAR.pdf
+    sha256: 798ab5d3cf58d18abb1de446de304b402e794f10dbdba0d04bc40ea256002df8
+    url: https://www.ti.com/lit/gpn/tpd4e05u06
+    retrieved: "2026-12-26"
+    note: "PDF는 projects/parts-ref-run/02-PCB/05-Datasheet/TPD4E05U06DQAR/ 에 게시판이 받아 둔 것. sha256은 같은 폴더 tables.yaml의 값"
+searched: >-
+  2026-12-26 웹 검색 1회 "TPD4E05U06 application note ESD layout guide TI" → 이 부품 전용 응용 노트·평가 보드 설명서는 없음.
+  결과는 데이터시트(SLVSBO7O)와 HTML 판, 일반 문서 "ESD Packaging and Layout Guide"(SLVAEX9, 부품 전용 아님)와 -Q1 제품 페이지의
+  "ESD Protection Layout Guide"(부품 전용 아님). 일반 문서는 받지 않았다 — 지침은 데이터시트 7.3·7.4절로 충분.
+typical:
+  - id: fig7_1
+    doc: ds
+    figure: "Figure 7-1. HDMI 2.0 Schematic"
+    page: 13
+    conditions:
+      VIO: {min: 0, max: 5, unit: V}
+      f: {max: 3, unit: GHz}
+    conditions_note: "표 7-1(p14) Design Parameters: Signal range on pins 1, 2, 4, or 5 = 0 V to 5 V, Operating frequency 3 GHz. 그림의 0.1 µF 두 개는 TPD5S116(5V·EN 쪽) 부품이라 이 품번의 parts에 넣지 않음"
+    parts: []
+    pins:
+      - {pin: D1+, connect: "커넥터–컨트롤러 사이 고속 신호선(그림은 TMDS 쌍)에 병렬로 — 신호가 핀을 지나가는 흐름 배선", page: 13, quote: "TPD4E05U06DQA"}
+      - {pin: D1–, connect: "D1+와 같은 쌍의 다른 선", page: 13, quote: "TPD4E05U06DQA"}
+      - {pin: D2+, connect: "다음 신호 쌍", page: 13, quote: "TPD4E05U06DQA"}
+      - {pin: D2–, connect: "D2+와 같은 쌍의 다른 선", page: 13, quote: "TPD4E05U06DQA"}
+      - {pin: GND, connect: "접지 (3, 8번)", page: 4, quote: "Ground; Connect to ground", conditions_apply: false}
+      - {pin: NC, connect: "내부 연결 없음 — 흐름 배선용, 띄우거나 접지 (6, 7, 9, 10번)", page: 4, quote: "Can be left floating or grounded", conditions_apply: false}
+guidelines:
+  # ---- 수치가 있는 요구
+  - id: signal_range
+    class: rating
+    text: "모든 I/O 신호 범위 0~5.5 V"
+    param: VIO
+    min: 0
+    max: 5.5
+    unit: V
+    source: {doc: ds, page: 14, quote: "Any I/O supports a signal range of 0 to 5.5 V."}
+  - id: iec_contact
+    class: protection
+    text: "I/O 핀은 IEC 61000-4-2 접촉 방전 ±12 kV까지 견딤 (공기 ±15 kV는 iec_air)"
+    param: "V(ESD) contact"
+    max: 12
+    unit: kV
+    source: {doc: ds, page: 12, quote: "withstand ESD events up to ±12-kV contact and ±15-kV air"}
+  - id: iec_air
+    class: protection
+    text: "I/O 핀은 IEC 61000-4-2 공기 방전 ±15 kV까지 견딤"
+    param: "V(ESD) air"
+    max: 15
+    unit: kV
+    source: {doc: ds, page: 12, quote: "withstand ESD events up to ±12-kV contact and ±15-kV air"}
+  - id: surge_current
+    class: protection
+    text: "I/O 핀 서지(8/20 µs) 2.5 A까지 (전력 40 W는 surge_power)"
+    param: IPP
+    max: 2.5
+    unit: A
+    source: {doc: ds, page: 12, quote: "can withstand surge events up to 2.5 A and 40 W"}
+  - id: surge_power
+    class: protection
+    text: "I/O 핀 서지(8/20 µs) 전력 40 W까지"
+    param: PPP
+    max: 40
+    unit: W
+    source: {doc: ds, page: 12, quote: "can withstand surge events up to 2.5 A and 40 W"}
+  - id: eft
+    class: protection
+    text: "I/O 핀은 EFT 버스트 80 A(5/50 ns)까지 견딤 — TPD4E05U06에서만 확인"
+    param: EFT
+    max: 80
+    unit: A
+    source: {doc: ds, page: 12, quote: "electrical fast transient burst of up to 80 A"}
+  - id: data_rate
+    class: signal
+    text: "I/O–GND 캐패시턴스 0.5 pF(TPD4E05U06), 데이터 속도 6 Gbps까지 지원"
+    param: data rate
+    max: 6
+    unit: Gbps
+    source: {doc: ds, page: 12, quote: "These devices support data rates up to 6 Gbps."}
+  # ---- 수치가 없는 요구
+  - id: place_near_connector
+    class: protection
+    text: "커넥터에 최대한 가깝게 배치 (핀 표 각주 2, 레이아웃 지침)"
+    source: {doc: ds, page: 16, quote: "The optimum placement is as close to the connector as possible."}
+  - id: separate_unprotected
+    class: protection
+    text: "TVS–커넥터 사이 보호된 배선 가까이에 보호되지 않은 배선을 두지 않음 (ESD 때 EMI 결합)"
+    source: {doc: ds, page: 16, quote: "keeping any unprotected traces away from the protected traces"}
+  - id: straight_traces
+    class: protection
+    text: "보호 배선은 최대한 곧게"
+    source: {doc: ds, page: 16, quote: "Route the protected traces as straight as possible."}
+  - id: rounded_corners
+    class: protection
+    text: "TVS–커넥터 사이 보호 배선의 날카로운 모서리를 없애고 가능한 큰 반경으로 둥글게"
+    source: {doc: ds, page: 16, quote: "using rounded corners with the largest radii possible"}
+  - id: no_power
+    class: rail
+    text: "수동 ESD 소자라 전원이 필요 없음. 각 선의 최대 전압 사양을 넘지 않게"
+    source: {doc: ds, page: 16, quote: "there is no need to power it"}
+  - id: line_max_voltage
+    class: rating
+    text: "각 선의 최대 전압 사양(VIO 0~5.5 V, VRWM 5.5 V)을 지킴"
+    source: {doc: ds, page: 16, quote: "maximum voltage specifications for each line are not violated"}
+  - id: nc_routing
+    class: setting
+    text: "NC 핀(6, 7, 9, 10)은 흐름 배선용 — 띄우거나 접지해도 됨"
+    source: {doc: ds, page: 4, quote: "Can be left floating or grounded"}
+  - id: gnd_pins
+    class: rail
+    text: "GND 핀(3, 8)은 접지에 연결"
+    source: {doc: ds, page: 4, quote: "Ground; Connect to ground"}
+  - id: channel_any
+    class: setting
+    text: "4채널이 같아 어느 I/O로 어느 신호선을 보호해도 됨"
+    source: {doc: ds, page: 14, quote: "The TPD4E05U06 has 4 identical protection channels for signal lines."}
+# 핀 표: p4 Table 4-2 Pin Functions TPD4E05U06 DQA 10핀 전부. D1–·D2–의 '–'는 원문 글자(U+2013).
+pinmap:
+  - {num: "1", name: D1+, page: 4}
+  - {num: "2", name: D1–, page: 4}
+  - {num: "3", name: GND, page: 4}
+  - {num: "4", name: D2+, page: 4}
+  - {num: "5", name: D2–, page: 4}
+  - {num: "6", name: NC, page: 4}
+  - {num: "7", name: NC, page: 4}
+  - {num: "8", name: GND, page: 4}
+  - {num: "9", name: NC, page: 4}
+  - {num: "10", name: NC, page: 4}
+# Codex 독립 대조 (codex.parts_ref R-20261226-0004, 2026-12-26): 같음 148, 불일치 13, Codex 미추출 0.
+# 불일치는 모두 값이 같고 칸(min/typ/max)만 다른 것 — 원문을 다시 읽어 묶음 값을 남김. 고친 칸 없음.
+codex:
+  status: done
+  date: "2026-12-26"
+  kept:
+    - {key: guidelines.iec_contact.max, note: "p12 6.3.1 'withstand ESD events up to ±12-kV contact' — 'up to'라 견디는 한계(max). Codex는 typ '±12'. iec_air(±15)도 같음"}
+    - {key: guidelines.surge_current.max, note: "p12 6.3.3 'withstand surge events up to 2.5 A and 40 W' — 상한이라 max(Codex typ). surge_power(40 W)도 같음"}
+    - {key: guidelines.eft.max, note: "p12 6.3.2 'burst of up to 80 A' — 상한이라 max(Codex typ)"}
+    - {key: guidelines.data_rate.max, note: "p12 6.3.4 'support data rates up to 6 Gbps' — 상한이라 max(Codex typ)"}
+    - {key: typical.fig7_1.conditions.f.min, note: "p14 표 7-1 'Operating frequency 3 GHz' — 하나의 동작 주파수. 회로 조건 범위로는 상한 3 GHz만 두었다(Codex는 min 3)"}

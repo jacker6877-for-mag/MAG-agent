@@ -4,6 +4,7 @@ codex exec로 부품 후보를 독립 탐색시켜 02-PCB/_temp/<부모 req_id>/
 99-Agent/<task_id>.json 결과를 쓴다. stdout은 {"total_cost_usd": null} 한 줄뿐이다.
 codex.parts_compare(설계 18.1): Claude 값을 지운 빈 비교표를 주고 같은 PDF에서 독립 추출시켜
 codex_compare.yaml로 저장한 뒤 ds_figure.diff로 대조해 diff.json을 남긴다.
+codex.parts_ref: 근거 묶음(shared/ds/<mpn>/)의 값을 지운 빈 묶음을 주고 독립으로 읽혀 ds_ref.diff로 대조한다.
 """
 import json
 import re
@@ -16,6 +17,7 @@ import yaml
 import bus_core
 import bus_flow
 import ds_figure
+import ds_ref
 import footprint
 
 TIMEOUT = 900
@@ -241,6 +243,66 @@ def _footprint(project: Path, req: dict):
     return f"Codex 랜드 패턴 대조: 같음 {d['same']}, 불일치 {len(d['mismatch'])}, 미추출 {len(d['missing'])}", out, None
 
 
+def build_ref_prompt(blank: dict, pdfs: dict) -> str:
+    return (
+        "부품 근거 묶음(데이터시트 표 값, 설계 지침, 전형 회로, 핀 표)의 값을 독립적으로 읽는다. "
+        "pdfs(문서 id → 저장소 기준 PDF 경로)만 근거로 쓴다. 웹 검색 금지.\n"
+        "PDF 쪽 텍스트는 `python -X utf8 scripts/ds_figure.py text <pdf> <쪽>`, 표는 `python -X utf8 scripts/ds_figure.py tables <pdf> <쪽>`, "
+        "문구 위치는 `python -X utf8 scripts/ds_figure.py find <pdf> <문구>`로 읽는다.\n"
+        "- rows: 데이터시트 표의 줄. param·symbol·conditions·page로 그 줄을 찾아 {id, min, typ, max, unit}. 표에 없는 칸은 null. "
+        "숫자는 표에 쓰인 그대로(단위 변환·반올림 금지). table: pin 줄은 핀 번호를 typ에.\n"
+        "- guidelines: 설계 지침. text의 #은 가린 숫자다. doc의 page에서 그 문장을 찾아 {id, min|typ|max, unit} "
+        "(이상·초과는 min, 이하·미만은 max, 권장·전형 값은 typ).\n"
+        "- typical: 전형 회로. conditions의 이름마다 {min, max, unit}을 conditions: {<이름>: {...}}로, parts의 name마다 {name, value, unit}.\n"
+        "- pinmap: 핀 번호마다 {num, name} (그 쪽 핀 표의 이름 그대로. 패키지 열이 여럿이면 이 주문 품번 mpn의 패키지).\n"
+        "- 찾지 못한 항목은 빼고 note에 id를 적는다. 추측 금지.\n"
+        "출력은 ```yaml 블록 하나, 최상위 키 rows, guidelines, typical, pinmap (아래 id 전부).\n\n"
+        + yaml.safe_dump({"pdfs": pdfs, **blank}, allow_unicode=True, sort_keys=False)
+    )
+
+
+def parse_ref(text: str):
+    blocks = re.findall(r"```ya?ml\s*\n(.*?)```", text, re.S)
+    try:
+        data = yaml.safe_load(blocks[-1]) if blocks else None
+    except yaml.YAMLError:
+        return None
+    ok = isinstance(data, dict) and any(isinstance(data.get(k), list) and data[k] for k in ("rows", "guidelines", "typical", "pinmap"))
+    return data if ok else None  # 아무것도 못 읽었으면 실패 — 대조한 척하지 않는다
+
+
+def _parts_ref(project: Path, req: dict):
+    """codex.parts_ref: 근거 묶음 shared/ds/<mpn>/의 값을 Codex가 따로 읽고 대조해 <mpn>.ref_diff.json을 입력 파일 옆에 쓴다.
+    입력 ds_ref = {mpn, pdfs: {문서 id: 프로젝트 기준 PDF 경로}}."""
+    given = next((i["path"] for i in req.get("inputs") or [] if i.get("kind") == "ds_ref"), None)
+    src = (project / given) if given else None
+    if not src or not src.is_file():
+        return None, None, f"ds_ref 없음: {given}"
+    if not src.resolve().is_relative_to(project.resolve()):
+        return None, None, f"프로젝트 밖 경로: {given}"
+    ptr = yaml.safe_load(src.read_text(encoding="utf-8")) or {}
+    mpn = str(ptr.get("mpn") or "")
+    ds_dir = bus_flow.REPO / "shared" / "ds" / mpn
+    if not mpn or Path(mpn).name != mpn or not (ds_dir / "ref.yaml").is_file() or not (ds_dir / "extract.yaml").is_file():
+        return None, None, f"근거 묶음 없음: shared/ds/{mpn}"
+    pdfs = {}
+    for did, rel in (ptr.get("pdfs") or {}).items():
+        f = (project / str(rel)).resolve()
+        if not f.is_file():
+            return None, None, f"PDF 없음: {rel}"
+        pdfs[did] = f.relative_to(bus_flow.REPO).as_posix() if f.is_relative_to(bus_flow.REPO) else f.as_posix()
+    if not pdfs:
+        return None, None, "ds_ref에 pdfs 없음"
+    data, why = _run(project, req, src.parent, build_ref_prompt(ds_ref.blank(ds_dir), pdfs), parse_ref)
+    if why:
+        return None, None, why
+    (src.parent / f"{mpn}.codex_ref.yaml").write_text(yaml.safe_dump(data, allow_unicode=True, sort_keys=False), encoding="utf-8")
+    d = ds_ref.diff(ds_dir, data)
+    out = src.parent / f"{mpn}.ref_diff.json"
+    out.write_text(json.dumps(d, ensure_ascii=False, indent=2), encoding="utf-8")
+    return f"Codex 근거 묶음 대조: 같음 {d['same']}, 불일치 {len(d['mismatch'])}, Codex 미추출 {len(d['codex_missing'])}", out, None
+
+
 def _compare(project: Path, req: dict, work: Path):
     """codex.parts_compare: (결과 요약, 산출물 경로, 실패 사유)."""
     # 요청 inputs의 compare 경로(분류별 그룹 폴더). 없으면 고정 경로 (단일 비교표 하위 호환)
@@ -268,12 +330,14 @@ def main(project: Path, req_id: str, task_id: str) -> int:
         req = bus_core.load(project, req_id)
         work = project / "02-PCB" / "_temp" / (req.get("parent") or req_id)
         work.mkdir(parents=True, exist_ok=True)
-        if req.get("topic") in ("codex.parts_compare", "codex.footprint"):
-            fp = req["topic"] == "codex.footprint"
-            summary, out, why = _footprint(project, req) if fp else _compare(project, req, work)
+        kinds = {"codex.parts_compare": "codex_compare_yaml", "codex.footprint": "fp_diff_json", "codex.parts_ref": "ref_diff_json"}
+        t = req.get("topic")
+        if t in kinds:
+            summary, out, why = (_footprint(project, req) if t == "codex.footprint" else
+                                 _parts_ref(project, req) if t == "codex.parts_ref" else _compare(project, req, work))
             if not why:
-                _write(project, task_id, "done", summary, [{"type": "fp_diff_json" if fp else "codex_compare_yaml",
-                                                            "path": out.relative_to(project).as_posix(), "summary": summary}])
+                _write(project, task_id, "done", summary, [{"type": kinds[t], "path": out.relative_to(project).as_posix(),
+                                                            "summary": summary}])
             data = None
         else:
             data, why = _run(project, req, work)

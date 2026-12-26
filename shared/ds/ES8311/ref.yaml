@@ -1,0 +1,203 @@
+# ES8311 근거 묶음 — 전형 회로·설계 지침·핀 (2026-12-26).
+# 쪽 번호는 PDF 쪽(1부터). quote는 scripts/ds_figure.py text 출력과 같은 글자로 적었다.
+# 데이터시트는 Revision 7.0(January 2020) 유통사 사본. 머리말에 "Latest datasheet: www.everest-semi.com"이 있으나 제조사 PDF는 받지 못했다.
+# 묶음 이름은 주문 품번 ES8311(Everest는 패키지 접미사 없이 판매, QFN-20).
+# 전형 회로(p4) 그림은 _temp/R-20261226-0003/img/es_p4_fig.png로 확대해 선을 읽었다. 그림 글자 µ는 'u'(1uF)로 뽑힌다.
+mpn: ES8311
+documents:
+  - id: ds
+    kind: datasheet
+    title: "ES8311 Low Power Mono Audio Codec (Revision 7.0, January 2020, 유통사 사본)"
+    file: Other_EverestSemiconductor_ES8311_copy.pdf
+    sha256: 533e1a2ef7bb37ada87926633e602e57c6d0a0a6d93e2e242435544cf2564b68
+    url: http://www.everest-semi.com/pdf/ES8311%20PB.pdf
+    retrieved: "2026-12-26"
+    note: "PDF는 projects/parts-ref-run/02-PCB/05-Datasheet/ES8311/ 에 게시판이 받아 둔 사본(Revision 7.0). url은 Espressif 컴포넌트 페이지가 가리키는 제조사 주소(웹 검색 결과, 열어 보지 않음 — 같은 판인지 미확인). sha256은 tables.yaml의 값"
+searched: >-
+  2026-12-26 웹 검색 1회 "ES8311 user guide application note Everest Semiconductor PDF" → 제조사 응용 노트는 없음. 결과는 Espressif가 올린
+  데이터시트 사본(Rev 7.0)·Audio_ES8311 회로도(dl.espressif.com), Scribd의 ES8311 User Guide(레지스터 설명, Rev 1.11)·ESP-LyraT-8311A
+  평가 보드 설명서, Espressif es8311 드라이버 페이지. User Guide는 Scribd(로그인 필요)라 받지 않았고, 평가 보드 회로도는 참고 설계(R5)이지
+  제조사 지침이 아니라 받지 않았다. 지침은 데이터시트만 근거로 함.
+typical:
+  - id: fig_app
+    doc: ds
+    figure: "3. TYPICAL APPLICATION CIRCUIT"
+    page: 4
+    conditions_none: "그림에 동작 조건(전압·전류·온도)이 없다. 전원은 권장 동작 조건 표(p8, extract.yaml dvdd_roc·pvdd_roc·avdd_roc)를 따른다"
+    conditions_note: "그림의 VD·VP·VA는 각각 DVDD·PVDD·AVDD 전원 이름. '*' 표시 캐패시터는 그림 각주대로 0.1 µF 병렬·10 µF 추가가 도움이 됨. 마이크 입력은 차동(MIC1P·MIC1N), 출력은 차동(OUTP·OUTN), 둘 다 1uF 직렬(AC 결합)"
+    parts:
+      - {name: C_DVDD, role: "DVDD(4)–AGND 디커플링", value: 0.1, unit: uF, required: true, quote: "0.1uF"}
+      - {name: C_PVDD, role: "PVDD(3)–AGND 디커플링", value: 0.1, unit: uF, required: true, quote: "0.1uF"}
+      - {name: C_AVDD, role: "AVDD(11)–AGND 디커플링", value: 1, unit: uF, required: true, quote: "1uF"}
+      - {name: C_DACVREF, role: "DACVREF(14)–AGND 필터", value: 1, unit: uF, required: true, quote: "1uF"}
+      - {name: C_ADCVREF, role: "ADCVREF(15)–AGND 필터", value: 1, unit: uF, required: true, quote: "1uF"}
+      - {name: C_VMID, role: "VMID(16)–AGND 필터", value: 1, unit: uF, required: true, quote: "1uF"}
+      - {name: C_MIC1P, role: "MIC1P(18) 직렬 입력 결합", value: 1, unit: uF, required: true, quote: "1uF"}
+      - {name: C_MIC1N, role: "MIC1N(17) 직렬 입력 결합", value: 1, unit: uF, required: true, quote: "1uF"}
+      - {name: C_OUTN, role: "OUTN(13) 직렬 출력 결합", value: 1, unit: uF, required: true, quote: "1uF"}
+      - {name: C_OUTP, role: "OUTP(12) 직렬 출력 결합", value: 1, unit: uF, required: true, quote: "1uF"}
+      - {name: R_GND, role: "GND(SYS)–AGND 연결 0Ω (칩은 아날로그 소자로 다룸)", value: 0, unit: "Ω", required: true, quote: "0R"}
+    pins:
+      - {pin: DVDD, connect: "VD 전원, 0.1uF를 AGND로", page: 4, quote: "DVDD"}
+      - {pin: PVDD, connect: "VP 전원(디지털 입출력 전압), 0.1uF를 AGND로", page: 4, quote: "PVDD"}
+      - {pin: AVDD, connect: "VA 전원, 1uF를 AGND로", page: 4, quote: "AVDD"}
+      - {pin: DGND, connect: "AGND", page: 4, quote: "DGND", conditions_apply: false}
+      - {pin: AGND, connect: "AGND", page: 4, quote: "AGND", conditions_apply: false}
+      - {pin: PGND, connect: "AGND (21번, 그림에만 있음)", page: 4, quote: "PGND", conditions_apply: false}
+      - {pin: DACVREF, connect: "1uF를 AGND로", page: 4, quote: "DACVREF"}
+      - {pin: ADCVREF, connect: "1uF를 AGND로", page: 4, quote: "ADCVREF"}
+      - {pin: VMID, connect: "1uF를 AGND로", page: 4, quote: "VMID"}
+      - {pin: MCLK, connect: "MCU/DSP", page: 4, quote: "MCLK"}
+      - {pin: SCLK/DMIC_SCL, connect: "MCU/DSP", page: 4, quote: "SCLK/DMIC_SCL"}
+      - {pin: LRCK, connect: "MCU/DSP", page: 4, quote: "LRCK"}
+      - {pin: ASDOUT, connect: "MCU/DSP", page: 4, quote: "ASDOUT"}
+      - {pin: DSDIN, connect: "MCU/DSP", page: 4, quote: "DSDIN"}
+      - {pin: CCLK, connect: "MCU/DSP (I2C 클럭)", page: 4, quote: "CCLK"}
+      - {pin: CDATA, connect: "MCU/DSP (I2C 데이터)", page: 4, quote: "CDATA"}
+      - {pin: CE, connect: "MCU/DSP (I2C 주소 비트)", page: 4, quote: "CE"}
+      - {pin: MIC1P/DMIC_SDA, connect: "1uF 직렬로 MIC1P", page: 4, quote: "MIC1P/DMIC_SDA"}
+      - {pin: MIC1N, connect: "1uF 직렬로 MIC1N", page: 4, quote: "MIC1N"}
+      - {pin: OUTP, connect: "1uF 직렬로 OUTP", page: 4, quote: "OUTP"}
+      - {pin: OUTN, connect: "1uF 직렬로 OUTN", page: 4, quote: "OUTN"}
+guidelines:
+  # ---- 수치가 있는 요구
+  - id: cap_parallel_small
+    class: rail
+    text: "'*' 표시 디커플링·필터 캐패시터에 병렬 캐패시터(보통 0.1 µF)를 더할 수 있음"
+    param: C (parallel)
+    typ: 0.1
+    unit: uF
+    source: {doc: ds, page: 4, quote: "Additional paralle capacitors(typically 0.1 μF) can be used"}
+  - id: cap_parallel_large
+    class: rail
+    text: "더 큰 캐패시터(보통 10 µF)도 도움이 됨"
+    param: C (bulk)
+    typ: 10
+    unit: uF
+    source: {doc: ds, page: 4, quote: "larger value capacitors(typically 10 μF) would also help"}
+  - id: i2c_rate
+    class: signal
+    text: "I2C 설정 인터페이스 전송 속도 최대 400 kbps"
+    param: I2C rate
+    max: 400
+    unit: kbps
+    source: {doc: ds, page: 5, quote: "The transfer rate of this interface can be up to 400 kbps."}
+  - id: fs_single
+    class: signal
+    text: "단일 속도 모드 Fs 보통 8~48 kHz"
+    param: Fs (single speed)
+    min: 8
+    max: 48
+    unit: kHz
+    source: {doc: ds, page: 5, quote: "from 8 kHz to 48 kHz"}
+  - id: fs_double
+    class: signal
+    text: "2배 속도 모드 Fs 보통 64~96 kHz"
+    param: Fs (double speed)
+    min: 64
+    max: 96
+    unit: kHz
+    source: {doc: ds, page: 5, quote: "Fs normally range from 64 kHz to 96 kHz"}
+  - id: mclk_max
+    class: signal
+    text: "MCLK 주파수 최대 49.2 MHz (직렬 오디오 포트 표 p9, 듀티 40~60%)"
+    param: fMCLK
+    max: 49.2
+    unit: MHz
+    source: {doc: ds, page: 9, quote: "MCLK frequency 49.2"}
+  - id: lrck_max
+    class: signal
+    text: "LRCK 주파수 최대 200 kHz (듀티 40~60%)"
+    param: fLRCK
+    max: 200
+    unit: kHz
+    source: {doc: ds, page: 9, quote: "LRCK frequency 200"}
+  - id: sclk_max
+    class: signal
+    text: "SCLK 주파수 최대 26 MHz"
+    param: fSCLK
+    max: 26
+    unit: MHz
+    source: {doc: ds, page: 9, quote: "SCLK frequency 26"}
+  # ---- 수치가 없는 요구 (식·상대 값 포함)
+  - id: caps_close
+    class: rail
+    text: "최상 성능을 위해 디커플링·필터 캐패시터를 패키지에 최대한 가깝게"
+    source: {doc: ds, page: 4, quote: "decoupling and filtering capacitors should be located as close to the device"}
+  - id: analog_device_layout
+    class: rail
+    text: "레이아웃에서 칩은 아날로그 소자로 다룸 — 칩 접지는 AGND, 시스템 GND와는 0Ω 한 점으로 연결(그림)"
+    source: {doc: ds, page: 4, quote: "In the layout, chip is treated as a analog device"}
+  - id: i2c_address
+    class: setting
+    text: "I2C 7비트 주소는 0011 00x, x = CE 핀 레벨 (CE Low → 0x18, High → 0x19)"
+    source: {doc: ds, page: 5, quote: "The chip address must be 0011 00x, where x equals CE."}
+  - id: slave_clock_sync
+    class: signal
+    text: "슬레이브 모드에서 LRCK·SCLK는 외부에서 공급하며 시스템 클럭에서 정해진 비율로 동기 생성해야 함"
+    source: {doc: ds, page: 5, quote: "SCLK must be synchronously derived from the"}
+  - id: clock_sources
+    class: signal
+    text: "표준 오디오 클럭(64·128·256·384·512 Fs 등), USB 클럭(12/24 MHz), 일부 비표준 클럭(16·25·26 MHz) 지원"
+    source: {doc: ds, page: 5, quote: "The device supports standard audio clocks"}
+  - id: analog_input_range
+    class: rating
+    text: "아날로그 입력 전압 절대 최대 AGND-0.3V ~ AVDD+0.3V (상대 값, p8)"
+    source: {doc: ds, page: 8, quote: "Analog Input Voltage Range"}
+  - id: digital_input_range
+    class: rating
+    text: "디지털 입력 전압 절대 최대 DGND-0.3V ~ PVDD+0.3V (상대 값, p8)"
+    source: {doc: ds, page: 8, quote: "Digital Input Voltage Range"}
+  - id: vih
+    class: threshold
+    text: "디지털 입력 High 문턱 최소 0.7*PVDD (상대 값, p9). VIL 최대 0.5 V는 extract.yaml vil"
+    source: {doc: ds, page: 9, quote: "Input High-level Voltage"}
+  - id: voh
+    class: threshold
+    text: "디지털 출력 High 전형 PVDD (상대 값, p9)"
+    source: {doc: ds, page: 9, quote: "Output High-level Voltage"}
+  - id: full_scale_in
+    class: signal
+    text: "ADC 풀스케일 입력 레벨 전형 AVDD/3.3 Vrms (AVDD 3.3 V면 1 Vrms, p8)"
+    source: {doc: ds, page: 8, quote: "Full Scale Input Level"}
+  - id: full_scale_out
+    class: signal
+    text: "DAC 풀스케일 출력 레벨 전형 AVDD/3.3 Vrms (p9)"
+    source: {doc: ds, page: 9, quote: "Full Scale Output Level"}
+  - id: dac_sampling_edge
+    class: signal
+    text: "DSDIN은 SCLK 상승에서 샘플링, ASDOUT은 SCLK 하강에서 출력. 형식은 I2S·LJ·RJ·DSP/PCM"
+    source: {doc: ds, page: 7, quote: "DAC input DSDIN is sampled by the device on the rising"}
+# 핀 표: p3 PIN OUT AND DESCRIPTION 1~20번 + 21번 PGND(표에는 없고 p4 전형 회로 그림에 '21 PGND'로 그려진 바닥 패드).
+pinmap:
+  - {num: "1", name: CCLK, page: 3}
+  - {num: "2", name: MCLK, page: 3}
+  - {num: "3", name: PVDD, page: 3}
+  - {num: "4", name: DVDD, page: 3}
+  - {num: "5", name: DGND, page: 3}
+  - {num: "6", name: SCLK/DMIC_SCL, page: 3}
+  - {num: "7", name: ASDOUT, page: 3}
+  - {num: "8", name: LRCK, page: 3}
+  - {num: "9", name: DSDIN, page: 3}
+  - {num: "10", name: AGND, page: 3}
+  - {num: "11", name: AVDD, page: 3}
+  - {num: "12", name: OUTP, page: 3}
+  - {num: "13", name: OUTN, page: 3}
+  - {num: "14", name: DACVREF, page: 3}
+  - {num: "15", name: ADCVREF, page: 3}
+  - {num: "16", name: VMID, page: 3}
+  - {num: "17", name: MIC1N, page: 3}
+  - {num: "18", name: MIC1P/DMIC_SDA, page: 3}
+  - {num: "19", name: CDATA, page: 3}
+  - {num: "20", name: CE, page: 3}
+  - {num: "21", name: PGND, page: 4}
+# Codex 독립 대조 (codex.parts_ref R-20261226-0007, 2026-12-26): 같음 170, 불일치 21, Codex 미추출 0.
+# 불일치 18건은 원문 칸 글자('-0.3V', '+105°C', '±5')를 숫자·단위로 나눴는지의 표기 차이, 3건은 그림 값. 고친 칸 없음.
+codex:
+  status: done
+  date: "2026-12-26"
+  kept:
+    - {key: rows.avdd_absmax.min, note: "p8 절대 최대 칸 '-0.3V'·'+3.6V' — 숫자 -0.3·3.6과 단위 V로 나눔(Codex는 칸 글자 그대로). dvdd_absmax·ta_absmax('-40°C'·'+105°C')·tstg_absmax와 unit 칸도 같음"}
+    - {key: rows.adc_gain_err.max, note: "p8·p9 Gain Error '±5' %, Passband Ripple '±0.05'·'±0.005' dB — 크기를 max에, ±는 conditions에 원문으로. adc_rip_*·dac_gain_err·dac_rip_*도 같음"}
+    - {key: typical.fig_app.parts.C_DVDD.value, note: "p4 그림 확대(es_p4_fig.png): DVDD(4)·PVDD(3) 쪽 캐패시터 둘이 '0.1uF', AVDD(11)–VA 쪽이 '1uF'. Codex는 C_DVDD 1·C_AVDD 0.1로 뒤바꿈. typical.fig_app.parts.C_AVDD.value도 같음"}
+    - {key: typical.fig_app.parts.R_GND.unit, note: "p4 그림 '0R' = 0 Ω 저항 — 단위 Ω(Codex는 글자 'R')"}

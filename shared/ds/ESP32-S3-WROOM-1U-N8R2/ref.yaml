@@ -1,0 +1,372 @@
+# ESP32-S3-WROOM-1U-N8R2 근거 묶음 — 전형 회로·설계 지침·핀 (2026-12-26).
+# 쪽 번호는 PDF 쪽(1부터). quote는 scripts/ds_figure.py text 출력과 같은 글자로 적었다.
+# hdg(하드웨어 설계 지침)는 칩(ESP32-S3) 기준 문서다. 모듈 안에 이미 있는 회로(크리스털·flash·RF 정합·VDD3P3 LC·U0TXD 직렬 저항)
+#   지침은 옮기지 않았고, 모듈 바깥(3V3 전원·EN·스트래핑·USB·ADC·GPIO) 지침만 옮겼다. hdg PDF 쪽 = 인쇄 쪽 + 3.
+# 글자 주의: x.0 꼴 값(3.0 V, 2.0 V)은 lint 숫자 경계 규칙상 quote의 '3.0'에 3이 안 맞아 수치 칸에 넣지 않고 글로 남겼다.
+mpn: ESP32-S3-WROOM-1U-N8R2
+documents:
+  - id: ds
+    kind: datasheet
+    title: "ESP32-S3-WROOM-1 & ESP32-S3-WROOM-1U Datasheet v1.8 (2026-03-02)"
+    file: Module_EspressifSystems_ESP32-S3-WROOM-1U-N8R2.pdf
+    sha256: 27d71971da07c280c6068d08c74720d1a25b8f20cf8494dc1765bdd28d40d435
+    url: https://www.espressif.com/documentation/esp32-s3-wroom-1_wroom-1u_datasheet_en.pdf
+    retrieved: "2026-12-26"
+    note: "PDF는 projects/interview-test/02-PCB/05-Datasheet/ESP32-S3-WROOM-1U-N8R2/ 에 게시판이 받아 둔 것. url은 데이터시트 2쪽에 적힌 최신판 주소. sha256은 같은 폴더 tables.yaml의 값"
+  - id: hdg
+    kind: app_note
+    title: "ESP32-S3 Hardware Design Guidelines, Release master (2026-12-14)"
+    file: esp32s3_hardware_design_guidelines.pdf
+    sha256: 92c7fe15956f7c5e3062ce0a21f31e334c6b3d9bc937557a038326a168529737
+    url: https://docs.espressif.com/projects/esp-hardware-design-guidelines/en/latest/esp32s3/esp-hardware-design-guidelines-en-master-esp32s3.pdf
+    retrieved: "2026-12-26"
+    note: "작업 공간 projects/interview-test/02-PCB/_temp/parts-ref-trial/docs/ 에만 받음(커밋 안 함). 칩 기준 지침이라 모듈 바깥 회로 항목만 옮김"
+searched: >-
+  2026-12-26 웹 검색 1회 "ESP32-S3 Hardware Design Guidelines PDF espressif" → docs.espressif.com의 최신판(master) PDF와
+  espressif.com의 v1.2 PDF, 중국어 판, 포럼 사본을 찾음. 최신판(master, 2026-12-14 생성)을 ds_figure fetch로 받아 hdg로 씀.
+  데이터시트 50쪽 Related Documentation이 가리키는 ESP32-S3 Series Datasheet(칩)·Technical Reference Manual·Errata는 받지 않았다
+  (모듈 데이터시트가 필요한 표를 발췌해 두었고, 이번 범위의 지침은 hdg로 충분). 평가 보드(DevKitC-1 등) 설명서는 찾지 않았다.
+typical:
+  - id: fig9_1
+    doc: ds
+    figure: "Figure 9-1. Peripheral Schematics"
+    page: 41
+    conditions_none: "그림에 동작 조건(전압·전류·온도)이 적혀 있지 않음. 전원 VDD33은 권장 동작 조건 표 6-2(27쪽, extract.yaml vdd33_roc 3.0~3.6 V)를 따른다"
+    conditions_note: "WROOM-1과 WROOM-1U 공용 그림(U1 ESP32-S3-WROOM-1/ESP32-S3-WROOM-1U). 'NC: No component.' 표시 부품(C4·C7·X1·R3·R5·R2·C5·C6)은 기본 미실장. 그림 하단 1.8 V 문구는 N16R16V 품번 전용"
+    parts:
+      - {name: C1, role: "VDD33(3V3)–GND 벌크 캐패시터", value: 22, unit: uF, required: true, quote: "C1 22uF"}
+      - {name: C3, role: "VDD33(3V3)–GND 디커플링", value: 0.1, unit: uF, required: true, quote: "C3 0.1uF"}
+      - {name: R1, role: "VDD33–EN 풀업 (EN RC 지연의 R, 값 TBD — 41쪽 본문 권장 10 kΩ는 지침 en_rc_r)", required: true, quote: "R1 TBD"}
+      - {name: C2, role: "EN–GND (EN RC 지연의 C, 값 TBD — 41쪽 본문 권장 1 µF는 지침 en_rc_c)", required: true, quote: "C2 TBD"}
+      - {name: SW1, role: "리셋 버튼: R7을 거쳐 EN을 GND로", required: false, quote: "SW1"}
+      - {name: C8, role: "SW1 양단(EN 쪽 노드–GND)", value: 0.1, unit: uF, required: false, quote: "C8 0.1uF"}
+      - {name: R7, role: "SW1–EN 직렬", value: 0, unit: "Ω", required: false, quote: "R7 0"}
+      - {name: R6, role: "USB_D-(JP3 1)–IO19 직렬", value: 0, unit: "Ω", required: false, quote: "R6 0"}
+      - {name: R4, role: "USB_D+(JP3 2)–IO20 직렬", value: 0, unit: "Ω", required: false, quote: "R4 0"}
+      - {name: C6, role: "USB_D-–GND (값 TBD, 미실장 NC)", required: false, quote: "C6 TBD"}
+      - {name: C5, role: "USB_D+–GND (값 TBD, 미실장 NC)", required: false, quote: "C5 TBD"}
+      - {name: X1, role: "32.768 kHz 크리스털, IO15/IO16 (미실장 NC, 그림 문구 'X1: ESR = Max. 70 KΩ')", required: false, quote: "X1 32.768KHz(NC)"}
+      - {name: C4, role: "X1 1번–GND 부하 캐패시터 (미실장 NC)", value: 12, unit: pF, required: false, quote: "C4 12pF(NC)"}
+      - {name: C7, role: "X1 2번–GND 부하 캐패시터 (미실장 NC)", value: 12, unit: pF, required: false, quote: "C7 12pF(NC)"}
+      - {name: R3, role: "X1 1번–IO15 직렬 (미실장 NC)", value: 0, unit: "Ω", required: false, quote: "R3 0(NC)"}
+      - {name: R5, role: "X1 2번–IO16 직렬 (미실장 NC)", value: 0, unit: "Ω", required: false, quote: "R5 0(NC)"}
+      - {name: R2, role: "X1 양단 병렬 (미실장 NC, 값 없음)", required: false, quote: "R2 NC"}
+    pins:
+      - {pin: "3V3", connect: "VDD33 전원, C1 22uF·C3 0.1uF를 GND로, R1으로 EN 풀업, JP1 1번", page: 41, quote: "3V3 2"}
+      - {pin: GND, connect: "접지 (1번·40번)", page: 41, quote: "GND 1", conditions_apply: false}
+      - {pin: EPAD, connect: "접지 (41번). 41쪽 본문: GND 납땜은 필수 아님, 열 성능에 유리", page: 41, quote: "EPAD 41", conditions_apply: false}
+      - {pin: EN, connect: "R1(TBD)으로 VDD33, C2(TBD)로 GND, R7 0 Ω–SW1로 GND (C8 0.1uF가 SW1 양단)", page: 41, quote: "EN 3"}
+      - {pin: IO0, connect: "JP4 Boot Option 1번 (JP4 2번은 GND) — 닫으면 IO0 = 0 (다운로드 모드 진입용)", page: 41, quote: "Boot Option"}
+      - {pin: IO19, connect: "R6 0 Ω를 거쳐 JP3 1번 USB_D-, C6(NC)로 GND", page: 41, quote: "USB_D-"}
+      - {pin: IO20, connect: "R4 0 Ω를 거쳐 JP3 2번 USB_D+, C5(NC)로 GND", page: 41, quote: "USB_D+"}
+      - {pin: TXD0, connect: "JP1 UART 2번 (JP1: 1 VDD33, 2 TXD0, 3 RXD0, 4 GND — 그림 선으로 읽음)", page: 41, quote: "UART"}
+      - {pin: RXD0, connect: "JP1 UART 3번", page: 41, quote: "UART"}
+      - {pin: IO42, connect: "JP2 JTAG 1번 TMS", page: 41, quote: "TMS"}
+      - {pin: IO41, connect: "JP2 JTAG 2번 TDI", page: 41, quote: "TDI"}
+      - {pin: IO40, connect: "JP2 JTAG 3번 TDO", page: 41, quote: "TDO"}
+      - {pin: IO39, connect: "JP2 JTAG 4번 TCK", page: 41, quote: "TCK"}
+      - {pin: IO15, connect: "R3 0(NC)를 거쳐 X1(NC) 1번 — 32.768 kHz 크리스털 자리, 기본 미실장", page: 41, quote: "R3 0(NC)"}
+      - {pin: IO16, connect: "R5 0(NC)를 거쳐 X1(NC) 2번 — 기본 미실장", page: 41, quote: "R5 0(NC)"}
+guidelines:
+  # ---- 수치가 있는 요구
+  - id: en_rc_r
+    class: startup
+    text: "EN에 RC 지연 회로 권장 — R은 보통 10 kΩ (실제 전원 상승 시간·칩 전원 순서에 맞춰 조정)"
+    param: R (EN RC)
+    typ: 10
+    unit: "kΩ"
+    source: {doc: ds, page: 41, quote: "the RC delay circuit is usually R = 10 kΩand"}
+  - id: en_rc_c
+    class: startup
+    text: "EN에 RC 지연 회로 권장 — C는 보통 1 µF (실제 전원 상승 시간·칩 전원 순서에 맞춰 조정)"
+    param: C (EN RC)
+    typ: 1
+    unit: uF
+    source: {doc: ds, page: 41, quote: "C = 1 µF. However, specific parameters should be adjusted"}
+  - id: t_stbl
+    class: startup
+    text: "전원 레일이 안정된 뒤 EN을 올리기까지 최소 50 µs (tSTBL)"
+    param: tSTBL
+    min: 50
+    unit: "µs"
+    source: {doc: ds, page: 16, quote: "pin is pulled high to activate the chip 50"}
+  - id: t_rst
+    class: startup
+    text: "리셋하려면 EN을 VIL_nRST 아래로 최소 50 µs 유지 (tRST)"
+    param: tRST
+    min: 50
+    unit: "µs"
+    source: {doc: ds, page: 16, quote: "Time reserved for EN to stay below VIL_nRST to reset the chip (see Table 6-3) 50"}
+  - id: strap_tsu
+    class: startup
+    text: "스트래핑 핀 설정 시간 tSU 최소 0 ms (EN 상승 전 전원 안정)"
+    param: tSU
+    min: 0
+    unit: ms
+    source: {doc: ds, page: 14, quote: "pulled high to activate the chip. 0"}
+  - id: strap_th
+    class: startup
+    text: "스트래핑 핀 유지 시간 tH 최소 3 ms — EN이 오른 뒤 3 ms 동안 스트래핑 값을 유지"
+    param: tH
+    min: 3
+    unit: ms
+    source: {doc: ds, page: 14, quote: "start op-erating as regular IO pins. 3"}
+  - id: ivdd_min
+    class: rail
+    text: "외부 전원이 공급할 전류 0.5 A 이상 (표 6-2)"
+    param: IVDD
+    min: 0.5
+    unit: A
+    source: {doc: ds, page: 27, quote: "Current delivered by external power supply 0.5"}
+  - id: supply_500ma
+    class: rail
+    text: "단일 전원이면 3.3 V, 출력 전류 500 mA 이상 권장 (hdg)"
+    param: IOUT (supply)
+    min: 500
+    unit: mA
+    source: {doc: hdg, page: 8, quote: "the output current is no less than 500 mA"}
+  - id: entry_cap
+    class: rail
+    text: "외부 전원이 PCB로 들어오는 곳에 ESD 보호 다이오드와 10 µF 이상 캐패시터 (hdg)"
+    param: C (power entrance)
+    min: 10
+    unit: uF
+    source: {doc: hdg, page: 8, quote: "at least 10 μF capacitor at the main power entrance"}
+  - id: adc_filter_cap
+    class: signal
+    text: "ADC를 쓰는 핀은 핀–GND에 0.1 µF 필터 캐패시터 (정확도 향상, hdg)"
+    param: C (ADC filter)
+    typ: 0.1
+    unit: uF
+    source: {doc: hdg, page: 21, quote: "Please add a 0.1 μF filter capacitor between ESP pins and ground"}
+  - id: adc_startup_low
+    class: startup
+    text: "ADC 핀 전압은 매 기동 때 CHIP_PU가 0.75 × VDD로 오른 뒤 처음 5 ms 동안 1.4 V 이하 또는 2.0 V 초과로 유지 (2.0 V는 글로만, 맨 위 글자 주의)"
+    param: V (ADC GPIO, 기동 5 ms)
+    max: 1.4
+    unit: V
+    source: {doc: hdg, page: 21, quote: "ensure that the voltage on the ADC GPIOs stays at or below 1.4 V"}
+  - id: adc_startup_window
+    class: startup
+    text: "위 ADC 핀 전압 조건을 지킬 기간: CHIP_PU 상승 뒤 처음 5 ms. 못 지키면 ADC 핀 외부 회로를 칩 기동 뒤에 켬"
+    param: t (ADC GPIO 조건)
+    typ: 5
+    unit: ms
+    source: {doc: hdg, page: 21, quote: "for the first 5 ms after the CHIP_PU voltage rises to 0.75 × VDD"}
+  - id: usb_diff_impedance
+    class: signal
+    text: "USB 차동 쌍 임피던스 90 Ω ±10%, 같은 길이로 나란히 (hdg 레이아웃)"
+    param: Zdiff (USB)
+    typ: 90
+    unit: "Ω"
+    source: {doc: hdg, page: 33, quote: "Maintain a differential pair impedance of 90"}
+  - id: ant_gain_max
+    class: signal
+    text: "외부 안테나 최대 이득 2.33 dBi 이하 (인증 시험 안테나 이득). 다르면 추가 시험(EMC 등) 필요할 수 있음"
+    param: antenna gain
+    max: 2.33
+    unit: dBi
+    source: {doc: ds, page: 44, quote: "The maximum gain does not exceed 2.33 dBi"}
+  - id: ant_impedance
+    class: signal
+    text: "외부 안테나는 2.4 GHz 대역, 50 Ω 임피던스"
+    param: antenna impedance
+    typ: 50
+    unit: "Ω"
+    source: {doc: ds, page: 44, quote: "50 Ωimpedance"}
+  - id: esd_hbm
+    class: rating
+    text: "ESD 내성 HBM ±2000 V (모듈)"
+    param: ESD HBM
+    max: 2000
+    unit: V
+    source: {doc: ds, page: 47, quote: "Human body model (HBM): ±2000 V"}
+  - id: esd_cdm
+    class: rating
+    text: "ESD 내성 CDM ±500 V (모듈)"
+    param: ESD CDM
+    max: 500
+    unit: V
+    source: {doc: ds, page: 47, quote: "Charged-device model (CDM): ±500 V"}
+  - id: msl_floor_life
+    class: rating
+    text: "MSL 3 — 포장을 연 뒤 25±5 °C·60%RH에서 168시간 안에 납땜, 못 지키면 굽기"
+    param: floor life
+    max: 168
+    unit: h
+    source: {doc: ds, page: 47, quote: "the module must be soldered within 168 hours"}
+  - id: reflow_peak
+    class: rating
+    text: "리플로 최고 온도 235~250 °C, 한 번만 리플로"
+    param: reflow peak temperature
+    min: 235
+    max: 250
+    unit: "°C"
+    source: {doc: ds, page: 47, quote: "Peak temperature: 235 – 250 °C"}
+  # ---- 수치가 없는 요구
+  - id: en_not_floating
+    class: setting
+    text: "EN 핀을 띄워 두지 않는다"
+    source: {doc: ds, page: 11, quote: "Note: Do not leave the EN pin floating."}
+  - id: en_trace_short
+    class: startup
+    text: "외부 간섭에 의한 재부팅을 막도록 CHIP_PU(EN) 배선을 최대한 짧게 (hdg)"
+    source: {doc: hdg, page: 11, quote: "make the CHIP_PU trace as short as possible"}
+  - id: power_monitor
+    class: startup
+    text: "느린 전원 상승·하강(배터리 충전 등), 잦은 전원 on/off, 불안정 전원이면 RC만으로 부족할 수 있음 — 전원 감시(리셋) IC 자리를 두고 문턱은 약 3.0 V (hdg. 3.0은 맨 위 글자 주의로 수치 칸 없음)"
+    source: {doc: hdg, page: 12, quote: "the threshold of the power monitor chip is recommended to be around 3.0 V"}
+  - id: dc_vih
+    class: threshold
+    text: "입력 High 문턱 VIH 최소 0.75 × VDD, 최대 VDD + 0.3 (VDD = 그 핀 전원 영역 전압; 상대 값이라 수치 칸 없음, 표 6-3)"
+    source: {doc: ds, page: 27, quote: "High-level input voltage 0.75 × VDD"}
+  - id: dc_vil_max
+    class: threshold
+    text: "입력 Low 문턱 VIL 최대 0.25 × VDD (최소 –0.3 V는 extract.yaml vil)"
+    source: {doc: ds, page: 27, quote: "Low-level input voltage –0.3 — 0.25 × VDD"}
+  - id: dc_voh
+    class: threshold
+    text: "출력 High VOH 최소 0.8 × VDD (고임피던스 부하에서 측정, 각주 2)"
+    source: {doc: ds, page: 27, quote: "High-level output voltage 0.8 × VDD"}
+  - id: dc_vol
+    class: threshold
+    text: "출력 Low VOL 최대 0.1 × VDD (고임피던스 부하에서 측정, 각주 2)"
+    source: {doc: ds, page: 27, quote: "Low-level output voltage — — 0.1 × VDD"}
+  - id: dc_vih_nrst
+    class: threshold
+    text: "리셋 해제 전압 VIH_nRST 최소 0.75 × VDD, 최대 VDD + 0.3"
+    source: {doc: ds, page: 28, quote: "Chip reset release voltage"}
+  - id: dc_vil_nrst
+    class: threshold
+    text: "리셋 전압 VIL_nRST 최대 0.25 × VDD (최소 –0.3 V는 extract.yaml vil_nrst). hdg는 VDD를 VDD3P3_RTC로 적음"
+    source: {doc: hdg, page: 11, quote: "keep the reset voltage VIL_nRST in the range of (–0.3 ~ 0.25 × VDD3P3_RTC) V"}
+  - id: strap_defaults
+    class: setting
+    text: "스트래핑 기본값(리셋 때 내부 약풀업·풀다운): GPIO0 약풀업 1, GPIO3 Floating, GPIO45 약풀다운 0, GPIO46 약풀다운 0"
+    source: {doc: ds, page: 13, quote: "GPIO0 Weak pull-up 1 GPIO3 Floating – GPIO45 Weak pull-down 0"}
+  - id: strap_change
+    class: setting
+    text: "스트래핑 값을 바꾸려면 외부 풀다운·풀업 저항을 단다 (호스트 MCU가 제어해도 됨)"
+    source: {doc: ds, page: 13, quote: "the strapping pins should be connected to external pull-down/pull-up resistances"}
+  - id: boot_spi
+    class: setting
+    text: "SPI Boot(정상 기동): GPIO0 = 1, GPIO46 무관"
+    source: {doc: ds, page: 14, quote: "SPI Boot 1 Any value"}
+  - id: boot_download
+    class: setting
+    text: "Joint Download Boot(UART·USB 다운로드): GPIO0 = 0 그리고 GPIO46 = 0"
+    source: {doc: ds, page: 14, quote: "Joint Download Boot 2 0 0"}
+  - id: gpio45_psram_module
+    class: setting
+    text: "PSRAM이 있는 모듈(이 품번)은 VDD_SPI가 eFuse로 고정되어 GPIO45 레벨의 영향을 받지 않음. PSRAM 없는 모듈은 전원 투입 때 GPIO45를 High로 당기지 말 것"
+    source: {doc: ds, page: 39, quote: "For modules with PSRAM, the VDD_SPI voltage is fixed to 3.3 V or 1.8 V via eFuse"}
+  - id: gpio3_jtag_strap
+    class: setting
+    text: "GPIO3(JTAG 신호원 스트래핑)는 내부 풀 저항이 없어, 스트래핑으로 쓰면 값을 고임피던스가 아닌 외부 회로로 정해야 함 (eFuse 기본값에서는 GPIO3 무시 — 표 4-5)"
+    source: {doc: ds, page: 15, quote: "This pin does not have any internal pull resistors"}
+  - id: gpio0_pullup
+    class: setting
+    text: "GPIO0에 풀업 저항 권장 (hdg)"
+    source: {doc: hdg, page: 18, quote: "It is recommended to place a pull-up resistor at the GPIO0 pin."}
+  - id: gpio0_no_big_cap
+    class: setting
+    text: "GPIO0에 큰 캐패시터를 달지 않는다 — 다운로드 모드로 들어갈 수 있음 (hdg)"
+    source: {doc: hdg, page: 18, quote: "Do not add high-value capacitors at GPIO0"}
+  - id: gpio_unused_pull
+    class: power
+    text: "쓰지 않는 고임피던스 핀(내부 풀 없음)은 외부 풀업·풀다운 또는 소프트웨어에서 내부 풀을 켜 추가 전류를 막음 (hdg)"
+    source: {doc: hdg, page: 18, quote: "it is recommended to add a pull-up or pull-down"}
+  - id: gpio_power_glitch
+    class: signal
+    text: "일부 핀(GPIO1~14, 17~20, XTAL_32K_P/N)은 전원 투입 때 약 60 µs 글리치가 있음 — 출력 대상 회로가 글리치에 민감하면 다른 핀 사용 (hdg 표 10)"
+    source: {doc: hdg, page: 20, quote: "Power-Up Glitches on Pins"}
+  - id: adc1_prefer
+    class: signal
+    text: "ADC는 ADC1 사용 권장 (hdg)"
+    source: {doc: hdg, page: 21, quote: "ADC1 is recommended for use."}
+  - id: usb_rc_reserve
+    class: signal
+    text: "USB D-(GPIO19)·D+(GPIO20)에 직렬 저항(초기값 22/33 Ω)과 GND 캐패시터(처음엔 미실장) 자리를 칩·모듈 가까이 둔다 (hdg)"
+    source: {doc: hdg, page: 22, quote: "(initial value can be 22/33 Ω) and capacitors to ground on the traces"}
+  - id: usb_dp_pullup
+    class: signal
+    text: "전원 투입 때 USB_D+가 High·Low로 흔들림 — 안정된 초기 상태가 필요하면 외부 풀업 저항 권장 (hdg)"
+    source: {doc: hdg, page: 22, quote: "adding an external pull-up resistor is recommended"}
+  - id: usb_layout
+    class: signal
+    text: "USB 차동 배선은 비아 최소화(쓰면 전환마다 GND 귀환 비아 한 쌍), 아래에 연속 기준층(GND), 둘레 GND 구리 (hdg)"
+    source: {doc: hdg, page: 33, quote: "Ensure there is a continuous reference layer"}
+  - id: rf_antenna_connected
+    class: protection
+    text: "RF를 켜면 안테나를 반드시 연결 — 안테나 없이 동작하면 불안정·RF 회로 손상 가능. RF가 필요 없으면 펌웨어에서 RF 스택을 초기화하지 않음 (hdg)"
+    source: {doc: hdg, page: 16, quote: "if RF function is enabled, make sure an antenna is connected"}
+  - id: ant_connector
+    class: signal
+    text: "WROOM-1U 안테나 커넥터는 1세대 U.FL(Hirose)·MHF I(I-PEX)·AMC(Amphenol) 호환. 모듈은 안테나를 포함하지 않음"
+    source: {doc: ds, page: 43, quote: "U.FL Series connector from Hirose"}
+  - id: epad_gnd_optional
+    class: power
+    text: "EPAD를 GND에 납땜하는 것은 필수가 아니나 열 성능에 유리. 납땜하면 페이스트 양을 맞춤(많으면 다른 핀 접합 불량)"
+    source: {doc: ds, page: 41, quote: "Soldering the EPAD to the ground of the base board is not a must"}
+  - id: no_ultrasonic
+    class: protection
+    text: "초음파 용접기·세척기 진동에 노출하지 않음 (모듈 안 크리스털 공진·고장)"
+    source: {doc: ds, page: 48, quote: "Avoid exposing Espressif modules to vibration from ultrasonic equipment"}
+  - id: single_reflow
+    class: rating
+    text: "모듈은 한 번만 리플로 납땜"
+    source: {doc: ds, page: 47, quote: "Solder the module in a single reflow."}
+# 핀 표: 데이터시트 p11·12 Table 3-1 Pin Definitions 41핀 전부(EPAD 41 포함). WROOM-1과 WROOM-1U 공용 표.
+# 이름의 각주 기호(IO35~37 'b', IO47·48 'c')는 떼었다.
+pinmap:
+  - {num: "1", name: GND, page: 11}
+  - {num: "2", name: 3V3, page: 11}
+  - {num: "3", name: EN, page: 11}
+  - {num: "4", name: IO4, page: 11}
+  - {num: "5", name: IO5, page: 11}
+  - {num: "6", name: IO6, page: 11}
+  - {num: "7", name: IO7, page: 11}
+  - {num: "8", name: IO15, page: 11}
+  - {num: "9", name: IO16, page: 11}
+  - {num: "10", name: IO17, page: 11}
+  - {num: "11", name: IO18, page: 11}
+  - {num: "12", name: IO8, page: 11}
+  - {num: "13", name: IO19, page: 11}
+  - {num: "14", name: IO20, page: 11}
+  - {num: "15", name: IO3, page: 11}
+  - {num: "16", name: IO46, page: 11}
+  - {num: "17", name: IO9, page: 11}
+  - {num: "18", name: IO10, page: 11}
+  - {num: "19", name: IO11, page: 11}
+  - {num: "20", name: IO12, page: 11}
+  - {num: "21", name: IO13, page: 11}
+  - {num: "22", name: IO14, page: 11}
+  - {num: "23", name: IO21, page: 11}
+  - {num: "24", name: IO47, page: 11}
+  - {num: "25", name: IO48, page: 11}
+  - {num: "26", name: IO45, page: 11}
+  - {num: "27", name: IO0, page: 11}
+  - {num: "28", name: IO35, page: 11}
+  - {num: "29", name: IO36, page: 11}
+  - {num: "30", name: IO37, page: 11}
+  - {num: "31", name: IO38, page: 11}
+  - {num: "32", name: IO39, page: 12}
+  - {num: "33", name: IO40, page: 12}
+  - {num: "34", name: IO41, page: 12}
+  - {num: "35", name: IO42, page: 12}
+  - {num: "36", name: RXD0, page: 12}
+  - {num: "37", name: TXD0, page: 12}
+  - {num: "38", name: IO2, page: 12}
+  - {num: "39", name: IO1, page: 12}
+  - {num: "40", name: GND, page: 12}
+  - {num: "41", name: EPAD, page: 12}
+# Codex 독립 대조 (codex.parts_ref, 2026-12-26): 같음 376, 불일치 16, Codex 미추출 0. 불일치는 그 쪽을 다시 읽어 모두 묶음 값을 남김.
+codex:
+  status: done
+  date: "2026-12-26"
+  kept:
+    - {key: rows.ta_roc_85.min, note: "ds p27 표 6-2: TA Min –40은 65·85·105 °C 판에 걸친 세로 병합 칸(쪽 그림으로 확인). text에는 첫 줄에만 나와 Codex가 빈 칸으로 읽음. rows.ta_roc_105.min도 같음"}
+    - {key: guidelines.supply_500ma, note: "hdg p8 'the output current is no less than 500 mA' — 지침 값은 전류 하한 500mA(min). Codex는 같은 문장의 3.3 V를 typ로 읽음"}
+    - {key: guidelines.esd_hbm, note: "ds p47 'Human body model (HBM): ±2000 V' — 값 2000은 같고 견디는 한계라 max로 둠(Codex는 typ). esd_cdm(±500 V)도 같음"}
+    - {key: guidelines.msl_floor_life, note: "ds p47 'must be soldered within 168 hours' — 값 168은 같고 상한이라 max(Codex는 typ)"}
+    - {key: typical.fig9_1.parts.R3.unit, note: "ds p41 그림 9-1의 0Ω 직렬 저항 R3~R7: 그림 글자는 '0'뿐이라 Codex는 단위를 비움. 저항이므로 Ω"}

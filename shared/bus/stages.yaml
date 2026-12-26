@@ -19,6 +19,13 @@ parts.select:      # parts.md 절차 0~10 (0 방식 카드가 앞에 붙는다)
   - {id: compare, name: 비교표·Codex 대조}           # 비교표 절
   - {id: ask_approval, name: 승인 질문(사용자 답 대기)}  # 승인 질문 절
   - {id: finish, name: 검사·결과 정리}               # 10, 출력
+parts.ref:         # parts.md "근거 묶음" 절 1~6
+  - {id: targets, name: 대상 부품·PDF 확인}          # 1
+  - {id: extract, name: 표 추출(extract.yaml)}       # 2
+  - {id: ref, name: 전형 회로·지침·핀(ref.yaml)}     # 3
+  - {id: lint, name: 형식·quote 검사}                # 4
+  - {id: codex, name: Codex 독립 대조}               # 5
+  - {id: finish, name: 재확인·결과 정리}             # 6
 mech.interface:    # shared/mech/interface.md 1~7
   - {id: parts_list, name: 부품 목록}                # 1
   - {id: part_models, name: 부품 모델 제작}          # 2

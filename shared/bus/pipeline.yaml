@@ -1,4 +1,5 @@
-# parts_ref = 부품 확정 뒤 부품 에이전트가 만드는 회로용 자료(사양 요약 + 근거 묶음). 부품 에이전트가 이 단계를 처리하기 전까지는 `bus.py provide`로 넣는다.
+# parts_ref = 부품 확정 뒤 부품 에이전트가 만드는 회로용 자료(근거 묶음 shared/ds/<mpn>/, 목록 02-PCB/05-Datasheet/parts_ref.yaml). 사양 요약은 게시판이 만든다.
+# 부품 에이전트가 `stage.parts_ref`를 주제 `parts.ref`와 같게 처리한다(parts.md "근거 묶음"). 이미 만든 자료를 넣을 때만 `bus.py provide`.
 stages:
   parts_1:      {owner: parts,   needs: [spec],                      gives: [parts_candidates]}
   mech_concept: {owner: mech,    needs: [spec],                      gives: [concept_step, exposed_parts]}

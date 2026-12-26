@@ -1,0 +1,272 @@
+# MAX98357AETE+T 근거 묶음 — 전형 회로·설계 지침·핀 (2026-12-26).
+# 쪽 번호는 PDF 쪽(1부터). quote는 scripts/ds_figure.py text 출력과 같은 글자로 적었다.
+# 글자 주의: 이 PDF 글자 층은 µ를 'F'(10FF = 10µF, 10FH = 10µH), Ω를 'I'(100kI = 100kΩ), ±를 'Q', °C를 'NC'로 뽑는다.
+#   quote는 그 글자 그대로다(p29·p30 그림 글자는 µ가 제대로 나온다).
+# 전형 회로 그림(p29·p30)의 핀 번호(A1·B2 …)는 WLP 범프 번호다. 이 품번(TQFN)은 pinmap의 번호를 쓴다 — pins에는 핀 이름만 적었다.
+# 데이터시트 PDF는 유통사 사본(_copy)이다.
+mpn: MAX98357AETE+T
+documents:
+  - id: ds
+    kind: datasheet
+    title: "MAX98357A/MAX98357B PCM Input Class D Audio Power Amplifiers (19-6779; Rev 7; 2/16, 유통사 사본)"
+    file: "AudioAmp_AnalogDevices(Maxim)_MAX98357AETE+T_copy.pdf"
+    sha256: abac92d3522a204f093c911257c0e0ffa958d8f8acc1da3103a291d0403e8cd9
+    url: https://www.analog.com/en/products/max98357a.html
+    retrieved: "2026-12-26"
+    note: "PDF는 projects/parts-ref-run/02-PCB/05-Datasheet/MAX98357AETE+T/ 에 게시판이 받아 둔 사본. url은 제조사 제품 페이지(웹 검색 결과). 같은 폴더의 LandPattern 90-0031·Package 21-0136 PDF는 풋프린트·기구용이라 이 묶음에 쓰지 않음. sha256은 tables.yaml의 값"
+searched: >-
+  2026-12-26 웹 검색 1회 "MAX98357A evaluation kit MAX98357AEVKIT application note" → MAX98357 DEV 보드(TQFN·WLP)와 EV 시스템
+  (MAX98357EVSYS) 페이지, WLP 레이아웃 응용 노트(AN6643)와 ez.analog.com FAQ를 찾음. DEV 보드 설명서는 이번에
+  받지 않았다(데이터시트 Applications Information·Layout 절로 지침 충분, 받지 않은 문서는 지침에 쓰지 않음). AN6643은 WLP 전용이라 이 품번(TQFN)과 무관.
+typical:
+  - id: fig15
+    doc: ds
+    figure: "Figure 15. Left-Channel PCM Operation with 6dB Gain"
+    page: 29
+    conditions:
+      VDD: {min: 2.5, max: 5.5, unit: V}
+    conditions_note: "그림의 전원 표시 '2.5V TO 5.5V'. GAIN_SLOT을 VDD에 연결(표 8: 6dB). SD_MODE는 GPIO로 직접 구동 — High면 왼쪽 채널, Low면 끔"
+    parts:
+      - {name: C_bulk, role: "VDD–GND 벌크 바이패스", value: 10, unit: uF, required: true, quote: "10µF"}
+      - {name: C_byp, role: "VDD–GND 바이패스", value: 0.1, unit: uF, required: true, quote: "0.1µF"}
+    pins:
+      - {pin: VDD, connect: "2.5V~5.5V 전원, 10µF·0.1µF를 GND로", page: 29, quote: "2.5V TO 5.5V"}
+      - {pin: GAIN_SLOT, connect: "VDD에 직접 (6dB)", page: 29, quote: "GAIN_SLOT"}
+      - {pin: SD_MODE, connect: "코덱 GPIO 직접 (High = 왼쪽 채널, Low = 끔)", page: 29, quote: "*RESPONDS TO LEFT CHANNEL WHEN GPIO IS HIGH."}
+      - {pin: BCLK, connect: "코덱 BIT CLOCK", page: 29, quote: "BIT CLOCK"}
+      - {pin: LRCLK, connect: "코덱 FRAME CLOCK", page: 29, quote: "FRAME CLOCK"}
+      - {pin: DIN, connect: "코덱 DATA OUT", page: 29, quote: "DATA OUT"}
+      - {pin: OUTP, connect: "스피커 + (필터 없이 직접)", page: 29, quote: "OUTP"}
+      - {pin: OUTN, connect: "스피커 − (필터 없이 직접)", page: 29, quote: "OUTN"}
+      - {pin: GND, connect: "접지", page: 29, quote: "GND", conditions_apply: false}
+  - id: fig16
+    doc: ds
+    figure: "Figure 16. Left-Channel PCM Operation with 12dB Gain"
+    page: 29
+    conditions:
+      VDD: {min: 2.5, max: 5.5, unit: V}
+    conditions_note: "그림 15와 같고 GAIN_SLOT만 GND에 직접(표 8: 12dB)"
+    parts:
+      - {name: C_bulk, role: "VDD–GND 벌크 바이패스", value: 10, unit: uF, required: true, quote: "10µF"}
+      - {name: C_byp, role: "VDD–GND 바이패스", value: 0.1, unit: uF, required: true, quote: "0.1µF"}
+    pins:
+      - {pin: VDD, connect: "2.5V~5.5V 전원, 10µF·0.1µF를 GND로", page: 29, quote: "2.5V TO 5.5V"}
+      - {pin: GAIN_SLOT, connect: "GND에 직접 (12dB)", page: 29, quote: "GAIN_SLOT"}
+      - {pin: SD_MODE, connect: "코덱 GPIO 직접 (High = 왼쪽 채널, Low = 끔)", page: 29, quote: "*RESPONDS TO LEFT CHANNEL WHEN GPIO IS HIGH."}
+      - {pin: OUTP, connect: "스피커 +", page: 29, quote: "OUTP"}
+      - {pin: OUTN, connect: "스피커 −", page: 29, quote: "OUTN"}
+      - {pin: GND, connect: "접지", page: 29, quote: "GND", conditions_apply: false}
+  - id: fig17
+    doc: ds
+    figure: "Figure 17. Right-Channel PCM Operation with 6dB Gain"
+    page: 30
+    conditions:
+      VDD: {min: 2.5, max: 5.5, unit: V}
+      VGPIO: {min: 1.8, max: 1.8, unit: V}
+    conditions_note: "그림 각주 '**69.8kI ASSUMES VGPIO = 1.8V'. GAIN_SLOT은 VDD(6dB). 그림 RSMALL 69.8kΩ는 식(sd_rsmall_eq)의 도출값 94.0 × 1.8 − 100 = 69.2kΩ와 다르다(표 6도 69.8 — 표준 저항값으로 올린 것으로 보이나 원문에 설명 없음). 규칙대로 value를 비움"
+    parts:
+      - {name: RSMALL, role: "GPIO–SD_MODE 직렬 (오른쪽 채널 선택). 도출값 69.2kΩ(VDDIO 1.8V) — 그림·표 6은 69.8kΩ로 어긋남", unit: "kΩ", required: true, quote: "RSMALL", derive: {guideline: sd_rsmall_eq, expr: "RSMALL(kΩ) = 94.0 × VDDIO − 100"}}
+      - {name: C_bulk, role: "VDD–GND 벌크 바이패스", value: 10, unit: uF, required: true, quote: "10µF"}
+      - {name: C_byp, role: "VDD–GND 바이패스", value: 0.1, unit: uF, required: true, quote: "0.1µF"}
+    pins:
+      - {pin: SD_MODE, connect: "RSMALL을 거쳐 GPIO (High = 오른쪽 채널, Low = 끔)", page: 30, quote: "*RESPONDS TO RIGHT CHANNEL WHEN GPIO IS HIGH."}
+      - {pin: VDD, connect: "2.5V~5.5V, 10µF·0.1µF", page: 30, quote: "2.5V TO 5.5V"}
+      - {pin: GND, connect: "접지", page: 30, quote: "GND", conditions_apply: false}
+  - id: fig18
+    doc: ds
+    figure: "Figure 18. (Left/2 + Right/2) PCM Operation with 6dB Gain"
+    page: 30
+    conditions:
+      VDD: {min: 2.5, max: 5.5, unit: V}
+      VGPIO: {min: 1.8, max: 1.8, unit: V}
+    conditions_note: "그림 각주 '**300kI ASSUMES VGPIO = 1.8V'. 도출값 222.2 × 1.8 − 100 = 299.96kΩ ≈ 300kΩ — 그림 값과 일치"
+    parts:
+      - {name: RLARGE, role: "GPIO–SD_MODE 직렬 (좌우 합 (L/2 + R/2) 선택)", value: 300, unit: "kΩ", required: true, quote: "(300kI)**", derive: {guideline: sd_rlarge_eq, expr: "RLARGE(kΩ) = 222.2 × VDDIO − 100"}}
+      - {name: C_bulk, role: "VDD–GND 벌크 바이패스", value: 10, unit: uF, required: true, quote: "10µF"}
+      - {name: C_byp, role: "VDD–GND 바이패스", value: 0.1, unit: uF, required: true, quote: "0.1µF"}
+    pins:
+      - {pin: SD_MODE, connect: "RLARGE를 거쳐 GPIO (High = 좌우 합, Low = 끔)", page: 30, quote: "*LEFT AND RIGHT CHANNELS SUMMED WHEN GPIO IS HIGH."}
+      - {pin: VDD, connect: "2.5V~5.5V, 10µF·0.1µF", page: 30, quote: "2.5V TO 5.5V"}
+      - {pin: GND, connect: "접지", page: 30, quote: "GND", conditions_apply: false}
+guidelines:
+  # ---- 수치가 있는 요구
+  - id: vdd_range
+    class: rating
+    text: "VDD 2.5V~5.5V가 IC(스피커 앰프 포함)에 전원"
+    param: VDD
+    min: 2.5
+    max: 5.5
+    unit: V
+    source: {doc: ds, page: 33, quote: "VDD, which ranges from 2.5V to 5.5V, powers the IC"}
+  - id: vdd_bypass_small
+    class: rail
+    text: "VDD를 0.1µF와 10µF로 GND에 바이패스 (0.1µF 쪽)"
+    param: C (VDD bypass)
+    typ: 0.1
+    unit: uF
+    source: {doc: ds, page: 33, quote: "Bypass VDD with a 0.1FF and 10FF capacitor to GND."}
+  - id: vdd_bypass_bulk
+    class: rail
+    text: "VDD를 0.1µF와 10µF로 GND에 바이패스 (10µF 쪽). 일부 응용은 10µF 하나만으로도 됨"
+    param: C (VDD bulk)
+    typ: 10
+    unit: uF
+    source: {doc: ds, page: 33, quote: "require only the 10FF bypass capacitor"}
+  - id: speaker_inductance
+    class: signal
+    text: "필터 없는 출력 — 직렬 인덕턴스 10µH 초과 스피커 사용 (보통 8Ω 스피커는 20~100µH)"
+    param: L (speaker)
+    min: 10
+    unit: uH
+    source: {doc: ds, page: 33, quote: "Use a speaker with a series inductance > 10FH."}
+  - id: sd_series_r
+    class: protection
+    text: "왼쪽 채널 모드(SD_MODE를 로직 High로 직접 구동)에서 VDD > VDDIO를 보장할 수 없으면(예: VDD < 3.0V, VDDIO = 3.3V) SD_MODE에 약 2kΩ 직렬 저항으로 전류 제한. 오른쪽·좌우 합 모드는 해당 없음"
+    param: R (SD_MODE series)
+    typ: 2
+    unit: "kΩ"
+    source: {doc: ds, page: 17, quote: "small resistance (~2kI) in series with SD_MODE"}
+  - id: sd_rsmall_3v3
+    class: setting
+    text: "표 6: VDDIO 3.3V에서 RSMALL 210.2kΩ (식 sd_rsmall_eq와 일치)"
+    param: RSMALL (VDDIO 3.3V)
+    typ: 210.2
+    unit: "kΩ"
+    source: {doc: ds, page: 17, quote: "210.2"}
+  - id: sd_rlarge_3v3
+    class: setting
+    text: "표 6: VDDIO 3.3V에서 RLARGE 634kΩ (식 sd_rlarge_eq 도출값 633.26kΩ를 올린 값)"
+    param: RLARGE (VDDIO 3.3V)
+    typ: 634
+    unit: "kΩ"
+    source: {doc: ds, page: 17, quote: "634"}
+  - id: gain_slot_resistor
+    class: setting
+    text: "표 8: GAIN_SLOT을 100kΩ ±5% 저항으로 GND면 15dB, VDD면 3dB. 직접 GND 12dB, 열림 9dB, 직접 VDD 6dB (I2S/LJ 모드)"
+    param: R (GAIN_SLOT)
+    typ: 100
+    unit: "kΩ"
+    source: {doc: ds, page: 28, quote: "Connect to GND through 100kI"}
+  - id: tdm_gain
+    class: setting
+    text: "TDM 모드에서 이득은 12dB 고정 (GAIN_SLOT은 채널 선택용)"
+    param: AV (TDM)
+    typ: 12
+    unit: dB
+    source: {doc: ds, page: 28, quote: "is automatically set at a fixed 12dB"}
+  - id: dac_fullscale
+    class: signal
+    text: "이득 기준은 DAC 풀스케일 출력 2.1dBV. 출력 레벨(dBV) = 입력(dBFS) + 2.1dB + 선택 이득(dB)"
+    param: DAC full-scale
+    typ: 2.1
+    unit: dBV
+    source: {doc: ds, page: 28, quote: "DAC, which is 2.1dBV"}
+  # ---- 수치가 없는 요구 (식·상대 값 포함)
+  - id: sd_rsmall_eq
+    class: setting
+    text: "SD_MODE 오른쪽 채널 선택 저항 RSMALL(kΩ) = 94.0 × VDDIO − 100 (VDDIO = SD_MODE를 구동하는 로직 전압)"
+    source: {doc: ds, page: 17, quote: "RSMALL (kI) = 94.0 x VDDIO - 100"}
+  - id: sd_rlarge_eq
+    class: setting
+    text: "SD_MODE 좌우 합(L/2 + R/2) 선택 저항 RLARGE(kΩ) = 222.2 × VDDIO − 100"
+    source: {doc: ds, page: 17, quote: "RLARGE (kI) = 222.2 x VDDIO - 100"}
+  - id: sd_mode_channel
+    class: setting
+    text: "SD_MODE: 직접 High = 왼쪽, RSMALL 풀업 = 오른쪽, RLARGE 풀업 = (L/2 + R/2), Low = 끔 (표 5, 문턱 B0·B1·B2는 extract.yaml sd_b0~b2)"
+    source: {doc: ds, page: 17, quote: "Drive SD_MODE high to select the left word of the stereo"}
+  - id: sd_vdd_above_vddio
+    class: protection
+    text: "SD_MODE를 직접 High로 구동하면 절대 최대 정격을 넘지 않게 — VDD를 항상 VDDIO보다 높게 하는 것이 한 방법"
+    source: {doc: ds, page: 17, quote: "VDD is always greater than VDDIO is one way to prevent"}
+  - id: other_pins_absmax
+    class: rating
+    text: "VDD·LRCLK·BCLK·DIN 밖의 핀(SD_MODE·GAIN_SLOT) 절대 최대 -0.3V ~ (VDD + 0.3V) (상대 값, p4)"
+    source: {doc: ds, page: 4, quote: "All Other Pins to GND"}
+  - id: gain_slot_trip
+    class: threshold
+    text: "GAIN_SLOT 문턱(p7, VDD 상대값): 3dB 0.65~0.85 × VDD, 6dB 0.9 × VDD~VDD, 9dB 0.4~0.6 × VDD, 12dB 0~0.1 × VDD, 15dB 0.15~0.35 × VDD"
+    source: {doc: ds, page: 7, quote: "GAIN_SLOT COMPARATOR TRIP POINTS"}
+  - id: bclk_ratio
+    class: signal
+    text: "BCLK는 LRCLK의 32·48·64배여야 함 (p6)"
+    source: {doc: ds, page: 6, quote: "BCLK must be 32, 48, or 64X of LRCLK"}
+  - id: dac_filter_auto
+    class: signal
+    text: "DAC 디지털 저역 필터는 샘플링 속도에 따라 자동 선택(표 4: LRCLK < 30kHz 음성 IIR, 그 위 FIR). 차단 주파수는 fLRCLK의 배수(0.446 × fLRCLK 등)"
+    source: {doc: ds, page: 17, quote: "Table 4 shows the"}
+  - id: bulk_long_trace
+    class: rail
+    text: "VDD와 전원 사이 입력 배선이 길면 IC 가까이 벌크 캐패시턴스를 더함"
+    source: {doc: ds, page: 33, quote: "additional bulk capacitance at the ICs if long input traces"}
+  - id: filterless
+    class: signal
+    text: "필터 없는 변조 — 출력 필터 불필요. 스피커 코일 인덕턴스와 스피커·귀의 자연 필터로 복원"
+    source: {doc: ds, page: 33, quote: "filterless modulation scheme does not require an output filter"}
+  - id: layout_wide_output
+    class: power
+    text: "출력 배선은 넓고 저저항으로. 넓은 출력·전원·접지 배선은 IC 방열에도 유리"
+    source: {doc: ds, page: 33, quote: "Use wide, low-resistance output traces."}
+  - id: layout_parasitic_cap
+    class: power
+    text: "출력 배선의 기생 캐패시턴스는 대기 전류를 VDD × 330kHz × CPARASITIC만큼 늘림 (예: 5V·100pF → 165µA)"
+    source: {doc: ds, page: 33, quote: "Parasitic capacitance on the output traces cause"}
+  - id: layout_ground_fill
+    class: signal
+    text: "최상 성능을 위해 상·하면의 모든 신호 배선 둘레에 접지 채움"
+    source: {doc: ds, page: 33, quote: "signal traces on top or bottom PCB planes"}
+  - id: ep_ground
+    class: power
+    text: "EP(노출 패드)는 내부 연결 없음 — 방열을 위해 단단한 접지면에 연결"
+    source: {doc: ds, page: 15, quote: "Connect the exposed page to a solid ground plane for thermal dissipation."}
+  - id: nc_pins
+    class: setting
+    text: "N.C. 핀(5, 6, 12, 13)은 연결 없음"
+    source: {doc: ds, page: 15, quote: "No Connection"}
+  - id: pop_ramp_down
+    class: signal
+    text: "끌 때 볼륨 램프다운이 없음 — 최상 클릭·팝 성능을 위해 전원을 끄기 전에 SDIN 디지털 데이터를 줄임"
+    source: {doc: ds, page: 28, quote: "ramp down the digital data on SDIN before powering down"}
+  - id: current_limit_retry
+    class: protection
+    text: "출력 전류가 전류 제한(2.8A typ)을 넘으면 약 100µs 출력을 끄고 다시 켬 — 고장이 남아 있으면 반복"
+    source: {doc: ds, page: 28, quote: "the IC disables the outputs for"}
+  - id: standby_no_bclk
+    class: power
+    text: "BCLK가 없으면 자동으로 대기 모드(출력 고임피던스, 340µA). 완전 끔(0.6µA)은 SD_MODE Low"
+    source: {doc: ds, page: 17, quote: "Standby mode can be used to reduce"}
+# 핀 표: p15 Pin Description의 TQFN 열 16핀 + EP. EP는 표에 번호가 없어(WLP·TQFN 모두 '—') num을 'EP'로 적었다.
+# GAIN_SLOT은 표에서 'GAIN_ / SLOT' 두 줄로 나뉘어 있다.
+pinmap:
+  - {num: "1", name: DIN, page: 15}
+  - {num: "2", name: GAIN_SLOT, page: 15}
+  - {num: "3", name: GND, page: 15}
+  - {num: "4", name: SD_MODE, page: 15}
+  - {num: "5", name: N.C., page: 15}
+  - {num: "6", name: N.C., page: 15}
+  - {num: "7", name: VDD, page: 15}
+  - {num: "8", name: VDD, page: 15}
+  - {num: "9", name: OUTP, page: 15}
+  - {num: "10", name: OUTN, page: 15}
+  - {num: "11", name: GND, page: 15}
+  - {num: "12", name: N.C., page: 15}
+  - {num: "13", name: N.C., page: 15}
+  - {num: "14", name: LRCLK, page: 15}
+  - {num: "15", name: GND, page: 15}
+  - {num: "16", name: BCLK, page: 15}
+  - {num: "EP", name: EP, page: 15}
+# Codex 독립 대조 (codex.parts_ref R-20261226-0006, 2026-12-26): 같음 262, 불일치 41, Codex 미추출 1.
+# 원문 p4~p7을 쪽 그림(_temp/R-20261226-0003/img/max_p4~p7.png)과 text로 다시 읽어 모두 묶음 값을 남김. 고친 칸 없음.
+codex:
+  status: done
+  date: "2026-12-26"
+  kept:
+    - {key: rows.th_rjc_tqfn.typ, note: "p4 PACKAGE THERMAL CHARACTERISTICS: TQFN 'Junction-to-Case Thermal Resistance (θJC) ....7°C/W', WLP θJC 50°C/W — text 출력과 쪽 그림 max_p4.png 모두 7·50. Codex 값(8, 10)은 원문에 없음. rows.th_rjc_wlp.typ도 같음"}
+    - {key: rows.psrr_dc.min, note: "p4 PSRR 'VDD = 2.5V to 5.5V, TA = +25°C' 줄: 그림에서 60은 MIN 열, 75는 TYP 열(Codex는 뒤바꿈). rows.psrr_dc.typ도 같음"}
+    - {key: rows.psrr_217.typ, note: "p4 PSRR f = 217Hz 77, f = 10kHz 60 — 그림에서 TYP 열(Codex는 MIN). rows.psrr_10k.typ도 같음"}
+    - {key: rows.kcp_in.typ, note: "p4 Click-and-Pop Level -72(Into shutdown)·-66(Out of shutdown) dBV — 그림에서 TYP 열(Codex는 MAX). rows.kcp_out.typ도 같음"}
+    - {key: rows.jit_low.typ, note: "p6 Maximum Low/High Frequency BCLK and LRCLK Jitter 0.5·12 ns — 그림 max_p6.png에서 TYP 열(이름의 'Maximum' 때문에 Codex가 MAX로 읽음). rows.jit_high.typ도 같음"}
+    - {key: rows.ss_bw.typ, note: "p5 Spread-Spectrum Bandwidth '±20' kHz — 그림에서 TYP 열 한 칸. 크기 20을 typ에, ±는 conditions에 원문으로(Codex는 min −20·max +20으로 나눔)"}
+    - {key: rows.vos.typ, note: "p4 VOS '±0.3 / ±2.5' mV — 크기를 숫자 칸에, ±는 conditions에(Codex '±0.3'). rows.vos.max도 같음"}
+    - {key: rows.pin_din.unit, note: "핀 줄 단위는 묶음 규약 '-'(본보기 TLV75533PDQNR와 같음). Codex 'pin'. 핀 16줄 모두 같음"}
+    - {key: typical.fig17.conditions.VGPIO.min, note: "p30 그림 17 각주 '**69.8kI ASSUMES VGPIO = 1.8V' — 그림의 회로 조건. fig18의 '**300kI ASSUMES VGPIO = 1.8V'도 같음(Codex는 비움)"}
+    - {key: typical.fig17.parts.RSMALL, note: "Codex 미추출(value 없음은 의도): p17 식 RSMALL = 94.0 × VDDIO − 100 → 1.8V에서 69.2kΩ, 그림·표 6의 69.8kΩ와 달라 규칙(2026-12-26)대로 value를 비우고 role·conditions_note에 적음"}

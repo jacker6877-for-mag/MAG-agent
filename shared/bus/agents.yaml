@@ -8,7 +8,7 @@ agents:
     model: opus
     effort: medium
     tools: [Read, Write, Grep, Glob, WebFetch, WebSearch, Bash]
-    allowed_tools: [WebSearch, WebFetch, "Bash(python scripts/ds_figure.py:*)", "Bash(python scripts/bus.py stage:*)"]  # Bash는 비교표 도구만 (설계 18장)
+    allowed_tools: [WebSearch, WebFetch, "Bash(python scripts/ds_figure.py:*)", "Bash(python scripts/ds_ref.py:*)", "Bash(python scripts/bus.py stage:*)"]  # Bash는 비교표·근거 묶음 도구만 (설계 18장)
     mcp_config: ""
     setting_sources: "project,local"
   bom:

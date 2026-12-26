@@ -10,6 +10,7 @@
   - `pinmap`(선택): 데이터시트 핀 표 `[{num: "1", name: OUT, page: 3}]`. `num`은 따옴표로 감싼 글자, `num` 중복 금지, `page`는 1 이상 정수(`--pdf`가 있으면 그 PDF 안의 쪽). 패키지 열은 심볼의 패키지와 맞는 것만 옮긴다. `name`에 `/`가 있으면 별칭(`EN/UVLO`)으로 보고 그 가운데 하나와 같으면 일치. 심볼 대조: `python scripts/sch_pin_check.py --symlib <lib.kicad_sym> --symbol <이름> --ref <ref.yaml>` (핀 번호 집합이 같고 번호마다 이름이 같아야 통과).
   - 전형 회로마다 `conditions`(비어 있지 않은 매핑 `{이름: {min?, max?, unit}}`, 숫자, min·max 중 하나 이상) 또는 `conditions_none`(조건이 없는 사유, 글) 중 하나가 필수다. 둘 다 없거나 `conditions: {}`, 글자인 `conditions`는 문제. 조건을 글로 남길 곳은 `conditions_note`(선택).
   - 전형 회로 `pins[]` 항목의 `conditions_apply`(bool, 선택, 기본 `true`). `false`면 조건과 무관한 핀(접지 등)이라 그 핀을 가리키는 R2 항목에 `at`을 요구하지 않고 `outside`도 내지 않는다. bool이 아니면 문제.
+  - 전형 회로 `parts[]`의 `derive`(선택): 설정 저항처럼 값을 식·설정 표에서 도출하는 부품에 `{guideline: <지침 id>, expr?}`. 값의 근거는 그 지침(식·표)이고 본문 설계 예·그림 값은 대조용이다. 그림 값이 도출값과 다르면 `value`를 비운다(lint는 `derive`를 검사하지 않는다).
   - `codex`(선택): Codex 독립 대조 기록 `{status: done|failed, date, kept: [{key, note}], note}`. `kept`는 다시 읽어 내 값이 맞다고 확인한 불일치(키는 `ref_diff.json`의 `key`, `note`에 쪽과 근거).
 - 회로 쪽 `calc.yaml` — 항목마다 `basis`(`R1` 정격, `R2` 전형 회로, `R3` 설계 지침, `R4` 계산, `R5` 참고 설계)와 `verdict`(`pass|violation|no_basis|info`). `no_basis`(근거 없음)와 `info`(사실 기록)는 통과가 아니며 `note`가 필요하다.
   - `R4`: `names`, `expr`, `compare`(`ge|le`), `limit`, `value`, `limit_value`. `scale`은 10의 거듭제곱(1, 0.001, 1e-9, 1000 …, `log10(scale)`이 정수에 1e-9 안).

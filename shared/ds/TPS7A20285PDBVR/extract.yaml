@@ -1,0 +1,116 @@
+# TPS7A20285PDBVR 데이터시트 추출 (SBVS338H, 2024-07 개정). page는 PDF 쪽 번호(1부터).
+# 이 품번: VOUT 2.85V 고정(품번 규칙 p33 표 8-1: 세 자리 285 = 2.85V, P = 능동 출력 방전), DBV(SOT-23-5) 패키지.
+# 표 5개(절대 최대 정격·권장 동작 조건·열 정보·전기 특성·핀 기능)는 품번과 관계없이 표 전체를 옮겼다.
+# 다른 출력 전압·다른 패키지 전용 줄은 conditions에 그렇게 적었다.
+# 옮기지 않은 것: ESD 등급(5.2), 스위칭 특성(5.6, tSTR — 타이밍 표), p3 DSBGA(YCJ·YCK) 핀 표(핀 번호가 A1 같은 글자라 숫자 칸이 아님),
+#   절대 최대 정격의 Maximum output current("Internally limited", 숫자 아님).
+# p5 절대 최대 정격 표와 p6 열 정보 표는 extract가 unreliable로 표시 — text 출력의 칸 순서와 대조해 열을 확인했다.
+# p6 전기 특성 표는 칸이 합쳐져 뽑혀 page 그림(crop 57,290,555,660)으로 열을 확인했다(VDO는 모두 MAX 열, 300mA IGND 2000은 TYP 열).
+mpn: TPS7A20285PDBVR
+datasheet: {doc: SBVS338, rev: "H", file: LDO_TexasInstruments_TPS7A20285PDBVR.pdf}
+rows:
+  # ---- Pin Functions: X2SON, SOT-23 (4쪽). 값 = 핀 번호. '—' 칸은 옮기지 않음
+  - {id: pin_in_dbv,   table: pin, param: "IN (I) Input voltage supply", symbol: IN,  conditions: "SOT-23 (DBV, 이 품번)", min: null, typ: 1, max: null, unit: "-", page: 4}
+  - {id: pin_in_dqn,   table: pin, param: "IN (I) Input voltage supply", symbol: IN,  conditions: "X2SON (DQN)", min: null, typ: 4, max: null, unit: "-", page: 4}
+  - {id: pin_out_dbv,  table: pin, param: "OUT (O) Regulated output voltage", symbol: OUT, conditions: "SOT-23 (DBV, 이 품번)", min: null, typ: 5, max: null, unit: "-", page: 4}
+  - {id: pin_out_dqn,  table: pin, param: "OUT (O) Regulated output voltage", symbol: OUT, conditions: "X2SON (DQN)", min: null, typ: 1, max: null, unit: "-", page: 4}
+  - {id: pin_en_dbv,   table: pin, param: "EN (I) Enable input", symbol: EN, conditions: "SOT-23 (DBV, 이 품번)", min: null, typ: 3, max: null, unit: "-", page: 4}
+  - {id: pin_en_dqn,   table: pin, param: "EN (I) Enable input", symbol: EN, conditions: "X2SON (DQN)", min: null, typ: 3, max: null, unit: "-", page: 4}
+  - {id: pin_gnd_dbv,  table: pin, param: "GND Common ground", symbol: GND, conditions: "SOT-23 (DBV, 이 품번)", min: null, typ: 2, max: null, unit: "-", page: 4}
+  - {id: pin_gnd_dqn,  table: pin, param: "GND Common ground", symbol: GND, conditions: "X2SON (DQN)", min: null, typ: 2, max: null, unit: "-", page: 4}
+  - {id: pin_nc_dbv,   table: pin, param: "N/C No internal electrical connection", symbol: N/C, conditions: "SOT-23 (DBV, 이 품번). X2SON 칸은 '—'", min: null, typ: 4, max: null, unit: "-", page: 4}
+  - {id: pin_pad_dqn,  table: pin, param: "Thermal Pad (X2SON 전용)", symbol: Thermal Pad, conditions: "X2SON (DQN, 이 품번 아님). SOT-23 칸은 '—'", min: null, typ: 5, max: null, unit: "-", page: 4}
+
+  # ---- 5.1 절대 최대 정격 (5쪽)
+  - {id: vin_absmax,  table: abs_max, param: "Voltage", symbol: VIN, conditions: "", min: -0.3, typ: null, max: 6.5, unit: V, page: 5}
+  - {id: vout_absmax, table: abs_max, param: "Voltage", symbol: VOUT, conditions: "MAX 칸은 '6.5 or VIN + 0.3' (각주 2: 6.5V와 VIN+0.3V 중 작은 값) — 숫자로 옮길 수 없어 null", min: -0.3, typ: null, max: null, unit: V, page: 5}
+  - {id: ven_absmax,  table: abs_max, param: "Voltage", symbol: VEN, conditions: "", min: -0.3, typ: null, max: 6.5, unit: V, page: 5}
+  - {id: tj_absmax,   table: abs_max, param: "Operating junction", symbol: TJ, conditions: "", min: -40, typ: null, max: 150, unit: "°C", page: 5}
+  - {id: tstg_absmax, table: abs_max, param: "Storage", symbol: Tstg, conditions: "", min: -65, typ: null, max: 150, unit: "°C", page: 5}
+
+  # ---- 5.3 권장 동작 조건 (5쪽)
+  - {id: vin_roc,  table: recommended, param: "Input supply voltage", symbol: VIN, conditions: "", min: 1.6, typ: null, max: 6.0, unit: V, page: 5}
+  - {id: ven_roc,  table: recommended, param: "Enable input voltage", symbol: VEN, conditions: "", min: 0, typ: null, max: 6.0, unit: V, page: 5}
+  - {id: vout_roc, table: recommended, param: "Nominal output voltage range", symbol: VOUT, conditions: "", min: 0.8, typ: null, max: 5.5, unit: V, page: 5}
+  - {id: iout_roc, table: recommended, param: "Output current", symbol: IOUT, conditions: "", min: 0, typ: null, max: 300, unit: mA, page: 5}
+  - {id: cin_roc,  table: recommended, param: "Input capacitor", symbol: CIN, conditions: "NOM 열. 각주 2: 안정에는 불필요, 실효 0.47μF 이상 권장", min: null, typ: 1, max: null, unit: "µF", page: 5}
+  - {id: cout_roc, table: recommended, param: "Output capacitor", symbol: COUT, conditions: "각주 3: 실효 0.47μF~200μF 필요(안정)", min: 1, typ: null, max: 200, unit: "µF", page: 5}
+  - {id: esr_roc,  table: recommended, param: "Output capacitor effective series resistance", symbol: ESR, conditions: "", min: null, typ: null, max: 100, unit: "mΩ", page: 5}
+  - {id: tj_roc,   table: recommended, param: "Operating junction temperature", symbol: TJ, conditions: "", min: -40, typ: null, max: 125, unit: "°C", page: 5}
+
+  # ---- 5.4 열 정보 (6쪽). 표에 min/typ/max 구분이 없어 typ 칸에 둠. N/A 칸은 옮기지 않음
+  - {id: th_rja_dbv,   table: thermal, param: "Junction-to-ambient thermal resistance", symbol: RθJA, conditions: "DBV (SOT-23) 5 PINS (이 품번)", min: null, typ: 187.1, max: null, unit: "°C/W", page: 6}
+  - {id: th_rja_dqn,   table: thermal, param: "Junction-to-ambient thermal resistance", symbol: RθJA, conditions: "DQN (X2SON) 4 PINS", min: null, typ: 166.1, max: null, unit: "°C/W", page: 6}
+  - {id: th_rja_ycj,   table: thermal, param: "Junction-to-ambient thermal resistance", symbol: RθJA, conditions: "YCJ (DSBGA) 4 PINS", min: null, typ: 199.6, max: null, unit: "°C/W", page: 6}
+  - {id: th_rja_yck,   table: thermal, param: "Junction-to-ambient thermal resistance", symbol: RθJA, conditions: "YCK (DSBGA) 4 PINS", min: null, typ: 201.4, max: null, unit: "°C/W", page: 6}
+  - {id: th_rjct_dbv,  table: thermal, param: "Junction-to-case (top) thermal resistance", symbol: RθJC(top), conditions: "DBV (이 품번)", min: null, typ: 85.5, max: null, unit: "°C/W", page: 6}
+  - {id: th_rjct_dqn,  table: thermal, param: "Junction-to-case (top) thermal resistance", symbol: RθJC(top), conditions: "DQN", min: null, typ: 103.6, max: null, unit: "°C/W", page: 6}
+  - {id: th_rjct_ycj,  table: thermal, param: "Junction-to-case (top) thermal resistance", symbol: RθJC(top), conditions: "YCJ", min: null, typ: 2.8, max: null, unit: "°C/W", page: 6}
+  - {id: th_rjct_yck,  table: thermal, param: "Junction-to-case (top) thermal resistance", symbol: RθJC(top), conditions: "YCK", min: null, typ: 2.8, max: null, unit: "°C/W", page: 6}
+  - {id: th_rjb_dbv,   table: thermal, param: "Junction-to-board thermal resistance", symbol: RθJB, conditions: "DBV (이 품번)", min: null, typ: 54.4, max: null, unit: "°C/W", page: 6}
+  - {id: th_rjb_dqn,   table: thermal, param: "Junction-to-board thermal resistance", symbol: RθJB, conditions: "DQN", min: null, typ: 110.6, max: null, unit: "°C/W", page: 6}
+  - {id: th_rjb_ycj,   table: thermal, param: "Junction-to-board thermal resistance", symbol: RθJB, conditions: "YCJ", min: null, typ: 67.5, max: null, unit: "°C/W", page: 6}
+  - {id: th_rjb_yck,   table: thermal, param: "Junction-to-board thermal resistance", symbol: RθJB, conditions: "YCK", min: null, typ: 69.3, max: null, unit: "°C/W", page: 6}
+  - {id: th_pjt_dbv,   table: thermal, param: "Junction-to-top characterization parameter", symbol: ψJT, conditions: "DBV (이 품번)", min: null, typ: 27.1, max: null, unit: "°C/W", page: 6}
+  - {id: th_pjt_dqn,   table: thermal, param: "Junction-to-top characterization parameter", symbol: ψJT, conditions: "DQN", min: null, typ: 3.0, max: null, unit: "°C/W", page: 6}
+  - {id: th_pjt_ycj,   table: thermal, param: "Junction-to-top characterization parameter", symbol: ψJT, conditions: "YCJ", min: null, typ: 1.4, max: null, unit: "°C/W", page: 6}
+  - {id: th_pjt_yck,   table: thermal, param: "Junction-to-top characterization parameter", symbol: ψJT, conditions: "YCK", min: null, typ: 1.4, max: null, unit: "°C/W", page: 6}
+  - {id: th_pjb_dbv,   table: thermal, param: "Junction-to-board characterization parameter", symbol: ψJB, conditions: "DBV (이 품번)", min: null, typ: 54.1, max: null, unit: "°C/W", page: 6}
+  - {id: th_pjb_dqn,   table: thermal, param: "Junction-to-board characterization parameter", symbol: ψJB, conditions: "DQN", min: null, typ: 103.3, max: null, unit: "°C/W", page: 6}
+  - {id: th_pjb_ycj,   table: thermal, param: "Junction-to-board characterization parameter", symbol: ψJB, conditions: "YCJ", min: null, typ: 67.4, max: null, unit: "°C/W", page: 6}
+  - {id: th_pjb_yck,   table: thermal, param: "Junction-to-board characterization parameter", symbol: ψJB, conditions: "YCK", min: null, typ: 69.2, max: null, unit: "°C/W", page: 6}
+  - {id: th_rjcb_dqn,  table: thermal, param: "Junction-to-case (bottom) thermal resistance", symbol: RθJC(bot), conditions: "DQN (DBV·YCJ·YCK는 N/A)", min: null, typ: 98.8, max: null, unit: "°C/W", page: 6}
+
+  # ---- 5.5 전기 특성 (6쪽). 표 머리 조건: TJ=-40~125℃, VIN=VOUT(NOM)+0.3V 또는 1.6V 중 큰 값, VEN=1.0V, IOUT=1mA, CIN=COUT=1µF, typ는 TJ=25℃
+  - {id: vout_tol_hi_dqn,  table: electrical, param: "Output voltage tolerance", symbol: ΔVOUT, conditions: "VIN=(VOUT(NOM)+0.3V)~6.0V, IOUT=1mA~300mA, VOUT≥1.85V (DQN, YCJ, YCK packages)", min: -1.5, typ: null, max: 1.5, unit: "%", page: 6}
+  - {id: vout_tol_hi_dbv,  table: electrical, param: "Output voltage tolerance", symbol: ΔVOUT, conditions: "VIN=(VOUT(NOM)+0.3V)~6.0V, IOUT=1mA~300mA, VOUT≥2.8V (DBV package) — 이 품번(2.85V, DBV)", min: -1.5, typ: null, max: 1.5, unit: "%", page: 6}
+  - {id: vout_tol_lo_dqn,  table: electrical, param: "Output voltage tolerance", symbol: ΔVOUT, conditions: "VIN=(VOUT(NOM)+0.5V)~6.0V, IOUT=1mA~300mA, VOUT<1.85V (DQN, YCJ, YCK packages)", min: -30, typ: null, max: 30, unit: mV, page: 6}
+  - {id: vout_tol_lo_dbv,  table: electrical, param: "Output voltage tolerance", symbol: ΔVOUT, conditions: "VIN=(VOUT(NOM)+0.3V)~6.0V, IOUT=1mA~300mA, VOUT<2.8V (DBV package, 이 품번 전압 아님)", min: -40, typ: null, max: 40, unit: mV, page: 6}
+  - {id: line_reg,  table: electrical, param: "Line regulation", symbol: ΔVOUT, conditions: "VIN=(VOUT(NOM)+0.3V)~6.0V, IOUT=1mA", min: null, typ: 0.03, max: null, unit: "%/V", page: 6}
+  - {id: loadreg_dqn, table: electrical, param: "Load regulation", symbol: ΔVOUT, conditions: "IOUT=1mA~300mA (DQN, YCJ, YCK packages)", min: null, typ: 13, max: null, unit: mV, page: 6}
+  - {id: loadreg_dbv, table: electrical, param: "Load regulation", symbol: ΔVOUT, conditions: "IOUT=1mA~300mA (DBV package) — 이 품번", min: null, typ: 19, max: null, unit: mV, page: 6}
+  - {id: ignd_25,   table: electrical, param: "Quiescent ground current", symbol: IGND, conditions: "VEN=VIN=6V, IOUT=0mA, TJ=25°C", min: null, typ: 6.5, max: 8.5, unit: "µA", page: 6}
+  - {id: ignd_85,   table: electrical, param: "Quiescent ground current", symbol: IGND, conditions: "VEN=VIN=6V, IOUT=0mA, TJ=-40°C~85°C", min: null, typ: null, max: 10, unit: "µA", page: 6}
+  - {id: ignd_125,  table: electrical, param: "Quiescent ground current", symbol: IGND, conditions: "VEN=VIN=6V, IOUT=0mA, TJ=-40°C~125°C", min: null, typ: null, max: 15, unit: "µA", page: 6}
+  - {id: ignd_300ma, table: electrical, param: "Quiescent ground current", symbol: IGND, conditions: "VEN=VIN=6V, IOUT=300mA (TYP 열)", min: null, typ: 2000, max: null, unit: "µA", page: 6}
+  - {id: ishdn,     table: electrical, param: "Shutdown ground current", symbol: ISHDN, conditions: "VEN=0V (disabled), VIN=6.0V, TJ=25°C", min: null, typ: 0.07, max: 0.2, unit: "µA", page: 6}
+  - {id: ignd_do,   table: electrical, param: "IGND in dropout", symbol: IGND(DO), conditions: "VIN≤VOUT(NOM), IOUT=0mA, VEN=VIN", min: null, typ: 6.5, max: 15, unit: "µA", page: 6}
+  - {id: vdo_0v8,     table: electrical, param: "Dropout voltage", symbol: VDO, conditions: "IOUT=300mA, VOUT=95%×VOUT(NOM), 0.8V≤VOUT<1.0V, DQN·YCJ·YCK (각주 1: Design simulation data only)", min: null, typ: null, max: 690, unit: mV, page: 6}
+  - {id: vdo_1v0,     table: electrical, param: "Dropout voltage", symbol: VDO, conditions: "IOUT=300mA, VOUT=95%×VOUT(NOM), 1.0V≤VOUT<1.2V, DQN·YCJ·YCK (각주 1: Design simulation data only)", min: null, typ: null, max: 490, unit: mV, page: 6}
+  - {id: vdo_1v2,     table: electrical, param: "Dropout voltage", symbol: VDO, conditions: "IOUT=300mA, VOUT=95%×VOUT(NOM), 1.2V≤VOUT<1.5V, DQN·YCJ·YCK (각주 1: Design simulation data only)", min: null, typ: null, max: 355, unit: mV, page: 6}
+  - {id: vdo_1v5,     table: electrical, param: "Dropout voltage", symbol: VDO, conditions: "IOUT=300mA, VOUT=95%×VOUT(NOM), 1.5V≤VOUT<2.5V, DQN·YCJ·YCK", min: null, typ: null, max: 200, unit: mV, page: 6}
+  - {id: vdo_1v5_dbv, table: electrical, param: "Dropout voltage", symbol: VDO, conditions: "IOUT=300mA, VOUT=95%×VOUT(NOM), 1.5V≤VOUT<2.5V (DBV)", min: null, typ: null, max: 205, unit: mV, page: 6}
+  - {id: vdo_2v5,     table: electrical, param: "Dropout voltage", symbol: VDO, conditions: "IOUT=300mA, VOUT=95%×VOUT(NOM), 2.5V≤VOUT<5.5V, DQN·YCJ·YCK", min: null, typ: null, max: 140, unit: mV, page: 6}
+  - {id: vdo_2v5_dbv, table: electrical, param: "Dropout voltage", symbol: VDO, conditions: "IOUT=300mA, VOUT=95%×VOUT(NOM), 2.5V≤VOUT<5.5V (DBV) — 이 품번", min: null, typ: null, max: 145, unit: mV, page: 6}
+
+  # ---- 5.5 전기 특성 (계속, 7쪽)
+  - {id: icl_lo_ycj,  table: electrical, param: "Output current limit", symbol: ICL, conditions: "VOUT=0.9×VOUT(NOM), VIN=VOUT(NOM)+0.5V, VOUT<1.5V (YCJ, YCK packages)", min: 360, typ: 520, max: 770, unit: mA, page: 7}
+  - {id: icl_lo_dqn,  table: electrical, param: "Output current limit", symbol: ICL, conditions: "VOUT=0.9×VOUT(NOM), VIN=VOUT(NOM)+0.5V, VOUT<1.5V (DQN package)", min: 360, typ: 520, max: 730, unit: mA, page: 7}
+  - {id: icl_lo_dbv,  table: electrical, param: "Output current limit", symbol: ICL, conditions: "VOUT=VOUT(NOM)-150mV, VIN=VOUT(NOM)+0.5V, VOUT<1.5V (DBV package, 이 품번 전압 아님)", min: 360, typ: 520, max: 730, unit: mA, page: 7}
+  - {id: icl_hi_ycj,  table: electrical, param: "Output current limit", symbol: ICL, conditions: "VOUT=0.9×VOUT(NOM), VIN=VOUT(NOM)+0.3V, VOUT≥1.5V (YCJ, YCK packages)", min: 360, typ: 520, max: 770, unit: mA, page: 7}
+  - {id: icl_hi_dqn,  table: electrical, param: "Output current limit", symbol: ICL, conditions: "VOUT=0.9×VOUT(NOM), VIN=VOUT(NOM)+0.3V, VOUT≥1.5V (DQN package). 표에 DBV·VOUT≥1.5V 줄은 없음 — 이 품번(DBV, 2.85V)에 맞는 ICL 줄이 표에 없다", min: 360, typ: 520, max: 730, unit: mA, page: 7}
+  - {id: isc,         table: electrical, param: "Short-circuit current limit", symbol: ISC, conditions: "VOUT=0V", min: null, typ: 160, max: null, unit: mA, page: 7}
+  - {id: psrr_20ma_100,  table: electrical, param: "Power-supply rejection ratio", symbol: PSRR, conditions: "IOUT=20mA, VIN=VOUT+1.0V, f=100Hz", min: null, typ: 95, max: null, unit: dB, page: 7}
+  - {id: psrr_20ma_1k,   table: electrical, param: "Power-supply rejection ratio", symbol: PSRR, conditions: "IOUT=20mA, VIN=VOUT+1.0V, f=1kHz", min: null, typ: 95, max: null, unit: dB, page: 7}
+  - {id: psrr_20ma_10k,  table: electrical, param: "Power-supply rejection ratio", symbol: PSRR, conditions: "IOUT=20mA, VIN=VOUT+1.0V, f=10kHz", min: null, typ: 75, max: null, unit: dB, page: 7}
+  - {id: psrr_20ma_100k, table: electrical, param: "Power-supply rejection ratio", symbol: PSRR, conditions: "IOUT=20mA, VIN=VOUT+1.0V, f=100kHz", min: null, typ: 75, max: null, unit: dB, page: 7}
+  - {id: psrr_20ma_1m,   table: electrical, param: "Power-supply rejection ratio", symbol: PSRR, conditions: "IOUT=20mA, VIN=VOUT+1.0V, f=1MHz", min: null, typ: 45, max: null, unit: dB, page: 7}
+  - {id: psrr_300ma_100,  table: electrical, param: "Power-supply rejection ratio", symbol: PSRR, conditions: "IOUT=300mA, VIN=VOUT+1.0V, f=100Hz", min: null, typ: 65, max: null, unit: dB, page: 7}
+  - {id: psrr_300ma_1k,   table: electrical, param: "Power-supply rejection ratio", symbol: PSRR, conditions: "IOUT=300mA, VIN=VOUT+1.0V, f=1kHz", min: null, typ: 92, max: null, unit: dB, page: 7}
+  - {id: psrr_300ma_10k,  table: electrical, param: "Power-supply rejection ratio", symbol: PSRR, conditions: "IOUT=300mA, VIN=VOUT+1.0V, f=10kHz", min: null, typ: 75, max: null, unit: dB, page: 7}
+  - {id: psrr_300ma_100k, table: electrical, param: "Power-supply rejection ratio", symbol: PSRR, conditions: "IOUT=300mA, VIN=VOUT+1.0V, f=100kHz", min: null, typ: 60, max: null, unit: dB, page: 7}
+  - {id: psrr_300ma_1m,   table: electrical, param: "Power-supply rejection ratio", symbol: PSRR, conditions: "IOUT=300mA, VIN=VOUT+1.0V, f=1MHz", min: null, typ: 40, max: null, unit: dB, page: 7}
+  - {id: vn_300ma, table: electrical, param: "Output noise voltage", symbol: VN, conditions: "BW=10Hz~100kHz, VOUT=2.8V, IOUT=300mA", min: null, typ: 7, max: null, unit: "µVRMS", page: 7}
+  - {id: vn_1ma,   table: electrical, param: "Output noise voltage", symbol: VN, conditions: "BW=10Hz~100kHz, VOUT=2.8V, IOUT=1mA", min: null, typ: 10, max: null, unit: "µVRMS", page: 7}
+  - {id: rpd,      table: electrical, param: "Output automatic discharge pulldown resistance", symbol: RPULLDOWN, conditions: "VEN<VEN(LOW) (output disabled), VIN=3.1V", min: null, typ: 150, max: null, unit: "Ω", page: 7}
+  - {id: tsd_rise, table: electrical, param: "Thermal shutdown", symbol: TSD, conditions: "TJ rising", min: null, typ: 165, max: null, unit: "°C", page: 7}
+  - {id: tsd_fall, table: electrical, param: "Thermal shutdown", symbol: TSD, conditions: "TJ falling", min: null, typ: 140, max: null, unit: "°C", page: 7}
+  - {id: ven_low,  table: electrical, param: "Low input threshold", symbol: VEN(LOW), conditions: "VIN=1.6V~6.0V, VEN falling until the output is disabled", min: null, typ: null, max: 0.3, unit: V, page: 7}
+  - {id: ven_hi,   table: electrical, param: "High input threshold", symbol: VEN(HI), conditions: "VIN=1.6V~6.0V, VEN rising until the output is enabled", min: 0.9, typ: null, max: null, unit: V, page: 7}
+  - {id: uvlo_rise_ycj, table: electrical, param: "UVLO threshold", symbol: VUVLO, conditions: "VIN rising (YCJ and YCK packages)", min: 1.11, typ: 1.35, max: 1.59, unit: V, page: 7}
+  - {id: uvlo_rise_dbv, table: electrical, param: "UVLO threshold", symbol: VUVLO, conditions: "VIN rising (DBV and DQN packages) — 이 품번", min: 1.17, typ: 1.35, max: 1.59, unit: V, page: 7}
+  - {id: uvlo_fall_ycj, table: electrical, param: "UVLO threshold", symbol: VUVLO, conditions: "VIN falling (YCJ and YCK packages)", min: 1.05, typ: 1.3, max: 1.55, unit: V, page: 7}
+  - {id: uvlo_fall_dbv, table: electrical, param: "UVLO threshold", symbol: VUVLO, conditions: "VIN falling (DBV and DQN packages) — 이 품번", min: 1.11, typ: 1.3, max: 1.55, unit: V, page: 7}
+  - {id: uvlo_hyst, table: electrical, param: "UVLO hysteresis", symbol: VUVLO(HYST), conditions: "", min: null, typ: 50, max: null, unit: mV, page: 7}
+  - {id: ien,       table: electrical, param: "EN input leakage current", symbol: IEN, conditions: "VEN=6.0V and VIN=6.0V", min: null, typ: 90, max: 250, unit: nA, page: 7}
+  - {id: ren_pd,    table: electrical, param: "Smart enable pulldown resistor", symbol: REN(PULLDOWN), conditions: "VEN=0.25V", min: null, typ: 500, max: null, unit: "KΩ", page: 7}

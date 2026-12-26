@@ -494,6 +494,48 @@ class CalcTest(Base):
         self.assertEqual((res["items"][0]["verdict"], res["summary"]["error"]), (None, 1))
 
 
+class DiffTest(Base):  # Codex 독립 대조 (codex.parts_ref)
+    def test_blank_hides_values(self):
+        write(self.d, "ref.yaml", {**ref(), "pinmap": [{"num": "1", "name": "VBAT", "page": 3}],
+                                   "guidelines": [{**ref()["guidelines"][0], "text": "출력 0.47uF 이상"}]})
+        b = ds_ref.blank(self.d)
+        txt = yaml.safe_dump(b, allow_unicode=True)
+        for secret in ("0.47", "238", "quote", "VBAT"):
+            self.assertNotIn(secret, txt)
+        self.assertEqual(b["guidelines"][0]["text"], "출력 #uF 이상")
+        self.assertEqual(b["rows"][0], {"id": "vdo", "table": "electrical", "param": "p", "symbol": "S",
+                                        "conditions": "c", "page": 6})
+        self.assertEqual((b["typical"][0]["parts"], b["pinmap"]),
+                         ([{"name": "CIN", "role": "입력"}], [{"num": "1", "page": 3}]))
+
+    def test_diff(self):
+        r = ref()
+        r["typical"][0]["conditions"] = {"VIN": {"min": 4.3, "max": 4.3, "unit": "V"}}
+        r["pinmap"] = [{"num": "1", "name": "EN/UVLO", "page": 3}, {"num": "2", "name": "GND", "page": 3}]
+        write(self.d, "ref.yaml", r)
+        codex = {"rows": [{"id": "vdo", "max": 238, "unit": "mV"}, {"id": "vin_absmax", "min": -0.3, "max": 6.5, "unit": "V"},
+                          {"id": "cin_roc", "min": 1, "unit": "uF"}, {"id": "vout_nom", "typ": 3.3, "max": 3.4, "unit": "V"}],
+                 "guidelines": [{"id": "g1", "min": 0.47, "unit": "µF"}],
+                 "typical": [{"id": "fig", "conditions": {"VIN": {"min": 4.3, "max": 4.3, "unit": "V"}},
+                              "parts": [{"name": "CIN", "value": 10, "unit": "uF"}]}],
+                 "pinmap": [{"num": "1", "name": "en"}, {"num": "2", "name": "VSS"}, "깨진 줄"]}
+        d = ds_ref.diff(self.d, codex)
+        self.assertEqual({m["key"]: (m["claude"], m["codex"]) for m in d["mismatch"]},
+                         {"rows.vin_absmax.max": (6.0, 6.5), "rows.vout_nom.max": (None, 3.4),  # 내가 빠뜨린 칸도 불일치
+                          "typical.fig.parts.CIN.value": (1, 10), "pinmap.2.name": ("GND", "VSS")})
+        self.assertEqual(d["codex_missing"], ["rows.fen_roc", "rows.tj_roc"])
+        self.assertEqual(d["same"], 15)  # µF=uF, 별칭 EN/UVLO=en, 둘 다 빈 칸은 세지 않는다
+        self.assertEqual(ds_ref.diff(self.d, None)["same"], 0)
+
+    def test_cli_diff(self):
+        f = self.tmp / "c.yaml"
+        f.write_text(yaml.safe_dump({"rows": [{"id": "vdo", "max": 1, "unit": "mV"}]}), encoding="utf-8")
+        r = subprocess.run([sys.executable, str(SCRIPT), "diff", str(self.d), str(f)],
+                           capture_output=True, text=True, encoding="utf-8")
+        self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
+        self.assertIn("불일치 rows.vdo.max: 묶음 238.0, Codex 1", r.stdout)
+
+
 class CliTest(Base):
     def run_cli(self, *a):
         return subprocess.run([sys.executable, str(SCRIPT), *map(str, a)], capture_output=True, text=True,

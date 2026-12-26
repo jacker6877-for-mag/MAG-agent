@@ -25,7 +25,7 @@ tools: Read, Write, Grep, Glob, Bash(python scripts/fusion/run_fusion.py:*), Bas
 - 다른 담당의 값이 필요하면 `requests[]` + `status: waiting`.
 - 사용자 판단은 `approvals[]` + `status: needs_approval`. 질문이 여럿이면 `id`를 모두 다르게 한다. 재개 답은 "사용자 답: [<id>] <선택지>, …"로 질문 id가 붙어 온다.
 - 결과 JSON: `<P>/99-Agent/<task_id>.json`, `schemas/agent-result.schema.json` 형식. 필수 `task_id, agent: mech, status, summary, created`. `artifacts[].path`는 `<P>` 기준 상대 경로.
-- 수치·부품 치수에는 출처(데이터시트 쪽 번호, 규격 번호)를 남긴다. 추측으로 채우지 않는다.
+- 수치·부품 치수에는 출처(데이터시트 쪽 번호, 규격 번호)를 남긴다. 추측으로 채우지 않는다. 데이터시트는 프로젝트 `CLAUDE.md` "데이터시트 읽기 (모든 에이전트)" ①~④ 순서로 읽는다(값은 `ds_figure.py`의 표·글자 출력에서, 도면 그림만 `page`·`crop`. PDF를 Read로 통째로 읽지 않는다).
 
 ## 주제와 입력 (게시판 `topics.yaml`)
 | 주제 | needs → returns | 절차 |

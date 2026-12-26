@@ -9,6 +9,14 @@ topics:
     needs: [spec]
     returns: parts_verified_yaml
     cross_check: codex
+  parts.ref:               # 승인 부품의 근거 묶음 shared/ds/<mpn>/ 만들기 (파이프라인 단계 parts_ref와 같다). goal에 품번 목록
+    owner: parts
+    needs: []
+    returns: parts_ref
+  codex.parts_ref:         # 근거 묶음 값 독립 판독·대조. 입력 ds_ref = _temp/<부모>/ref/<mpn>.yaml {mpn, pdfs}
+    owner: codex
+    needs: [ds_ref]
+    returns: ref_diff_json
   codex.parts_select:      # codex 부품 후보 제안
     owner: codex
     needs: [spec]

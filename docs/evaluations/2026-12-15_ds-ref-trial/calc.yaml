@@ -348,13 +348,14 @@ checks:
     mpn: TLV75533PDQNR
     class: budget
     basis: R4
-    what: "대기 전류 예산(runtime.md)에 넣은 IGND ≥ 최악 IQ. 최악은 온도 칸(표 최대 40µA, extract ignd_125 max)과 입력 전압(드롭아웃에서 IQ 상승, 그림 5-19) 중 큰 쪽 — 드롭아웃 쪽(285µA)이 커서 그것을 한계로 쓴다(2026-12-16: 결과에 영향이 없는 이름 IGND_MAX를 식에서 뺌, 값·판정은 같음)"
+    what: "대기 전류 예산(runtime.md)에 넣은 IGND ≥ 최악 IQ. 최악은 온도 칸(표 최대 40µA, extract ignd_125 max)과 입력 전압(드롭아웃에서 IQ 상승, 그림 5-19) 중 큰 쪽 — 드롭아웃 쪽(285µA)이 커서 그것을 한계로 쓴다(2026-12-26: 식마다 영향 있는 이름이 하나라도 있으면 되는 규칙으로 바뀌어 한계를 max()로 되돌림, 값·판정은 같음)"
     names:
+      IGND_MAX: {mpn: TLV75533PDQNR, row: ignd_125, col: max}
       IGND_BUDGET: {value: 25, kind: typ, source: "projects/interview-test/02-PCB/05-Datasheet/_listing_pthaus_261211/runtime.md 대기 전류 표 'TLV75533 IGND 25 µA typ'"}
       IQ_DROPOUT: {value: 285, kind: curve, source: "ds p10 Figure 5-19 IQ vs VIN (VOUT=3.3V, IOUT=0, 전형 곡선) 125°C 곡선 최고점 약 285µA(VIN 약 3.2V) — 그림을 눈으로 읽은 근사(눈금 50µA, ±10µA). 같은 그림 VIN 3.0V에서 약 170(−40°C)·215(25°C)·275µA(125°C). 표에는 드롭아웃 IQ 값이 없다"}
     expr: "IGND_BUDGET"
     compare: ge
-    limit: "IQ_DROPOUT"
+    limit: "max(IGND_MAX, IQ_DROPOUT)"
     value: 25
     limit_value: 285
     verdict: violation

@@ -1,0 +1,135 @@
+# BQ25185DLHR 데이터시트 추출 (SLUSF65B, 2023-10 초판, 2026-08 개정). page는 PDF 쪽 번호(1부터).
+# 표 5개(핀 기능·절대 최대 정격·열 정보·권장 동작 조건·전기 특성)를 옮겼다. 이 품번은 DLH(10핀 WSON) 하나뿐이다.
+# 읽은 방법 (2026-12-26): ds_figure.py extract → tables.yaml, 쪽마다 text 출력과 숫자 대조.
+#   경고 붙은 표(5쪽 열 정보, 6쪽 권장 동작 조건 TJ 줄, 8쪽 전기 특성)는 crop 그림으로 MIN/TYP/MAX 열을 확인했다.
+#   8쪽 ILKG 줄은 tables에서 '1 µA'가 단위 칸에 섞여 나오나, 그림에서 MAX 열 1, UNIT µA로 확인.
+# 숫자가 아닌 칸이라 옮기지 않은 줄: VINDPM(6쪽, TYP 칸이 'VBAT + VINDPM_TRACK'), tPRECHG(8쪽, TYP 칸이 '0.25 * tMAXCHG').
+# 옮기지 않은 표: 5.2 ESD Ratings(5쪽, HBM ±2500 V, CDM ±1500 V), 5.6 Timing Requirements(8쪽) — 이번 범위 다섯 표 밖.
+# 주의: 5.4 권장 동작 조건의 VIN은 2.7~5.5V로 적혀 있으나, 전기 특성 VIN_OP는 3.6~18V, 7.3절(23쪽)은 3.3V~18V,
+#   EVM 설명서(SLUUCS1) 표 2-2는 3.3~18V다. 표에 쓰인 그대로 옮기고 ref.yaml 지침에 본문 값을 따로 적었다.
+mpn: BQ25185DLHR
+datasheet: {doc: SLUSF65, rev: "B", file: Charger_TexasInstruments_BQ25185DLHR.pdf}
+rows:
+  # ---- 표 4-1 핀 기능 (4쪽). 값 = 핀 번호. 열 패드는 표에 줄이 없음(그림 4-1에 THERMAL PAD로만 그려짐)
+  - {id: pin_sys,       table: pin, param: "SYS (P) Regulated system output", symbol: SYS, conditions: "DLH", min: null, typ: 1, max: null, unit: "-", page: 4}
+  - {id: pin_bat,       table: pin, param: "BAT (P) Battery connection", symbol: BAT, conditions: "DLH", min: null, typ: 2, max: null, unit: "-", page: 4}
+  - {id: pin_stat2,     table: pin, param: "STAT2 (O) Open-drain status output", symbol: STAT2, conditions: "DLH", min: null, typ: 3, max: null, unit: "-", page: 4}
+  - {id: pin_ce,        table: pin, param: "CE (I) Charge enable active-low input", symbol: CE, conditions: "DLH (그림 4-1에는 /CE)", min: null, typ: 4, max: null, unit: "-", page: 4}
+  - {id: pin_gnd,       table: pin, param: "GND (—) Ground connection", symbol: GND, conditions: "DLH", min: null, typ: 5, max: null, unit: "-", page: 4}
+  - {id: pin_tsmr,      table: pin, param: "TS/MR (I/O) Manual reset input and NTC thermistor input", symbol: TS/MR, conditions: "DLH", min: null, typ: 6, max: null, unit: "-", page: 4}
+  - {id: pin_ilim_vset, table: pin, param: "ILIM/VSET (I/O) Input current limit and battery regulation voltage program input", symbol: ILIM/VSET, conditions: "DLH", min: null, typ: 7, max: null, unit: "-", page: 4}
+  - {id: pin_iset,      table: pin, param: "ISET (I/O) Fast charge current program input", symbol: ISET, conditions: "DLH", min: null, typ: 8, max: null, unit: "-", page: 4}
+  - {id: pin_stat1,     table: pin, param: "STAT1 (O) Open-drain status output", symbol: STAT1, conditions: "DLH", min: null, typ: 9, max: null, unit: "-", page: 4}
+  - {id: pin_in,        table: pin, param: "IN (P) DC input power supply", symbol: IN, conditions: "DLH", min: null, typ: 10, max: null, unit: "-", page: 4}
+
+  # ---- 5.1 절대 최대 정격 (5쪽)
+  - {id: vin_absmax,       table: abs_max, param: "Input voltage", symbol: VIN, conditions: "IN", min: -0.3, typ: null, max: 25, unit: V, page: 5}
+  - {id: vother_absmax,    table: abs_max, param: "Voltage", symbol: V, conditions: "All other pins", min: -0.3, typ: null, max: 5.5, unit: V, page: 5}
+  - {id: iin_absmax,       table: abs_max, param: "Input current (DC)", symbol: IIN, conditions: "IN", min: null, typ: null, max: 1.1, unit: A, page: 5}
+  - {id: isys_absmax,      table: abs_max, param: "SYS discharge current (DC)", symbol: ISYS, conditions: "SYS", min: null, typ: null, max: 3.125, unit: A, page: 5}
+  - {id: isink_stat_absmax, table: abs_max, param: "Output sink current", symbol: ISINK, conditions: "STAT1, STAT2", min: null, typ: null, max: 20, unit: mA, page: 5}
+  - {id: tj_absmax,        table: abs_max, param: "Junction temperature", symbol: TJ, conditions: "", min: -40, typ: null, max: 150, unit: "°C", page: 5}
+  - {id: tstg_absmax,      table: abs_max, param: "Storage temperature", symbol: Tstg, conditions: "", min: -65, typ: null, max: 150, unit: "°C", page: 5}
+
+  # ---- 5.3 열 정보 (5쪽, DLH 10핀). min/typ/max 구분 없는 한 열이라 typ에 둠
+  - {id: th_rja,  table: thermal, param: "Junction-to-ambient thermal resistance (JEDEC)", symbol: RθJA, conditions: "DLH (10 pins)", min: null, typ: 68.3, max: null, unit: "°C/W", page: 5}
+  - {id: th_rjct, table: thermal, param: "Junction-to-case (top) thermal resistance", symbol: RθJC(top), conditions: "DLH (10 pins)", min: null, typ: 77.2, max: null, unit: "°C/W", page: 5}
+  - {id: th_rjb,  table: thermal, param: "Junction-to-board thermal resistance", symbol: RθJB, conditions: "DLH (10 pins)", min: null, typ: 34.7, max: null, unit: "°C/W", page: 5}
+  - {id: th_pjt,  table: thermal, param: "Junction-to-top characterization parameter", symbol: ΨJT, conditions: "DLH (10 pins)", min: null, typ: 2.0, max: null, unit: "°C/W", page: 5}
+  - {id: th_pjb,  table: thermal, param: "Junction-to-board characterization parameter", symbol: ΨJB, conditions: "DLH (10 pins)", min: null, typ: 34.7, max: null, unit: "°C/W", page: 5}
+  - {id: th_rjcb, table: thermal, param: "Junction-to-case (bottom) thermal resistance", symbol: RθJC(bot), conditions: "DLH (10 pins)", min: null, typ: 10.7, max: null, unit: "°C/W", page: 5}
+
+  # ---- 5.4 권장 동작 조건 (5·6쪽). NOM 칸은 모두 비어 있음
+  - {id: vbat_roc, table: recommended, param: "Battery voltage range", symbol: VBAT, conditions: "", min: 2.2, typ: null, max: 4.6, unit: V, page: 5}
+  - {id: vin_roc,  table: recommended, param: "Input voltage range", symbol: VIN, conditions: "표에 쓰인 그대로. VIN_OP(6쪽) 3.6~18V, 7.3절(23쪽) 3.3V~18V와 다름", min: 2.7, typ: null, max: 5.5, unit: V, page: 5}
+  - {id: iin_roc,  table: recommended, param: "Input current range (IN to SYS)", symbol: IIN, conditions: "", min: null, typ: null, max: 1.1, unit: A, page: 5}
+  - {id: ibat_roc, table: recommended, param: "Battery discharge current (BAT to SYS)", symbol: IBAT, conditions: "", min: null, typ: null, max: 3.125, unit: A, page: 5}
+  - {id: tj_roc,   table: recommended, param: "Operating junction temperature range", symbol: TJ, conditions: "", min: -40, typ: null, max: 125, unit: "°C", page: 6}
+
+  # ---- 5.5 전기 특성 (6~8쪽). 표 머리 조건: VIN = 5 V, VBAT = 3.6 V. -40°C < TJ < 125°C unless otherwise noted. Typical data at TJ = 25°C
+  # INPUT CURRENTS (6쪽)
+  - {id: iq_in,      table: electrical, param: "Input supply quiescent current", symbol: IQ_IN, conditions: "VBAT = 3.6V, VIN = 5V, Charge enabled, ICHG = 0mA, SYSREG = 4.5V", min: null, typ: 0.75, max: 1, unit: mA, page: 6}
+  - {id: isleep_in,  table: electrical, param: "Sleep mode input current", symbol: ISLEEP_IN, conditions: "VIN = 3.6V, VBAT = 3.7V", min: null, typ: 30, max: null, unit: "µA", page: 6}
+  - {id: iq_bat,     table: electrical, param: "Battery quiescent current", symbol: IQ_BAT, conditions: "VIN < VUVLO, VBAT = 3.6V, 0°C < TJ < 85°C", min: null, typ: 4, max: 5, unit: "µA", page: 6}
+  - {id: ibat_fact,  table: electrical, param: "Battery discharge current in factory mode", symbol: IBAT_FACT, conditions: "VBAT = 3.6V, 0°C < TJ < 85°C", min: null, typ: 3.2, max: 5, unit: "µA", page: 6}
+  # POWER-PATH MANAGEMENT AND INPUT (6쪽)
+  - {id: vin_op,       table: electrical, param: "Input voltage operating range", symbol: VIN_OP, conditions: "", min: 3.6, typ: null, max: 18, unit: V, page: 6}
+  - {id: vin_uvloz,    table: electrical, param: "Exit input undervoltage lockout", symbol: VIN_UVLOZ, conditions: "VIN rising", min: null, typ: null, max: 3, unit: V, page: 6}
+  - {id: vin_uvlo,     table: electrical, param: "Enter input undervoltage lockout", symbol: VIN_UVLO, conditions: "VIN falling", min: null, typ: null, max: 2.7, unit: V, page: 6}
+  - {id: vin_lowv,     table: electrical, param: "VIN threshold to start charging", symbol: VIN_LOWV, conditions: "VIN rising", min: null, typ: 3, max: 3.15, unit: V, page: 6}
+  - {id: vin_lowvz,    table: electrical, param: "VIN threshold to stop charging", symbol: VIN_LOWVZ, conditions: "VIN falling", min: null, typ: 2.95, max: 3.1, unit: V, page: 6}
+  - {id: vin_porz,     table: electrical, param: "VIN threshold to enter factory mode", symbol: VIN_PORZ, conditions: "VIN falling", min: 1.09, typ: 1.3, max: 1.66, unit: V, page: 6}
+  - {id: vsleepz_dpm1, table: electrical, param: "Exit sleep mode threshold", symbol: VSLEEPZ, conditions: "VIN rising, VIN - VBAT, VBAT = 4V, VINDPM_ACTIVE = 1", min: 122, typ: 152, max: 188, unit: mV, page: 6}
+  - {id: vsleepz_dpm0, table: electrical, param: "Exit sleep mode threshold", symbol: VSLEEPZ, conditions: "VIN rising, VIN - VBAT, VBAT = 4V, VINDPM_ACTIVE = 0", min: 168, typ: 208, max: 262, unit: mV, page: 6}
+  - {id: vsleep_dpm1,  table: electrical, param: "Enter sleep mode threshold", symbol: VSLEEP, conditions: "VIN falling, VIN - VBAT, VBAT = 4V, VINDPM_ACTIVE = 1", min: null, typ: 82, max: null, unit: mV, page: 6}
+  - {id: vsleep_dpm0,  table: electrical, param: "Enter sleep mode threshold", symbol: VSLEEP, conditions: "VIN falling, VIN - VBAT, VBAT = 4V, VINDPM_ACTIVE = 0", min: null, typ: 82, max: null, unit: mV, page: 6}
+  - {id: vsleep,       table: electrical, param: "Enter sleep mode threshold", symbol: VSLEEP, conditions: "VIN falling, VIN - VBAT, VBAT = 4V (VINDPM_ACTIVE 조건 없는 줄, 표에 그대로)", min: null, typ: 82, max: null, unit: mV, page: 6}
+  - {id: vsleepz,      table: electrical, param: "Exit sleep mode threshold", symbol: VSLEEPZ, conditions: "VIN rising, VIN - VBAT, VBAT = 4V (VINDPM_ACTIVE 조건 없는 줄, 표에 그대로)", min: 110, typ: 152, max: 188, unit: mV, page: 6}
+  - {id: vin_ovp,      table: electrical, param: "VIN overvoltage rising threshold", symbol: VIN_OVP, conditions: "VIN rising", min: 18, typ: 18.5, max: 19, unit: V, page: 6}
+  - {id: vin_ovp_hys,  table: electrical, param: "VIN overvoltage hysteresis", symbol: VIN_OVP_HYS, conditions: "VIN falling", min: null, typ: 500, max: null, unit: mV, page: 6}
+  - {id: ibat_ocp,     table: electrical, param: "BATOCP (reverse OCP only)", symbol: IBAT_OCP, conditions: "VBAT = 4V", min: null, typ: 3.13, max: null, unit: A, page: 6}
+  - {id: ibat_ocpacc,  table: electrical, param: "BATOCP accuracy", symbol: IBAT_OCPACC, conditions: "IBAT = 3.125A, TJ = 27°C", min: null, typ: null, max: 18, unit: "%", page: 6}
+  - {id: vbsup1,       table: electrical, param: "Enter supplement mode threshold", symbol: VBSUP1, conditions: "VBAT = 3.6V, VBAT > VBUVLO, VSYS < VBAT - VBSUP1", min: null, typ: 40, max: null, unit: mV, page: 6}
+  - {id: vbsup2,       table: electrical, param: "Exit supplement mode threshold", symbol: VBSUP2, conditions: "VBAT > VBUVLO, VSYS > VBAT - VBSUP2", min: null, typ: 20, max: null, unit: mV, page: 6}
+  - {id: ilim_100,     table: electrical, param: "Input current limit", symbol: ILIM, conditions: "VIN = 5V, ILIM = 100mA", min: 80, typ: 90, max: 98, unit: mA, page: 6}
+  - {id: ilim_500,     table: electrical, param: "Input current limit", symbol: ILIM, conditions: "VIN = 5V, ILIM = 500mA", min: 450, typ: 475, max: 498, unit: mA, page: 6}
+  - {id: ilim_1050,    table: electrical, param: "Input current limit", symbol: ILIM, conditions: "VIN = 5V, ILIM = 1050mA", min: 995, typ: 1050, max: 1100, unit: mA, page: 6}
+  - {id: vindpm_track, table: electrical, param: "VIN threshold offset for when input current is reduced and when VBAT > 3.5V", symbol: VINDPM_TRACK, conditions: "VINDPM target = VBAT + VINDPM_TRACK", min: null, typ: 330, max: null, unit: mV, page: 6}
+  # (7쪽) 머리 없는 첫 묶음
+  - {id: vdppm,        table: electrical, param: "VSYS threshold when charge current is reduced", symbol: VDPPM, conditions: "VBAT = 3.6V, VSYS = VDPPM + VBAT before charge current is reduced", min: null, typ: 0.1, max: null, unit: V, page: 7}
+  - {id: vsys_reg,     table: electrical, param: "SYS regulation voltage", symbol: VSYS_REG, conditions: "VIN = 5V, VBATREG ≤ 4.3V", min: null, typ: 4.5, max: null, unit: V, page: 7}
+  - {id: vsys_reg_acc, table: electrical, param: "SYS regulation accuracy", symbol: VSYS_REG_ACC, conditions: "VIN = 5V, VBAT = 3.6V, RSYS = 100Ω", min: -2, typ: null, max: 2, unit: "%", page: 7}
+  - {id: vminsys,      table: electrical, param: "Minimum VSYS when in battery tracking mode", symbol: VMINSYS, conditions: "VBAT < 3.6V", min: null, typ: 3.8, max: null, unit: V, page: 7}
+  - {id: rsys_pd,      table: electrical, param: "SYS pull-down resistance", symbol: RSYS_PD, conditions: "VSYS = 3.6V", min: null, typ: 20, max: null, unit: "Ω", page: 7}
+  - {id: vsys_short,   table: electrical, param: "VSYS threshold for detecting SYS_SHORT condition has occurred", symbol: VSYS_SHORT, conditions: "200mV hysteresis", min: null, typ: 1.6, max: null, unit: V, page: 7}
+  # BATTERY CHARGER (7~8쪽)
+  - {id: ron_bat,      table: electrical, param: "Battery FET on-resistance", symbol: RON_BAT, conditions: "VBAT = 4.5V, IBAT = 400mA", min: null, typ: 115, max: 140, unit: "mΩ", page: 7}
+  - {id: ron_in,       table: electrical, param: "Input FET on-resistance", symbol: RON_IN, conditions: "VIN = 5V, IIN = 1A", min: null, typ: 330, max: 470, unit: "mΩ", page: 7}
+  - {id: vreg_range,   table: electrical, param: "Typical BAT charge voltage regulation range", symbol: VREG_RANGE, conditions: "", min: 3.6, typ: null, max: 4.4, unit: V, page: 7}
+  - {id: vreg_acc,     table: electrical, param: "BAT charge voltage accuracy, summary for all settings", symbol: VREG_ACC, conditions: "All VBATREG settings, typical measurement at VBATREG = 4.2V", min: -0.5, typ: null, max: 0.5, unit: "%", page: 7}
+  - {id: ichg_range,   table: electrical, param: "Typical charge current regulation range", symbol: ICHG_RANGE, conditions: "VBAT > VLOWV", min: 5, typ: null, max: 1000, unit: mA, page: 7}
+  - {id: viset,        table: electrical, param: "ISET pin voltage when in regulation", symbol: VISET, conditions: "IBAT = ICHG", min: null, typ: 1, max: null, unit: V, page: 7}
+  - {id: kiset,        table: electrical, param: "Charge current setting factor, ICHG = KISET / RISET", symbol: KISET, conditions: "10mA < ICHG < 1000mA", min: 285, typ: 300, max: 315, unit: "AΩ", page: 7}
+  - {id: ichg_acc,     table: electrical, param: "Charge current accuracy", symbol: ICHG_ACC, conditions: "VIN = 5V, fast charge current ≥ 40mA", min: -10, typ: null, max: 10, unit: "%", page: 7}
+  - {id: ichg_800,     table: electrical, param: "Charge current accuracy at 800 mA", symbol: ICHG, conditions: "RISET = 375Ω, VBAT = 3.8V", min: 720, typ: 800, max: 880, unit: mA, page: 7}
+  - {id: ichg_500,     table: electrical, param: "Charge current accuracy at 500 mA", symbol: ICHG, conditions: "RISET = 600Ω, VBAT = 3.8V", min: 450, typ: 500, max: 550, unit: mA, page: 7}
+  - {id: ichg_150,     table: electrical, param: "Charge current accuracy at 150 mA", symbol: ICHG, conditions: "RISET = 2.0kΩ, VBAT = 3.8V", min: 135, typ: 150, max: 165, unit: mA, page: 7}
+  - {id: ichg_10,      table: electrical, param: "Charge current accuracy at 10 mA", symbol: ICHG, conditions: "RISET = 30kΩ, VBAT = 3.8V", min: 9, typ: 10, max: 11, unit: mA, page: 7}
+  - {id: iprechg,      table: electrical, param: "Typical precharge current, as percentage of ICHG", symbol: IPRECHG, conditions: "VBAT < VLOWV", min: null, typ: 20, max: null, unit: "%", page: 7}
+  - {id: iprechg_acc,  table: electrical, param: "Precharge current accuracy", symbol: IPRECHG_ACC, conditions: "Fast charge current ≥ 40mA", min: -10, typ: null, max: 10, unit: "%", page: 7}
+  - {id: iprechg_800,  table: electrical, param: "Precharge current accuracy at ICHG = 800 mA", symbol: IPRECHG_ACC, conditions: "RISET = 375Ω, VBAT = 2.5V", min: 144, typ: 160, max: 176, unit: mA, page: 7}
+  - {id: iprechg_500,  table: electrical, param: "Precharge current accuracy at ICHG = 500 mA", symbol: IPRECHG_ACC, conditions: "RISET = 600Ω, VBAT = 2.5V", min: 90, typ: 100, max: 110, unit: mA, page: 7}
+  - {id: iprechg_150,  table: electrical, param: "Precharge current accuracy at ICHG = 150 mA", symbol: IPRECHG_ACC, conditions: "RISET = 2.0kΩ, VBAT = 2.5V", min: 26.5, typ: 30, max: 34.5, unit: mA, page: 7}
+  - {id: iprechg_10,   table: electrical, param: "Precharge current accuracy at ICHG = 10 mA", symbol: IPRECHG_ACC, conditions: "RISET = 30kΩ, VBAT = 2.5V", min: 1.6, typ: 2, max: 2.4, unit: mA, page: 7}
+  - {id: iterm,        table: electrical, param: "Typical termination current, as percentage of ICHG", symbol: ITERM, conditions: "VBAT = VBATREG", min: null, typ: 10, max: null, unit: "%", page: 7}
+  - {id: iterm_acc,    table: electrical, param: "Termination current accuracy", symbol: ITERM_ACC, conditions: "IBAT = 3mA (ICHG = 150mA) TJ = 25°C", min: -15, typ: null, max: 10, unit: "%", page: 7}
+  - {id: vlowv,        table: electrical, param: "Precharge to fast charge transition threshold", symbol: VLOWV, conditions: "VBAT rising", min: 2.9, typ: 3, max: 3.1, unit: V, page: 7}
+  - {id: vlowv_hys,    table: electrical, param: "Battery LOWV hysteresis", symbol: VLOWV_HYS, conditions: "", min: null, typ: 100, max: null, unit: mV, page: 7}
+  - {id: vbuvlo,       table: electrical, param: "Battery UVLO", symbol: VBUVLO, conditions: "VBAT falling", min: null, typ: 3, max: null, unit: V, page: 7}
+  - {id: vbuvlo_hys_vin5, table: electrical, param: "Battery UVLO hysteresis", symbol: VBUVLO_HYS, conditions: "VBAT rising, VIN = 5V", min: 110, typ: 150, max: 190, unit: mV, page: 7}
+  - {id: vbuvlo_hys_vin0, table: electrical, param: "Battery UVLO hysteresis", symbol: VBUVLO_HYS, conditions: "VBAT rising, VIN = 0V", min: 90, typ: 150, max: 210, unit: mV, page: 7}
+  - {id: vrch,         table: electrical, param: "Battery recharge threshold", symbol: VRCH, conditions: "VIN = 5V, Charge enabled, VBAT falling from VBATREG", min: null, typ: 100, max: null, unit: mV, page: 7}
+  - {id: vbatsc,       table: electrical, param: "Short on battery threshold for trickle charge, VBAT rising", symbol: VBATSC, conditions: "", min: 1.6, typ: 1.8, max: 2.0, unit: V, page: 8}
+  - {id: vbatsc_hys,   table: electrical, param: "Battery short circuit voltage hysteresis", symbol: VBATSC_HYS, conditions: "", min: null, typ: 200, max: null, unit: mV, page: 8}
+  - {id: ibatsc,       table: electrical, param: "Trickle charge current", symbol: IBATSC, conditions: "VBAT < VBATSC", min: null, typ: 7, max: null, unit: mA, page: 8}
+  - {id: riset_short,  table: electrical, param: "Resistor value considered short", symbol: RISET_SHORT, conditions: "RISET below this range at startup, charger does not initiate charge, power cycle or CE toggle to reset", min: null, typ: null, max: 264, unit: "Ω", page: 8}
+  # TEMPERATURE REGULATION AND TEMPERATURE SHUTDOWN (8쪽)
+  - {id: treg,          table: electrical, param: "Typical junction temperature regulation", symbol: TREG, conditions: "", min: null, typ: 100, max: null, unit: "°C", page: 8}
+  - {id: tshut_rising,  table: electrical, param: "Thermal shutdown rising threshold", symbol: TSHUT_RISING, conditions: "Temperature increasing", min: null, typ: 150, max: null, unit: "°C", page: 8}
+  - {id: tshut_falling, table: electrical, param: "Thermal shutdown falling threshold", symbol: TSHUT_FALLING, conditions: "Temperature decreasing", min: null, typ: 135, max: null, unit: "°C", page: 8}
+  # BATTERY NTC MONITOR (8쪽)
+  - {id: vhot_entry,  table: electrical, param: "High temperature trip point", symbol: VHOT_ENTRY, conditions: "Battery charging, VTS/MR falling", min: 0.1050, typ: 0.1150, max: 0.1250, unit: V, page: 8}
+  - {id: vcold_entry, table: electrical, param: "Low temperature trip point", symbol: VCOLD_ENTRY, conditions: "Battery charging, VTS/MR rising", min: 0.9575, typ: 1.0075, max: 1.0575, unit: V, page: 8}
+  - {id: vhot_exit,   table: electrical, param: "Hysteresis on high trip point", symbol: VHOT_EXIT, conditions: "Battery charging, VTS/MR rising from VHOT_ENTRY", min: 0.1250, typ: 0.1350, max: 0.1450, unit: V, page: 8}
+  - {id: vcold_exit,  table: electrical, param: "Hysteresis on low trip point", symbol: VCOLD_EXIT, conditions: "Battery charging, VTS/MR falling from VCOLD_ENTRY", min: 0.7775, typ: 0.8200, max: 0.8600, unit: V, page: 8}
+  # PUSHBUTTON TIMERS AND THRESHOLDS (8쪽)
+  - {id: itsmr,       table: electrical, param: "Adapter present", symbol: ITSMR, conditions: "", min: 36.5, typ: 38, max: 39.5, unit: "µA", page: 8}
+  - {id: vtsmr,       table: electrical, param: "TSMR voltage to detect a button press event, adapter present", symbol: VTSMR, conditions: "", min: null, typ: null, max: 90, unit: mV, page: 8}
+  - {id: tlpress,     table: electrical, param: "Long press timer. Time from button press detection to long press action.", symbol: tLPRESS, conditions: "", min: null, typ: 10, max: null, unit: s, page: 8}
+  # BATTERY CHARGING TIMERS (8쪽)
+  - {id: tmaxchg,     table: electrical, param: "Charge safety timer", symbol: tMAXCHG, conditions: "", min: null, typ: 360, max: null, unit: min, page: 8}
+  # LOGIC PINS (8쪽)
+  - {id: vil_ce,      table: electrical, param: "Input low threshold level", symbol: VIL, conditions: "VPULLUP = 1.8V, CE pin", min: null, typ: null, max: 0.4, unit: V, page: 8}
+  - {id: vih_ce,      table: electrical, param: "Input high threshold level", symbol: VIH, conditions: "VPULLUP = 1.8V, CE pin", min: 1.3, typ: null, max: null, unit: V, page: 8}
+  - {id: vol_stat,    table: electrical, param: "Output low threshold level", symbol: VOL, conditions: "IL = 5mA, sink current, VPULLUP = 3.3V, STAT1, STAT2 pins", min: null, typ: null, max: 0.4, unit: V, page: 8}
+  - {id: ilkg_stat,   table: electrical, param: "High-level leakage current", symbol: ILKG, conditions: "VPULLUP = 3.3V, STAT1, STAT2 pins", min: null, typ: null, max: 1, unit: "µA", page: 8}

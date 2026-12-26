@@ -1,0 +1,209 @@
+# TPS7A20285PDBVR 근거 묶음 — 전형 회로·설계 지침·핀 (2026-12-26).
+# 쪽 번호는 PDF 쪽(1부터). quote는 scripts/ds_figure.py text 출력과 같은 글자로 적었다.
+# 이 품번: VOUT 2.85V 고정, 능동 출력 방전(P), DBV(SOT-23-5). 출력 고정형이라 설정 저항이 없다(derive 없음).
+# DQN(X2SON) 전용 지침(열 패드 바로 아래 비아 금지 p31, 열 패드 납땜 p29)은 이 패키지에 없는 패드라 옮기지 않았다.
+# 글자 주의: p5 각주와 p31 설계 절차의 µ는 U+03BC(그리스 mu), p30·p31 나머지는 U+00B5. quote는 text 출력 그대로다.
+mpn: TPS7A20285PDBVR
+documents:
+  - id: ds
+    kind: datasheet
+    title: "TPS7A20 300mA, Ultra-Low-Noise, Low-IQ, High PSRR LDO (SBVS338H, 2024-07 개정)"
+    file: LDO_TexasInstruments_TPS7A20285PDBVR.pdf
+    sha256: 3b7c1495906b88f48223f21a9bba1aad2f1d90a673fc3394aa6b5b5ece52ff53
+    url: https://www.ti.com/lit/gpn/TPS7A20
+    retrieved: "2026-12-26"
+    note: "PDF는 projects/parts-ref-run/02-PCB/05-Datasheet/TPS7A20285PDBVR/ 에 게시판이 받아 둔 것. url은 제품 페이지가 가리키는 같은 문서"
+searched: >-
+  2026-12-26 웹 검색 1회와 제품 페이지 1회. ① WebSearch "TPS7A20 evaluation module user's guide TI" → 이 부품 전용 EVM 설명서는
+  나오지 않음. ② WebFetch https://www.ti.com/product/TPS7A20 → 기술 문서는 데이터시트(Rev. H), 백서 3건(SLVAFX0 LDO 기동 시간,
+  SLYY222 저잡음 전원, SLYY206 정지 전류 — 일반 해설, 부품 전용 아님), 범용 LDO 평가 보드 MULTIPKGLDOEVM-823(SBVU035, 여러 LDO 공용)뿐.
+  부품 전용 응용 노트는 없음. 범용 문서는 이 부품의 설계 요구를 주지 않아 내려받지 않았고, 근거는 데이터시트 하나다.
+typical:
+  - id: fig7_4
+    doc: ds
+    figure: "Figure 7-4. TPS7A20 Typical Application"
+    page: 30
+    conditions:
+      VIN: {min: 3.1, max: 3.6, unit: V}
+      IOUT: {max: 200, unit: mA}
+      TA: {max: 85, unit: "°C"}
+    conditions_note: "표 7-1(p30) Design Parameters: Input voltage range 3.1V to 3.6V, Output voltage 2.8V, Output current 200mA, Maximum ambient temperature 85°C. 설계 예는 2.8V 품번(TPS7A2028, p31)이라 이 품번(2.85V)과 출력 전압이 다르다 — VOUT은 conditions에 넣지 않음. 부하는 200mA까지로 적음(하한 없음)"
+    parts:
+      - {name: CIN, role: "IN–GND 입력 캐패시터 (안정에는 불필요, 권장 — p5 각주 2)", value: 1.0, unit: uF, required: false, quote: "1.0 µF"}
+      - {name: COUT, role: "OUT–GND 출력 캐패시터", value: 1.0, unit: uF, required: true, quote: "1.0 µF"}
+    pins:
+      - {pin: IN, connect: "입력 전원(INPUT), CIN", page: 30, quote: "INPUT"}
+      - {pin: EN, connect: "ENABLE 제어 신호", page: 30, quote: "ENABLE"}
+      - {pin: OUT, connect: "출력(OUTPUT), COUT", page: 30, quote: "OUTPUT"}
+      - {pin: GND, connect: "접지", page: 30, quote: "GND", conditions_apply: false}
+      - {pin: N/C, connect: "내부 연결 없음 (DBV 4번, 그림에 없음)", page: 4, quote: "No internal electrical connection.", conditions_apply: false}
+guidelines:
+  # ---- 수치가 있는 요구
+  - id: vin_range
+    class: rating
+    text: "입력 전원 전압 범위 1.6V~6.0V"
+    param: VIN
+    min: 1.6
+    max: 6.0
+    unit: V
+    source: {doc: ds, page: 31, quote: "operate from an input supply voltage range of 1.6V to 6.0V"}
+  - id: vin_headroom
+    class: rail
+    text: "정상 조정·최적 동적 성능에는 입력이 VOUT(nom)+0.3V와 1.6V 중 큰 값 이상 (이 품번: 2.85+0.3 = 3.15V)"
+    source: {doc: ds, page: 31, quote: "the input supply must be at least VOUT(nom) + 0.3V or 1.6V, whichever is greater"}
+  - id: cin_min
+    class: rail
+    text: "입력 전원 임피던스를 낮추려면 1µF 이상 입력 캐패시터 (특히 과도 때)"
+    param: CIN
+    min: 1
+    unit: uF
+    source: {doc: ds, page: 31, quote: "TI highly recommends using a 1µF or greater input capacitor"}
+  - id: cin_eff_min
+    class: rail
+    text: "입력 캐패시터는 안정에 필요하지 않으나, 전원 저항·인덕턴스 영향을 막으려 실효 0.47µF 이상 권장"
+    param: "CIN (effective)"
+    min: 0.47
+    unit: uF
+    source: {doc: ds, page: 5, quote: "an input capacitor with an effective value of 0.47 μF minimum is"}
+  - id: cout_eff_min
+    class: rail
+    text: "안정을 위해 실효 출력 캐패시턴스 0.47µF 이상"
+    param: "COUT (effective)"
+    min: 0.47
+    unit: uF
+    source: {doc: ds, page: 5, quote: "Effective output capacitance of 0.47 μF minimum"}
+  - id: cout_eff_max
+    class: rail
+    text: "안정을 위해 실효 출력 캐패시턴스 200µF 이하"
+    param: "COUT (effective)"
+    max: 200
+    unit: uF
+    source: {doc: ds, page: 5, quote: "and 200 μF maximum is required for stability"}
+  - id: cout_min_design
+    class: rail
+    text: "안정·부하 과도 응답을 위해 출력 캐패시터 최소 1.0µF 권장 (설계 예)"
+    param: COUT
+    min: 1.0
+    unit: uF
+    source: {doc: ds, page: 31, quote: "A minimum 1.0μF output capacitor is also recommended for stability"}
+  - id: cap_derate
+    class: rail
+    text: "세라믹 캐패시터 실효 용량은 전압·온도로 최대 50%까지 줄어든다고 본다 (권장 값은 이 감소를 반영한 것)"
+    param: derating
+    max: 50
+    unit: "%"
+    source: {doc: ds, page: 27, quote: "expect the effective capacitance to decrease by as much as 50%"}
+  - id: cin_source_impedance
+    class: rail
+    text: "전원 임피던스가 0.5Ω보다 크면 입력 캐패시터 권장"
+    param: "source impedance"
+    min: 0.5
+    unit: "Ω"
+    source: {doc: ds, page: 27, quote: "is recommended if the source impedance is greater than 0.5 Ω"}
+  - id: reverse_current
+    class: protection
+    text: "역전류는 정격 전류의 5% 이하, 짧은 시간만 (역전류는 소자를 손상시킬 수 있음)"
+    param: "reverse current"
+    max: 5
+    unit: "%"
+    source: {doc: ds, page: 26, quote: "Limit reverse current to no more than 5% of the device rated current for a"}
+  # ---- 수치가 없는 요구
+  - id: cap_dielectric
+    class: rail
+    text: "X7R·X5R·C0G 세라믹 사용, Y5V는 용량 변동이 커서 피함"
+    source: {doc: ds, page: 27, quote: "Y5V-rated capacitors is discouraged"}
+  - id: cin_far_source
+    class: rail
+    text: "크고 빠른 부하·라인 과도가 예상되거나 전원에서 몇 cm 넘게 떨어지면 최소보다 큰 입력 캐패시터"
+    source: {doc: ds, page: 27, quote: "located more than a few centimeters from the input power source."}
+  - id: cout_in_roc
+    class: rail
+    text: "출력 캐패시터는 권장 동작 조건 표의 범위 안에서 사용"
+    source: {doc: ds, page: 27, quote: "Use an output capacitor within the range specified in the Recommended Operating"}
+  - id: input_supply_clean
+    class: rail
+    text: "입력 전원은 잘 조정되고 잡음이 없어야 함"
+    source: {doc: ds, page: 31, quote: "be well regulated and free of spurious noise."}
+  - id: en_to_in
+    class: setting
+    text: "출력을 따로 켜고 끌 필요가 없으면 EN을 IN에 연결"
+    source: {doc: ds, page: 24, quote: "of the output voltage is not needed, connect EN to IN."}
+  - id: en_floating_off
+    class: setting
+    text: "EN이 떠 있으면 내부 풀다운(REN(PULLDOWN))이 EN을 낮춰 소자가 꺼진다 — 켜려면 EN을 VEN(HI) 위로 구동"
+    source: {doc: ds, page: 24, quote: "When the enable pin is floating, the REN(PULLDOWN) is"}
+  - id: normal_vin_above_dropout
+    class: rail
+    text: "정상 조정에는 VIN > VOUT(nom) + VDO (아니면 드롭아웃 모드, 출력이 입력을 따라감)"
+    source: {doc: ds, page: 26, quote: "greater than the nominal output voltage plus the dropout voltage"}
+  - id: dropout_transient
+    class: rail
+    text: "드롭아웃 중 라인·부하 과도는 출력 편차가 크다"
+    source: {doc: ds, page: 26, quote: "transients in dropout can result in large output-voltage deviations."}
+  - id: dropout_exit_overshoot
+    class: rail
+    text: "정상 드롭아웃에서 VIN이 VOUT(NOM)+VDO 이상으로 돌아오면 출력이 잠시 오버슈트할 수 있음"
+    source: {doc: ds, page: 26, quote: "the output voltage can overshoot for a short period of time"}
+  - id: discharge_not_rely
+    class: protection
+    text: "입력이 무너진 뒤 큰 출력 캐패시턴스를 능동 방전 회로로 빼는 것에 의존하지 않는다 (출력→입력 역전류 위험)"
+    source: {doc: ds, page: 26, quote: "Do not rely on the active discharge circuit for discharging a large amount"}
+  - id: tj_limit
+    class: power
+    text: "신뢰성을 위해 접합 온도를 권장 동작 조건의 최대(125°C) 이하로 — 열 차단을 계속 반복시키지 않는다"
+    source: {doc: ds, page: 25, quote: "limit the junction temperature to the maximum listed in the Recommended"}
+  - id: tsd_startup
+    class: startup
+    text: "큰 VIN–VOUT 차나 큰 출력 캐패시터 돌입 전류로 기동 중 열 차단이 걸려 기동이 끝나지 않을 수 있음"
+    source: {doc: ds, page: 25, quote: "the thermal shutdown protection disables the device before startup"}
+  - id: pd_estimate
+    class: power
+    text: "소비 전력 PD = (VIN – VOUT) × IOUT, TJ = TA + RθJA × PD로 열 확인 (식 2·3)"
+    source: {doc: ds, page: 28, quote: "PD = (VIN – VOUT) × IOUT"}
+  - id: pcb_heat_sources
+    class: power
+    text: "레귤레이터 둘레 PCB 영역에 다른 발열 소자를 두지 않는다"
+    source: {doc: ds, page: 28, quote: "must be as free as possible of other heat-generating devices"}
+  - id: layout_caps_close
+    class: rail
+    text: "입력·출력 캐패시터를 소자에 최대한 가깝게 (IN·GND, OUT·GND 핀 가까이)"
+    source: {doc: ds, page: 31, quote: "Place input and output capacitors as close to the device as possible."}
+  - id: layout_copper_planes
+    class: power
+    text: "열 성능을 위해 소자 연결에 구리 면 사용"
+    source: {doc: ds, page: 31, quote: "Use copper planes for device connections to optimize thermal performance."}
+  - id: layout_thermal_vias
+    class: power
+    text: "소자 둘레에 열 비아를 두어 열을 분산"
+    source: {doc: ds, page: 31, quote: "Place thermal vias around the device to distribute the heat."}
+# 핀 표(DBV 5핀 SOT-23). SBVS338H p4 Pin Functions: X2SON, SOT-23의 SOT-23 열(IN 1, GND 2, EN 3, N/C 4, OUT 5)과 Figure 4-4 DBV 상면도.
+pinmap:
+  - {num: "1", name: IN, page: 4}
+  - {num: "2", name: GND, page: 4}
+  - {num: "3", name: EN, page: 4}
+  - {num: "4", name: N/C, page: 4}
+  - {num: "5", name: OUT, page: 4}
+# Codex 독립 대조 (codex.parts_ref R-20261226-0002, ref_diff.json: 같음 244, 불일치 16, Codex 미추출 2). 모두 원문을 다시 읽어 내 값을 남겼다.
+codex:
+  status: done
+  date: "2026-12-26"
+  note: "불일치 16 + 미추출 2 = 18건, 고침 0·남김 18"
+  kept:
+    - {key: rows.vdo_0v8.max, note: "p6 전기 특성 표 그림(crop 57,290,555,660): VDO 7줄 값은 모두 MAX 열 맨 오른쪽 칸에 있고 TYP 칸은 비어 있다. Codex는 TYP으로 읽음"}
+    - {key: rows.vdo_0v8.typ, note: "p6 그림: TYP 칸 비어 있음 (위와 같음)"}
+    - {key: rows.vdo_1v0.max, note: "p6 그림: MAX 열 490"}
+    - {key: rows.vdo_1v0.typ, note: "p6 그림: TYP 칸 비어 있음"}
+    - {key: rows.vdo_1v2.max, note: "p6 그림: MAX 열 355"}
+    - {key: rows.vdo_1v2.typ, note: "p6 그림: TYP 칸 비어 있음"}
+    - {key: rows.vdo_1v5.max, note: "p6 그림: MAX 열 200"}
+    - {key: rows.vdo_1v5.typ, note: "p6 그림: TYP 칸 비어 있음"}
+    - {key: rows.vdo_1v5_dbv.max, note: "p6 그림: MAX 열 205"}
+    - {key: rows.vdo_1v5_dbv.typ, note: "p6 그림: TYP 칸 비어 있음"}
+    - {key: rows.vdo_2v5.max, note: "p6 그림: MAX 열 140. p1 Features '140mV (max) at 300mA (VOUT = 3.3V)', p31 '140mV maximum'도 최대값으로 적음"}
+    - {key: rows.vdo_2v5.typ, note: "p6 그림: TYP 칸 비어 있음"}
+    - {key: rows.vdo_2v5_dbv.max, note: "p6 그림: MAX 열 145. p1 Features '145mV (max) at 300mA (VOUT = 3.3V, DBV)'"}
+    - {key: rows.vdo_2v5_dbv.typ, note: "p6 그림: TYP 칸 비어 있음"}
+    - {key: pinmap.1.name, note: "p4 Figure 4-4 DBV 상면도와 핀 표 SOT-23 열: 1번 IN. Codex 값(OUT)은 X2SON 열(OUT 1)이다"}
+    - {key: pinmap.5.name, note: "p4 Figure 4-4 DBV 상면도와 핀 표 SOT-23 열: 5번 OUT. Codex 값(IN)은 X2SON 열 번호 체계 혼동"}
+    - {key: rows.icl_hi_dqn, note: "Codex 미추출. p7 표 그림(crop 57,105,555,700): 'VOUT ≥ 1.5 V (DQN package)' 줄 360/520/730 mA 있음"}
+    - {key: typical.fig7_4.conditions.IOUT, note: "Codex 미추출. p30 표 7-1 'Output current 200 mA'"}

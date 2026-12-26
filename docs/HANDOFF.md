@@ -1,6 +1,6 @@
 # HANDOFF — claude.ai 대화에서 Claude Code로 이관
 
-> 이전 기록 전체는 `docs/handoff-archive/HANDOFF-2026-12-26.md`에 있다. 아래 (L123) 표기는 그 파일의 줄 번호다. 갱신: 2026-12-26.
+> 이전 기록 전체는 `docs/handoff-archive/HANDOFF-2026-12-26.md`에 있다. 아래 (L123) 표기는 그 파일의 줄 번호다. 갱신: 2026-12-27.
 > Claude Code 세션은 이 문서와 `docs/architecture.md`를 기준으로 이어서 작업한다.
 
 ## 1. 지금까지의 흐름
@@ -25,12 +25,12 @@
 - 충돌 우선순위 (제안: 안전 > DFM > 기구 기능 > 디자인 > 단가)
 - PART-S01에 "재고 충분 + JLCPCB Basic 우선" 추가 여부
 
-## 4. 현재 단계 (2026-12-26, master = origin/master)
+## 4. 현재 단계 (2026-12-27, 통합 PR `main-core` 기준)
 | 에이전트 | 상태 · 병합 | 핵심 한계 |
 |---|---|---|
-| 요구사항 | 완료 11-28, `interview-test` spec v2(계약 v6) 승인 12-26 | 스킬 4단계(`functions[]` 초안 → 승인 표)는 실측함. 새 인터뷰 전체를 v6으로 돌려 본 적은 없음 |
+| 요구사항 | 완료 11-28, `interview-test` spec v3(계약 v6) 승인 12-26 | 스킬 4단계(`functions[]` 초안 → 승인 표)는 실측함. 새 인터뷰 전체를 v6으로 돌려 본 적은 없음 |
 | 버스 | 완료 11-30 | 같은 프로젝트에 `bus.py run` 하나만(잠금), `--once` 중 다른 주제 요청은 `unhandled` (L145, L326) |
-| 부품 parts | 실측 5차 완료, master af8ccda (12-04) | 근거 묶음(`parts_ref`)·Codex 독립 추출 미구현(L171), 풋프린트를 패키지 이름으로만 고름(L395) |
+| 부품 parts | 실측 5차 완료, master af8ccda (12-04). 12-27 근거 묶음 확장 병합 | 근거 묶음 16개(승인 IC·모듈·마이크·LED), `stage.parts_ref`·5개 동시 요청은 시험 프로젝트에서만 확인 |
 | 기구 mech | PR #1·#2(12-11), #3(12-12), #4(12-15), 12-23 bde9e43 | Fusion에 사용자 문서가 열려 있으면 러너 멈춤(L91), 간섭 검사는 구간 분할 필수(L232) |
 | 회로 sch | PR #5(12-17) | 시트 병렬 실행 안 됨(L207), `pin_candidates` 절차는 12-26에 넣었고 무인 실행 전 |
 | 회로 검증 sch-verify | PR #10(12-22), 12-23 병합 | 항목 묶음이 실행마다 달라져 조건 목록으로 고정 중(L461~464), C08·참조 항목(`see`)은 12-26 수정, 새 정의로 실행 전 |
@@ -43,8 +43,8 @@
 
 ## 5. 다음 할 일 (미완만. 항목 번호는 아래 표시의 기준)
 2. **메인 감독을 하위 에이전트와 함께 실행** — 사용자 결정 필요(유료·승인). `--agents main,parts,…`로 범위 확인·게이트 보고서·사건 조치 확인, 카드가 열려 있을 때 멈춤 한계도 본다. 파일: `.claude/agents/main.md`, `scripts/bus_main.py`. 선행: 없음(spec v6 승격은 12-26 완료). 같은 spec을 두 번 돌려 결과가 같은지도 비교한다(6차 실행은 1회뿐). 시험용 `projects/main-run6`의 승인 카드는 답하지 않은 채 남아 있다. 완료: 게이트 보고서와 사건 조치가 기록됨. (L503~504, 12-25 메인 세션 마지막 보고)
-3. **interview-test 회로 검증 잔여 닫기 (①은 12-25 끝, 다음은 ②)** — 사용자 결정 필요. 순서: ①자료 내려받기 — 확보 3(R23 0603WAF0000T5E 정격 1A로 통과 예상, BLM18PG121SN1D, Maxim 90-0031), 없음 3(ES8311 랜드 패턴, Espressif IO 핀 절대 최대, 배터리 DZ603030), "Confidential" 표기가 있는 ES8311 User Guide를 근거로 쓸지는 사용자 결정 ②`parts.select` 비드 교체 조사(B401 ≥ 2A, B1·B2도 고장 전류 3.69A 기준이면 fail이라 포함) ③`sch.revise` 배터리 전압 감지 추가 → 소규모 재배선 ④`blocks.yaml`에 waiver·사유 ⑤`sch.verify` 재실행(12-26에 고친 C08·참조 항목 `see`·`sch`의 `--pins`가 실제 실행에서 지켜지는지도 본다), 열린 카드 `R-20261222-0033`·`R-20261221-0011`·`R-20261222-0018` 답. 파일: `projects/interview-test/02-PCB/_temp/TRIAGE-0007/triage.md`, `04-Project/interview-test/agent/blocks.yaml`. 선행: ④의 문구는 사용자에게 보여 준 뒤. 완료: 카드 3장 닫힘, fail 0·unknown은 시제품 항목으로만. (L465~467, L407)
-5. **부품 에이전트 확장 (`parts-core`)** — 사용자 결정 필요(`ds_figure.py` 결함 중 고칠 것). ①`parts_ref`(근거 묶음 `ref.yaml`) 만들기 + Codex 독립 대조, BQ25185·ESP32 우선 ②시작 전 R4 규칙(`expr`·`limit` 이름 영향 검사) ③풋프린트는 제조사 권장 랜드 우선 문구 ④`parts.md`·`mech.md`의 데이터시트 읽기 순서를 CLAUDE.md ①~④ 참조로. 파일: `.claude/agents/parts.md`·`mech.md`, `scripts/ds_ref.py`, `shared/bus/pipeline.yaml`. 선행: 없음. 완료: BQ25185 `ref.yaml`이 `lint --strict` 통과. (L171, L183, L195, L202, L395, L455)
+3. **interview-test 회로 검증 잔여 닫기 (①은 12-25 끝, 다음은 ②)** — 사용자 결정 필요. 순서: ①자료 내려받기 — 확보 3(R23 0603WAF0000T5E 정격 1A로 통과 예상, BLM18PG121SN1D, Maxim 90-0031), 없음 3(ES8311 랜드 패턴, Espressif IO 핀 절대 최대, 배터리 DZ603030), "Confidential" 표기가 있는 ES8311 User Guide를 근거로 쓸지는 사용자 결정 ②`parts.select` 비드 교체 조사(B401 ≥ 2A, B1·B2도 고장 전류 3.69A 기준이면 fail이라 포함) ③`sch.revise` 배터리 전압 감지 추가 → 소규모 재배선 ④`blocks.yaml`에 waiver·사유 ⑤`sch.verify` 재실행(12-26에 고친 C08·참조 항목 `see`·`sch`의 `--pins`가 실제 실행에서 지켜지는지도 본다), SK6812 입력 High 문턱(0.65×VDD)과 3.3V 로직 여유도 확인, 열린 카드 `R-20261222-0033`·`R-20261221-0011`·`R-20261222-0018` 답. 파일: `projects/interview-test/02-PCB/_temp/TRIAGE-0007/triage.md`, `04-Project/interview-test/agent/blocks.yaml`. 선행: ④의 문구는 사용자에게 보여 준 뒤. 완료: 카드 3장 닫힘, fail 0·unknown은 시제품 항목으로만. (L465~467, L407)
+5. **근거 묶음 잔여** — 승인 IC·모듈·마이크·LED 16개 묶음은 끝(`shared/ds/`, 모두 `lint --strict` 통과). 남은 것: `sch-verify`가 묶음을 판정에 쓰는 개정(설계 11.6의 3번). MAX98357 `RSMALL`은 식 69.2kΩ·그림 69.8kΩ이 달라 비워 둠. 완료: 실제 프로젝트에서 `stage.parts_ref` 1회. (보관 파일 끝 "2026-12-26 부품 에이전트 확장")
 6. **PCB 풋프린트·검증 잔여** — 사용자 결정 필요. ①U4 BQ25185가 KiCad 표준 풋프린트라 TI 권장보다 0.175mm 길다 → `hw` 풋프린트로 교체할지 ②CC1 비아 0.5/0.3 유지 여부 ③J5 Codex 재대조 ④`pcb-verify` 랜드 대조 제거 여부(sch-verify와 중복, 상태 불확실) ⑤새 `hw` 풋프린트 3D 모델 없음 ⑥디버그 패드(TP-M1~M4: EN·BOOT·TXD0·RXD0) 옆에 3.3V·GND 패드 추가, 지그 배열 확정(spec `mcu.debug_connector`). 파일: `shared/kicad/hw.pretty`, `.claude/agents/pcb-verify.md`, `scripts/footprint.py`. 선행: 3(회로가 바뀌면 넷리스트 다시 `load`). 완료: `pcb_verify.py footprint` 불일치 0. (L480, L408, L409, L455, L352)
 7. **`pcb.route` 게시판 실제 실행** — 사용자 결정 필요(유료). 지금 배선은 손 수정 1~44로 끝났고, `pcb.md` 절차 자체는 무인 실행으로 확인한 적 없음. 파일: `.claude/agents/pcb.md`, `shared/bus/topics.yaml`. 선행: 6 이후 권장. 완료: 사본 보드에서 L1 0건. (L334)
 8. **시제품 확인 목록** — 사용자 작업. 제작·주문 때 적층 7628/7628A를 두께 값으로 확인. 측정: I2S_MCLK 잡음, 마이크 잡음·직렬 22K 필요 여부(감도·THD), C409·C416 사이 GND 비아 납 흐름, ESP32 꺼지는 전압, 3.0~3.7V LED 색·밝기, 전원 끌 때 MIC1P/N 파형, LED 켤 때 +BAT·VDD_SYS 파형, 배터리 플러그 실물. 선행: 주문 결정. 완료: 결과를 5-1에 적음. (L407, L467, L131, L259)
@@ -74,13 +74,15 @@
 - 12-23~24 메인 감독 설계·구현·실행 2~5차, `watch` 제거 (L483~L501)
 - 12-25 spec 계약 v6, 메인 PR #11·#12 병합(236fa65, 5b237db) (L502~L503)
 - 12-25~26 graphify 규칙·훅(6b0bba1, 97566ff), PR 병합 보고서 훅 db1091f (git log, HANDOFF 밖 기록)
-- 12-26 `interview-test` spec v2 승인(계약 v6, T-REQ-002): `functions[]` 16개, 사용자 승인(네 묶음 나눔, 스피커 용도 알림음·음성·음악). 워크트리·주 체크아웃 사본 모두 교체, 백업 `00-Spec/_archive/261226_spec.yaml`. 스피커 용도가 넓어져 기존 앰프·스피커 선정 확인 필요(부품). 요구사항 스킬 4단계에 기능 합침·나눔 기준 추가(원천 항목 하나 = 기능 하나가 기본). PR #13 병합
-- 12-26 기구 `interface.yaml` `functions[]` 이름을 spec 기능 이름에 맞춤(오류 13 → 1, 백업 `01-Backup/261226_Case.zip`), 깨우기 마이크는 MIC401·U401(사용자 결정)
+- 12-26 `interview-test` spec v2 승인(계약 v6, `functions[]` 16개), 요구사항 스킬에 기능 합침·나눔 기준 추가. PR #13. 스피커 용도가 음악까지 넓어져 기존 앰프·스피커 선정 확인 필요(부품)
+- 12-26 기구 `interface.yaml` `functions[]` 이름을 spec에 맞춤(오류 13 → 1), 깨우기 마이크는 MIC401·U401(사용자 결정)
 - 12-26 디버그 커넥터 필수(사용자 규칙): 체크리스트 `debug_connector`·템플릿·스킬 추가, `interview-test` spec v3(테스트 패드 + 지그). PR #14 병합, 보고서 `docs/reports/` PR #15
-- 12-26 기구 잔여 확인(13번): 공용 라이브러리 EC21A STEP을 Alps 원본으로 교체 f091daf, interview-test `PCB_MAIN`·`C2_ASSEMBLY`·`C2_ASSEMBLY_EXPLODE` STEP을 지금 `interface.yaml`(U5 TLV75733PDRVR, U301 rot 315)로 다시 냄(`99-Agent/T-261226-asm.json`, 백업 `01-Backup/261226_Case_2.zip`, 이전 파일 `01-Case/_trash/261226_asm/`, L1 0·케이스 파트 동일). 파생 파일(`placement.dxf` 등)은 12-17에 이미 새 번호, 530470210 드릴 일치, ES8311 Power Down 0 µA typ(p.9, `specs/ES8311.yaml`), `R-20261209-0006`은 닫힘(같은 일은 `R-20261214-0001`이 끝냄). 브랜치 `claude/mech-core-8540e1`, master 병합 전
-- 12-26 회로 정의·도구 소정리(`claude/sch-verify-core-29229c`, master 미병합): 조건 C08(부하가 풀다운뿐이면 Low 0V), 중복은 조건 항목만 판정·블록 항목은 `see` 참조(`sch_verdict.py` 검사 18번), `sch.md`에 `pin_candidates.yaml` 절차·`check --pins`. 시험 143건 통과, 기존 판정 `R-20261222-0007`에 `check --pins --rules --conds` 정상. 새 정의로 유료 실행은 안 함(3번 ⑤에서 확인)
+- 12-26 기구 잔여 확인(13번): 공용 EC21A STEP을 Alps 원본으로 교체 f091daf, interview-test 조립 STEP 다시 냄(`99-Agent/T-261226-asm.json`)
+- 12-26 회로 정의·도구 소정리(옛 4번) f56dad7: 조건 C08, 참조 항목 `see`, `sch.md` `pin_candidates` 절차·`check --pins`. 새 정의로 유료 실행은 안 함(3번 ⑤에서 확인)
+- 12-26~27 부품 에이전트 확장(옛 5번) 168c9d9: 주제 `parts.ref`·`codex.parts_ref`, 근거 묶음 16개, 제조사 권장 랜드 우선, 설정 저항은 식·설정 표에서 도출(사용자 규칙)
 - 12-26 HANDOFF 정리: 원본 225 KB를 `docs/handoff-archive/HANDOFF-2026-12-26.md`로 옮기고 이 문서를 미완 항목 중심으로 다시 씀
 - 12-26 브랜치 규칙 변경: 작업마다 브랜치를 만들지 않고, 작은 작업도 해당 에이전트의 `<에이전트>-core`에 커밋 (`CLAUDE.md`)
+- 12-27 HANDOFF 세션 3개(부품·기구·회로 검증)와 브랜치 규칙 커밋을 `main-core`에 모아 통합 PR. 회로 검증 자료 내려받기 결과(597b1e8, 병합 안 됨)는 3번 ①에 옮김
 
 ## 6. 참고: 사용자 환경
 - Windows PC, KiCad 10.0, Fusion 360, ESP-IDF, VS Code, GitHub, Notion, Synology NAS(Git 활용 검토), DDNS 보유

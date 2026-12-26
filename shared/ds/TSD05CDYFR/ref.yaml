@@ -1,0 +1,51 @@
+# TSD05CDYFR 근거 묶음 — 설계 지침·핀 (2026-12-26).
+# 쪽 번호는 PDF 쪽(1부터). quote는 scripts/ds_figure.py text 출력에서 그대로 복사했다.
+# 이 품번: TSD05C 양방향 TVS, VRWM ±5.5 V, DYF(SOD-323, 2핀). 데이터시트는 TSDxxC 제품군 공용.
+mpn: TSD05CDYFR
+documents:
+  - id: ds
+    kind: datasheet
+    title: "TSDxxC Bidirectional TVS Diodes in SOD-323 Package (TSD05C … TSD36C, SLVSH42C, 2024-10 개정)"
+    file: TVS_TexasInstruments_TSD05CDYFR.pdf
+    sha256: 7d21985a28f5a441f3b9e47292837b22e6b58fd1b48e4562ed6fdcc1fa4f32b2
+    url: https://www.ti.com/lit/gpn/tsd05c
+    retrieved: "2026-12-26"
+    note: "PDF는 projects/parts-ref-stage/02-PCB/05-Datasheet/TSD05CDYFR/ (게시판이 받아 둔 것)"
+searched: >-
+  2026-12-26 웹 검색 1회 "TSD05C TVS diode application note TI" → TSD05C 전용 응용 노트·평가 보드 설명서는 없었다.
+  제품 페이지에 일반 ESD·서지 문서(ESD and Surge Protection for USB Interfaces, ESD Packaging and Layout Guide,
+  How to Select a Surge Diode, I/O 모듈 서지 보호 응용 요약)와 범용 ESDEVM이 걸려 있으나 부품 전용이 아니라 받지 않았다.
+  데이터시트 6.1이 배치 방법을 'ESD Packaging and Layout Guide'로 넘기므로 PCB 배치 단계에서 그 문서를 따로 받아 확인할 것.
+  근거는 데이터시트 하나.
+typical: []
+typical_none: "데이터시트에 전형 회로 그림·설계 예가 없다. 6 Application and Implementation(p13)은 '보호할 회로와 병렬로 연결' 한 문단뿐이다."
+guidelines:
+  - id: parallel_connect
+    class: protection
+    text: "보호할 하류 회로와 병렬로 연결 (신호선·전원선–GND 사이)"
+    source: {doc: ds, page: 13, quote: "Connect the device in parallel to the down stream circuitry for protection."}
+  - id: clamp_low_rdyn
+    class: protection
+    text: "트리거된 TVS의 낮은 RDYN이 VCLAMP를 보호 IC에 안전한 수준으로 잡음 — 보호 IC 절대 최대와 VCLAMP(extract vclamp_*)를 비교"
+    source: {doc: ds, page: 13, quote: "The low RDYN of the triggered TVS holds this voltage (VCLAMP) to a safe level"}
+  - id: layout_guide
+    class: protection
+    text: "올바른 사용(배치)은 TI ESD Packaging and Layout Guide를 따름"
+    source: {doc: ds, page: 13, quote: "refer to the ESD Packaging and Layout Guide"}
+  - id: pin_orientation
+    class: setting
+    text: "양방향 — 1번을 보호선에 쓰면 2번을 GND에, 2번을 보호선에 쓰면 1번을 GND에 (극성 무관)"
+    source: {doc: ds, page: 3, quote: "If used as IO, connect pin 2 to ground"}
+# 핀 표(DYF SOD-323 2핀). SLVSH42C p3 Table 4-1 Pin Functions(1 IO, 2 IO)와 Figure 4-1 상면도.
+pinmap:
+  - {num: "1", name: IO, page: 3}
+  - {num: "2", name: IO, page: 3}
+codex:
+  status: done
+  date: "2026-12-26"
+  note: "ref_diff.json: 같음 188, 불일치 2, Codex 미추출 2 — 모두 다시 읽어 내 값 유지(고친 값 0)"
+  kept:
+    - {key: rows.pin_io1.typ, note: "p3 표 4-1: NO. 칸 1, NAME 칸 IO. 핀 줄은 typ에 핀 번호를 넣는 형식(README·본보기). Codex는 이름을 넣음"}
+    - {key: rows.pin_io2.typ, note: "p3 표 4-1: NO. 칸 2, NAME 칸 IO. 위와 같은 형식 차이"}
+    - {key: rows.ipp_15_18c, note: "p3 절대 최대 정격 crop 그림: IPP 12 A 칸이 TSD15C·TSD18C 두 줄에 걸친 합친 칸. Codex는 합친 칸을 못 읽음"}
+    - {key: rows.ppp_12_24c, note: "p3 crop 그림: PPP 390 W 칸이 TSD12C~TSD24C 네 줄에 걸친 합친 칸"}

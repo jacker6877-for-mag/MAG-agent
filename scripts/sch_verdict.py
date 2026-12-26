@@ -117,7 +117,8 @@ def check(verdict, base, project_dir=None, blocks=None, scope=None, sent=None, f
     fp: `fp list`가 낸 묶음 목록(footprints.json의 groups). 묶음마다 풋프린트 항목이 있어야 한다.
     pins: pin_candidates.yaml의 넷 이름 목록. 핀 항목은 넷마다 하나(`net` 키)여야 한다.
     rules: sch_check.json의 items. 줄마다 판정 항목 하나(ERC 줄은 erc, 나머지는 rule), 줄이 없는 쪽은 pass 항목 하나.
-    conds: 필수 검사 조건 id 목록. 조건마다 `cond`가 그 id인 항목 또는 최상위 conds_na[{id, why}]가 있어야 한다."""
+    conds: 필수 검사 조건 id 목록. 조건마다 `cond`가 그 id인 항목 또는 최상위 conds_na[{id, why}]가 있어야 한다.
+    참조 항목(`see: <조건 항목 id>`): 같은 계산을 조건 항목이 판정한 블록 항목. result가 없고 summary·verdict에 세지 않는다."""
     if not isinstance(verdict, dict):
         return ["판정 파일 최상위가 매핑이 아님"]
     base = Path(base)
@@ -133,7 +134,7 @@ def check(verdict, base, project_dir=None, blocks=None, scope=None, sent=None, f
         out.append(f"verdict가 pass|fail이 아님: {verdict['verdict']!r}")
 
     items = verdict.get("items")
-    results, seen = [], set()
+    results, seen, sees = [], set(), []
     if "items" in verdict:
         if not isinstance(items, list) or not items:
             out.append("items가 비었거나 목록이 아님")
@@ -144,9 +145,20 @@ def check(verdict, base, project_dir=None, blocks=None, scope=None, sent=None, f
                 if iid is not None and iid in seen:
                     out.append(f"{tag}: id 중복")
                 seen.add(iid)
+                if isinstance(it, dict) and it.get("see") is not None:  # 참조 항목: 판정은 see가 가리키는 조건 항목만 한다
+                    sees.append((tag, it))
+                    continue
                 out += _item_problems(it, base, tag)
                 if isinstance(it, dict):
                     results.append(it.get("result"))
+            cond_ids = {it.get("id") for it in items if isinstance(it, dict) and it.get("cond") is not None and it.get("see") is None}
+            for tag, it in sees:
+                if it["see"] not in cond_ids:
+                    out.append(f"{tag}: see가 조건 항목(cond가 있는 항목)의 id가 아님: {it['see']!r}")
+                if it.get("kind") not in DS_KINDS or it.get("cond") is not None:
+                    out.append(f"{tag}: 참조 항목(see)은 cond 없는 {'|'.join(DS_KINDS)} 블록 항목이어야 함")
+                if "result" in it:
+                    out.append(f"{tag}: 참조 항목(see)에는 result를 쓰지 않음 (판정은 조건 항목만)")
     ds_items = [it for it in items if isinstance(it, dict) and it.get("kind") in DS_KINDS] if isinstance(items, list) else []
     for name in blocks or []:
         if not any(it.get("block") == name for it in ds_items):

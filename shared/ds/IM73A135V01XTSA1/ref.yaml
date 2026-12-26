@@ -1,0 +1,193 @@
+# IM73A135V01XTSA1 근거 묶음 — 전형 회로·설계 지침·핀 (2026-12-27).
+# 쪽 번호는 PDF 쪽(1부터). quote는 scripts/ds_figure.py text 출력과 같은 글자로 적었다.
+# 데이터시트는 IM73A135V01 Datasheet V 1.20(2021-07-07) 유통사 사본. 주문 품번 IM73A135V01XTSA1 = 제품명 IM73A135V01(PG-LLGA-5-2).
+# 차동 출력 아날로그 MEMS 마이크. 데이터시트에 전형 응용 회로는 없고, Figure 11(p9) "Output load configuration"(시험 부하 구성)이
+#   유일한 회로 그림이라 그것을 typical로 옮겼다 — Ca·Cb·Cd·Rp·Rn은 회로에 넣을 부품이 아니라 부하 한계(Table 6) 모델이다.
+mpn: IM73A135V01XTSA1
+documents:
+  - id: ds
+    kind: datasheet
+    title: "IM73A135V01 IP57 dust and water resistant analog XENSIV MEMS microphone Datasheet (V 1.20, 2021-07-07, 유통사 사본)"
+    file: Microphone_InfineonTechnologies_IM73A135V01XTSA1_copy.pdf
+    sha256: c45dffc1cd10abcca82df0fd62f502564e5c5b67e69324756e06286228e0993a
+    url: https://www.infineon.com/assets/row/public/documents/24/49/infineon-im73a135-datasheet-en.pdf
+    retrieved: "2026-12-27"
+    note: "PDF는 projects/parts-ref-run/02-PCB/05-Datasheet/IM73A135V01XTSA1/ 에 게시판이 받아 둔 사본. url은 projects/parts-ref-stage parts_verified_R-20261206-0002.yaml에 적힌 제조사 주소(이번에 열어 보지 않음 — 같은 판인지 미확인). sha256은 tables.yaml의 값"
+searched: >-
+  2026-12-27 웹 검색 1회 "Infineon XENSIV analog MEMS microphone differential output application note IM73A135 interface" →
+  이 부품 전용 응용 노트·평가 보드 설명서는 찾지 못함. 결과는 제품 페이지(infineon.com/part/IM73A135, 내용 없이 메뉴만 보임),
+  XENSIV MEMS 마이크 제품 선택 가이드(회로 지침 없음), 다른 Infineon 센서(TLE4972·TLE4973) 문서뿐. 받은 문서 없음 — 지침은 데이터시트만 근거로 함.
+typical:
+  - id: fig11_load
+    doc: ds
+    figure: "Figure 11 Output load configuration"
+    page: 9
+    conditions_none: "그림에 동작 조건(전압·전류·온도)이 없다. 시험 조건은 p10 머리말(VDD = 2.75V, TA = 25°C)이고 부하 한계는 Table 6(p8, extract.yaml cload_ab·cload_d·rload)을 따른다"
+    conditions_note: "시험 부하 구성 그림이다. VDD–GND 사이 CVDD(값은 Table 6 각주 문구 100nF, p8), OUT+·OUT-에 Ca·Cb(각 출력–GND)·Cd(출력 사이)·Rp·Rn(VCM으로) 부하. 전형 응용 회로 그림은 데이터시트에 없음"
+    parts:
+      - {name: CVDD, role: "VDD–GND 바이패스 (값은 Table 6 p8: 100nF, 지침 cvdd_bypass)", required: true, quote: "CVDD"}
+      - {name: Ca, role: "OUT+–GND 부하 캐패시턴스 (시험 부하 모델, 최대 100 pF — 지침 cload_ab)", required: false, quote: "Ca"}
+      - {name: Cb, role: "OUT-–GND 부하 캐패시턴스 (시험 부하 모델, 최대 100 pF — 지침 cload_ab)", required: false, quote: "Cb"}
+      - {name: Cd, role: "OUT+–OUT- 차동 부하 캐패시턴스 (시험 부하 모델, 최대 100 pF — 지침 cload_d)", required: false, quote: "Cd"}
+      - {name: Rp, role: "OUT+–VCM 부하 저항 (시험 부하 모델, 25 kΩ typ — 지침 rload)", required: false, quote: "Rp"}
+      - {name: Rn, role: "OUT-–VCM 부하 저항 (시험 부하 모델, 25 kΩ typ — 지침 rload)", required: false, quote: "Rn"}
+    pins:
+      - {pin: VDD, connect: "전원 VDD, CVDD를 GND로", page: 9, quote: "VDD"}
+      - {pin: OUT+, connect: "오디오 프런트엔드 차동 입력 +(그림은 Ca·Cd·Rp 부하)", page: 9, quote: "OUT+"}
+      - {pin: OUT-, connect: "오디오 프런트엔드 차동 입력 -(그림은 Cb·Cd·Rn 부하)", page: 9, quote: "OUT-"}
+      - {pin: GND, connect: "접지 (핀 4·5, Table 8 p11)", page: 9, quote: "GND", conditions_apply: false}
+guidelines:
+  # ---- 수치가 있는 요구
+  - id: cvdd_bypass
+    class: rail
+    text: "최상 SNR을 위해 100nF 바이패스 캐패시터(CVDD)를 마이크 VDD 핀 가까이"
+    param: CVDD
+    typ: 100
+    unit: nF
+    source: {doc: ds, page: 8, quote: "A 100nF bypass capacitor(CVDD) should be placed close to the microphone VDD pin"}
+  - id: vdd_normal_range
+    class: rating
+    text: "Normal mode 공급 전압 2.3V~3.0V (typ 2.75V)"
+    param: VDD
+    min: 2.3
+    typ: 2.75
+    max: 3.0
+    unit: V
+    source: {doc: ds, page: 8, quote: "VDD 2.3 2.75 3.0 V"}
+  - id: vdd_lowpower_range
+    class: rating
+    text: "Low power mode 공급 전압 1.52V~1.8V (typ 1.6V)"
+    param: VDD
+    min: 1.52
+    typ: 1.6
+    max: 1.8
+    unit: V
+    source: {doc: ds, page: 8, quote: "1.52 1.6 1.8"}
+  - id: vdd_ramp
+    class: startup
+    text: "VDD 상승 시간 최대 5ms (최종값 ±10% 안에 도달)"
+    param: "VDD ramp-up time"
+    max: 5
+    unit: ms
+    source: {doc: ds, page: 8, quote: "5 ms VDD reaches its final value"}
+  - id: cload_ab
+    class: signal
+    text: "출력 부하 캐패시턴스 Ca·Cb(각 출력–GND) 최대 100pF"
+    param: "Ca, Cb"
+    max: 100
+    unit: pF
+    source: {doc: ds, page: 8, quote: "Ca, Cb 100 pF"}
+  - id: cload_d
+    class: signal
+    text: "출력 사이 부하 캐패시턴스 Cd 최대 100pF"
+    param: Cd
+    max: 100
+    unit: pF
+    source: {doc: ds, page: 8, quote: "Cd 100"}
+  - id: rload
+    class: signal
+    text: "출력 부하 저항 Rp·Rn 25kΩ (typ — 표에 최소값 없음)"
+    param: "Rp, Rn"
+    typ: 25
+    unit: "kΩ"
+    source: {doc: ds, page: 8, quote: "Rp, Rn 25 kΩ"}
+  - id: vcm_normal
+    class: signal
+    text: "Normal mode에서 오디오 프런트엔드 입력 핀의 비구동 상태 전압(Input VCM) 1.17V~1.43V"
+    param: Vcm
+    min: 1.17
+    typ: 1.3
+    max: 1.43
+    unit: V
+    source: {doc: ds, page: 8, quote: "1.17 1.3 1.43 V Input VCM is the voltage at"}
+  - id: vcm_lowpower
+    class: signal
+    text: "Low power mode에서 Input VCM 0.765V~0.935V"
+    param: Vcm
+    min: 0.765
+    typ: 0.85
+    max: 0.935
+    unit: V
+    source: {doc: ds, page: 8, quote: "0.765 0.85 0.935"}
+  - id: startup_time
+    class: startup
+    text: "VDDmin 인가 뒤 기동 시간 최대 30ms (typ 10ms) — 그 전 출력은 쓰지 않음"
+    param: tstartup
+    typ: 10
+    max: 30
+    unit: ms
+    source: {doc: ds, page: 10, quote: "10 30 ms Start-up time in all"}
+  - id: mode_change_time
+    class: startup
+    text: "모드 변경 감지 뒤 10ms(typ) 동안 출력이 정의되지 않음"
+    param: tModeChange
+    typ: 10
+    unit: ms
+    source: {doc: ds, page: 10, quote: "10 ms Time of undefined output"}
+  - id: brownout
+    class: threshold
+    text: "VDD가 1.2V(typ) 아래로 내려가면 brown out 동작"
+    param: VBrownOut
+    typ: 1.2
+    unit: V
+    source: {doc: ds, page: 10, quote: "1.2 V Brown out is triggered for"}
+  - id: pcb_sound_port
+    class: setting
+    text: "PCB 음향 포트는 마이크 포트보다 크게, 반지름 0.4mm(지름 0.8mm) 권장"
+    param: "PCB sound port diameter"
+    typ: 0.8
+    unit: mm
+    source: {doc: ds, page: 12, quote: "A PCB sound port size of radius 0.4 mm (diameter 0.8mm) is"}
+  - id: reflow_peak
+    class: rating
+    text: "무연 리플로 피크 온도 260°C (+0°C/-5°C), MSL1"
+    param: Tp
+    max: 260
+    unit: "°C"
+    source: {doc: ds, page: 14, quote: "Peak Temperature (Tp) 260°C"}
+  # ---- 수치가 없는 요구
+  - id: power_mode_by_vdd
+    class: setting
+    text: "동작 모드(Normal·Low power)는 VDD 수준으로 정해진다 — 원하는 모드의 VDD 범위(vdd_normal_range·vdd_lowpower_range) 안으로 공급"
+    source: {doc: ds, page: 1, quote: "Power optimized modes determined by VDD level"}
+  - id: pcb_port_larger
+    class: setting
+    text: "PCB 음향 포트 지름은 마이크 음향 포트 지름보다 커야 함"
+    source: {doc: ds, page: 12, quote: "should be larger than the acoustic port hole diameter of the MEMS"}
+  - id: footprint_smd
+    class: setting
+    text: "권장 패드·스텐실(Figure 13)은 Solder Mask Defined(SMD) 패드 기준"
+    source: {doc: ds, page: 12, quote: "are based on Solder Mask Defined (SMD) pads"}
+  - id: no_vacuum_port
+    class: protection
+    text: "음향 포트에 진공을 가하거나 포트에 닿는 진공 툴로 집지 않음"
+    source: {doc: ds, page: 15, quote: "The microphone acoustic port hole should not be exposed to vacuum"}
+  - id: no_air_blow
+    class: protection
+    text: "음향 포트에 공기를 불어 넣지 않음(에어 세척 시 포트 밀봉)"
+    source: {doc: ds, page: 15, quote: "Do not blow air into the microphone acoustic port hole."}
+  - id: no_clean_paste
+    class: protection
+    text: "에어 블로·초음파 세척 금지, 세척 없는(no-clean) 페이스트 권장"
+    source: {doc: ds, page: 15, quote: "A no-clean paste"}
+  - id: port_tape
+    class: protection
+    text: "PCB 절단·조립 중 음향 포트를 보호 테이프로 덮음"
+    source: {doc: ds, page: 15, quote: "cover the sound port with protective tape during PCB sawing or system assembly"}
+# 핀 표: Table 8 IM73A135V01 pin configuration (p11). 5번은 Figure 12 bottom view의 음향 포트 둘레 링 패드.
+pinmap:
+  - {num: "1", name: "Output +", page: 11}
+  - {num: "2", name: VDD, page: 11}
+  - {num: "3", name: "Output -", page: 11}
+  - {num: "4", name: GND, page: 11}
+  - {num: "5", name: GND, page: 11}
+codex:
+  status: done
+  date: "2026-12-27"
+  note: "R-20261227-0002 ref_diff: 같음 109, 불일치 5, Codex 미추출 0. 5건 모두 원문 재확인 뒤 내 값 유지(고친 것 0)"
+  kept:
+    - {key: guidelines.vcm_normal.typ, note: "p8 Table 6 그림(_temp/R-20261227-0001/img/im_p8.png)에서 Input VCM Normal mode 행 Typ. 열이 1.3 — 표에 typ 값이 있음"}
+    - {key: guidelines.vcm_lowpower.typ, note: "p8 Table 6 그림에서 Input VCM Low power mode 행 Typ. 열이 0.85"}
+    - {key: guidelines.pcb_sound_port.typ, note: "p12 'radius 0.4 mm (diameter 0.8mm)' — param을 지름(PCB sound port diameter)으로 정의했으므로 0.8. Codex 0.4는 반지름"}
+    - {key: guidelines.reflow_peak.typ, note: "p14 Table 9 'Peak Temperature (Tp) 260°C +0°C/-5°C' — 허용 편차가 +0°C라 260은 상한. typ가 아니라 max로 둠"}
+    - {key: guidelines.reflow_peak.max, note: "위와 같음: 260°C +0°C/-5°C → 상한 260°C"}

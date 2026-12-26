@@ -30,7 +30,7 @@
 |---|---|---|
 | 요구사항 | 완료 11-28 | 계약 v6(12-25) 뒤 기존 spec(v5)은 되돌려짐, 스킬로 `functions[]` 만들기는 실측 전 (L502) |
 | 버스 | 완료 11-30 | 같은 프로젝트에 `bus.py run` 하나만(잠금), `--once` 중 다른 주제 요청은 `unhandled` (L145, L326) |
-| 부품 parts | 실측 5차 완료, master af8ccda (12-04). 12-26 근거 묶음 확장은 `claude/parts-core-5c2ea9`(병합 전) | 근거 묶음 14개(승인 IC·모듈 전부), `stage.parts_ref`·5개 동시 요청은 시험 프로젝트에서만 확인 |
+| 부품 parts | 실측 5차 완료, master af8ccda (12-04). 12-26 근거 묶음 확장은 `claude/parts-core-5c2ea9`(병합 전) | 근거 묶음 16개(승인 IC·모듈·마이크·LED), `stage.parts_ref`·5개 동시 요청은 시험 프로젝트에서만 확인 |
 | 기구 mech | PR #1·#2(12-11), #3(12-12), #4(12-15), 12-23 bde9e43 | Fusion에 사용자 문서가 열려 있으면 러너 멈춤(L91), 간섭 검사는 구간 분할 필수(L232) |
 | 회로 sch | PR #5(12-17) | 시트 병렬 실행 안 됨(L207), `pin_candidates` 내는 절차가 정의에 없음(L246) |
 | 회로 검증 sch-verify | PR #10(12-22), 12-23 병합 | 항목 묶음이 실행마다 달라져 조건 목록으로 고정 중(L461~464), C08·중복 미수정(L467) |
@@ -46,7 +46,7 @@
 2. **메인 감독을 하위 에이전트와 함께 실행** — 사용자 결정 필요(유료·승인). `--agents main,parts,…`로 범위 확인·게이트 보고서·사건 조치 확인, 카드가 열려 있을 때 멈춤 한계도 본다. 파일: `.claude/agents/main.md`, `scripts/bus_main.py`. 선행: 1. 같은 spec을 두 번 돌려 결과가 같은지도 비교한다(6차 실행은 1회뿐). 시험용 `projects/main-run6`의 승인 카드는 답하지 않은 채 남아 있다. 완료: 게이트 보고서와 사건 조치가 기록됨. (L503~504, 12-25 메인 세션 마지막 보고)
 3. **interview-test 회로 검증 잔여 닫기 (상태 불확실: 12-23 이후 진행 기록 없음)** — 사용자 결정 필요. 순서: ①자료 내려받기(승인됨) ②`parts.select` 비드 교체 조사 ③`sch.revise` 배터리 전압 감지 추가 → 소규모 재배선 ④`blocks.yaml`에 waiver·사유 ⑤`sch.verify` 재실행, 열린 카드 `R-20261222-0033`·`R-20261221-0011`·`R-20261222-0018` 답. 파일: `projects/interview-test/02-PCB/_temp/TRIAGE-0007/triage.md`, `04-Project/interview-test/agent/blocks.yaml`. 선행: ④의 문구는 사용자에게 보여 준 뒤. 완료: 카드 3장 닫힘, fail 0·unknown은 시제품 항목으로만. (L465~467, L407)
 4. **회로 정의·도구 소정리** — `sch-verify`: 조건 C08(VOL) 수정, 블록·조건 중복 항목은 조건만 판정(사용자 결정 완료). `sch.md`: `check`에 `--pins` 추가, `pin_candidates.yaml` 내는 절차 추가. 파일: `.claude/agents/sch.md`·`sch-verify.md`, `scripts/sch_verdict.py`, `shared/contracts/sch_verify_conditions.yaml`. PR #10 병합 뒤 `master`에서 sch-verify 단위 시험을 다시 돌린 적이 없으니 먼저 돌린다. 선행: 없음. 완료: 시험 통과 + 실행 1회로 `check --pins --rules --conds` 정상. (L467, L401, L246)
-5. **근거 묶음 잔여** — 승인 IC·모듈 14개 묶음은 끝(`shared/ds/`, 모두 `lint --strict` 통과). 남은 것: `claude/parts-core-5c2ea9`의 master 병합(사용자 확인 뒤), `sch-verify`가 묶음을 판정에 쓰는 개정(설계 11.6의 3번), 마이크 IM73A135·LED SK6812를 대상에 넣을지(사용자 결정, `parts.md` 대상 정의 밖). 완료: 병합 뒤 실제 프로젝트에서 `stage.parts_ref` 1회. (보관 파일 끝 "2026-12-26 부품 에이전트 확장")
+5. **근거 묶음 잔여** — 승인 IC·모듈·마이크·LED 16개 묶음은 끝(`shared/ds/`, 모두 `lint --strict` 통과). 남은 것: `claude/parts-core-5c2ea9`의 master 병합(사용자 확인 뒤), `sch-verify`가 묶음을 판정에 쓰는 개정(설계 11.6의 3번). 완료: 병합 뒤 실제 프로젝트에서 `stage.parts_ref` 1회. (보관 파일 끝 "2026-12-26 부품 에이전트 확장")
 6. **PCB 풋프린트·검증 잔여** — 사용자 결정 필요. ①U4 BQ25185가 KiCad 표준 풋프린트라 TI 권장보다 0.175mm 길다 → `hw` 풋프린트로 교체할지 ②CC1 비아 0.5/0.3 유지 여부 ③J5 Codex 재대조 ④`pcb-verify` 랜드 대조 제거 여부(sch-verify와 중복, 상태 불확실) ⑤새 `hw` 풋프린트 3D 모델 없음. 파일: `shared/kicad/hw.pretty`, `.claude/agents/pcb-verify.md`, `scripts/footprint.py`. 선행: 3(회로가 바뀌면 넷리스트 다시 `load`). 완료: `pcb_verify.py footprint` 불일치 0. (L480, L408, L409, L455, L352)
 7. **`pcb.route` 게시판 실제 실행** — 사용자 결정 필요(유료). 지금 배선은 손 수정 1~44로 끝났고, `pcb.md` 절차 자체는 무인 실행으로 확인한 적 없음. 파일: `.claude/agents/pcb.md`, `shared/bus/topics.yaml`. 선행: 6 이후 권장. 완료: 사본 보드에서 L1 0건. (L334)
 8. **시제품 확인 목록** — 사용자 작업. 제작·주문 때 적층 7628/7628A를 두께 값으로 확인. 측정: I2S_MCLK 잡음, 마이크 잡음·직렬 22K 필요 여부(감도·THD), C409·C416 사이 GND 비아 납 흐름, ESP32 꺼지는 전압, 3.0~3.7V LED 색·밝기, 전원 끌 때 MIC1P/N 파형, LED 켤 때 +BAT·VDD_SYS 파형, 배터리 플러그 실물. 선행: 주문 결정. 완료: 결과를 5-1에 적음. (L407, L467, L131, L259)

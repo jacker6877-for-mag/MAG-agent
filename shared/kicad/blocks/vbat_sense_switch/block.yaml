@@ -1,0 +1,12 @@
+name: vbat_sense_switch
+purpose: '배터리 전압 감지: GPIO로 켜는 N+P 하이사이드 스위치(DMC2400UV-7) 뒤 1M/240K 분압 + ADC 100nF.
+  꺼져 있을 때 분압 전류 0'
+status: 신규
+size:
+- 62.23
+- 38.1
+vars:
+  EN: 스위치 켜는 GPIO 넷 이름 (예 VBAT_SENSE_EN)
+  SENSE: ADC 입력 넷 이름 (예 VBAT_SENSE)
+source: projects/interview-test/02-PCB/_temp/R-20261227-0008 (sch.revise 2026-12-27),
+  DMC2400UV DS35537 p.1·p.3·p.6, ESP32-S3 HW Design Guidelines p.21

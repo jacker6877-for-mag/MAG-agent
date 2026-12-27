@@ -3,7 +3,7 @@
       python scripts/sch_verdict.py check <sch_verdict.yaml> --base <projects/<p>> [--project-dir <KiCad 프로젝트 폴더>]
              [--sent <hashes.json>] [--scope all|nets] [--blocks <blocks.yaml>] [--fp <footprints.json>]
              [--pins <pin_candidates.yaml>] [--rules <sch_check.json>]
-             [--conds <sch_verify_conditions.yaml>]
+             [--conds <sch_verify_conditions.yaml>] [--calc <calc.yaml>]
       python scripts/sch_verdict.py fp list|req|cmp …   풋프린트 랜드 패턴 대조 (scripts/sch_fp.py 머리말)
 종료 코드(check): 0 = 정상, 1 = 문제 있음, 2 = 파일을 못 읽음·YAML 오류
 """
@@ -21,6 +21,9 @@ RESULTS, KINDS = ("pass", "fail", "unknown"), ("typical", "rating", "calc", "spi
 NEED_BASIS = ("typical", "rating", "calc", "pin", "spice")
 DS_KINDS = ("typical", "rating", "calc")  # 데이터시트로 판정하는 항목
 DS_DIR = "02-PCB/05-Datasheet"
+BUNDLES = Path(__file__).resolve().parent.parent / "shared/ds"  # 근거 묶음
+RANK = {"pass": 0, "info": 0, "no_basis": 1, "unknown": 1, "violation": 2, "fail": 2}
+WAIVED = "사용자 예외(이번 보드만):"
 _PAGE = re.compile(r"^[\d,\s-]*\d[\d,\s-]*$")
 _SHA = re.compile(r"^[0-9a-f]{64}$")
 PATTERNS = ("*.kicad_sch", "*.kicad_pcb", "*.kicad_pro", "sym-lib-table")
@@ -245,6 +248,81 @@ def check(verdict, base, project_dir=None, blocks=None, scope=None, sent=None, f
     return out
 
 
+def _dicts(v):
+    return [x for x in v if isinstance(x, dict)] if isinstance(v, list) else []
+
+
+def _bundle_keys(d):
+    """묶음에서 판정해야 할 근거: 정격·권장 줄(R1), 전형 회로의 부품·핀(R2), 지침(R3)."""
+    ex, ref = (yaml.safe_load((d / n).read_text(encoding="utf-8")) for n in ("extract.yaml", "ref.yaml"))
+    return ([f"rows.{r.get('id')}" for r in _dicts(ex.get("rows")) if r.get("table") in ("abs_max", "recommended")]
+            + [f"typical.{t.get('id')}.{x.get('name') or x.get('pin')}" for t in _dicts(ref.get("typical"))
+               for x in _dicts(t.get("parts")) + _dicts(t.get("pins"))]
+            + [f"guidelines.{g.get('id')}" for g in _dicts(ref.get("guidelines"))])
+
+
+def check_calc(verdict, calc_path, fp=None, ds_root=BUNDLES):
+    """근거 판정 파일(calc.yaml, 형식 shared/ds/README.md)과 판정 항목의 대조. 문제 목록.
+    항목의 `calc: [id…]`가 근거를 잇는다. 항목은 이은 근거보다 좋은 판정일 수 없고, 위반·근거 없음은 항목에 이어져야 한다.
+    fp를 주면(scope all) 보드에 있는 묶음마다 정격·권장 줄, 전형 회로, 지침이 판정되었거나 skip에 사유가 있어야 한다."""
+    try:
+        from scripts import ds_ref
+    except ImportError:  # python scripts/sch_verdict.py 로 직접 실행
+        import ds_ref
+    res = ds_ref.calc(calc_path, ds_root)
+    out = list(res["problems"])
+    got, linked = {i["id"]: i["verdict"] for i in res["items"]}, set()
+    for it in _dicts(verdict.get("items") if isinstance(verdict, dict) else None):
+        if it.get("kind") not in DS_KINDS or it.get("see") is not None:
+            continue
+        tag, result, ids = it.get("id"), it.get("result"), it.get("calc") or []
+        if not isinstance(ids, list) or not all(isinstance(c, str) for c in ids):
+            out.append(f"{tag}: calc가 근거 id 목록이 아님: {ids!r}")
+            continue
+        if it["kind"] == "calc" and result in ("pass", "fail") and not ids:
+            out.append(f"{tag}: kind calc인데 calc(calc.yaml의 근거 id)가 비었음")
+        waived = result == "pass" and str(it.get("note") or "").startswith(WAIVED)
+        for c in ids:
+            v = got.get(c)
+            linked.add(c)
+            if c not in got:
+                out.append(f"{tag}: calc.yaml에 없는 근거 id: {c!r}")
+            elif v is not None and RANK.get(result, 0) < RANK[v] and not (waived and v == "violation"):
+                out.append(f"{tag}: result가 {result}인데 근거 {c}의 판정은 {v}")
+    out += [f"근거 {c}의 판정이 {v}인데 이은 판정 항목이 없음" for c, v in got.items() if v in ("violation", "no_basis") and c not in linked]
+    if fp is None or verdict.get("scope") != "all":
+        return out
+
+    doc = yaml.safe_load(Path(calc_path).read_text(encoding="utf-8"))
+    doc = doc if isinstance(doc, dict) else {}
+    seen = set()  # (품번, 근거 키)
+    for c in _dicts(doc.get("checks")):
+        names = c.get("names")
+        for r in _dicts([c.get("ref")]) + _dicts(list(names.values()) if isinstance(names, dict) else []):
+            for k, key in (("row", "rows"), ("guideline", "guidelines")):
+                if k in r:
+                    seen.add((r.get("mpn"), f"{key}.{r[k]}"))
+            if "typical" in r:
+                seen.add((r.get("mpn"), f"typical.{r['typical']}.{r.get('part') or r.get('pin')}"))
+    for mpn in sorted({g["mpn"] for g in fp if g.get("mpn") and (Path(ds_root) / g["mpn"] / "ref.yaml").is_file()}):
+        keys, done = _bundle_keys(Path(ds_root) / mpn), {k for m, k in seen if m == mpn}
+        for s in _dicts(doc.get("skip")):
+            if s.get("mpn") != mpn:
+                continue
+            if _blank(s.get("why")):
+                out.append(f"calc.yaml skip {mpn}: why가 비었음")
+                continue
+            for k in s["ids"] if isinstance(s.get("ids"), list) else []:
+                hit = {x for x in keys if x == k or (str(k).startswith("typical.") and x.startswith(f"{k}."))}
+                if not hit:
+                    out.append(f"calc.yaml skip {mpn}: 묶음에 없는 근거: {k!r}")
+                done |= hit
+        left = [k for k in keys if k not in done]
+        if left:
+            out.append(f"{mpn}: 판정도 skip도 없는 근거 {len(left)}개: {', '.join(left)}")
+    return out
+
+
 def main(argv=None):
     sys.stdout.reconfigure(encoding="utf-8")
     argv = sys.argv[1:] if argv is None else list(argv)
@@ -268,6 +346,7 @@ def main(argv=None):
     s.add_argument("--pins", type=Path, help="pin_candidates.yaml (핀 항목이 넷마다 하나인지 본다)")
     s.add_argument("--rules", type=Path, help="sch_check.json (erc·rule 항목이 줄마다 하나인지 본다)")
     s.add_argument("--conds", type=Path, help="필수 검사 조건 목록 (shared/contracts/sch_verify_conditions.yaml)")
+    s.add_argument("--calc", type=Path, help="근거 판정 파일 calc.yaml (다시 계산하고 항목과 대조. --fp가 있으면 근거 묶음의 빠진 근거도 본다)")
     args = ap.parse_args(argv)
     if args.cmd == "hash":
         if not args.project_dir.is_dir():
@@ -302,6 +381,12 @@ def main(argv=None):
         print(f"--sent·--blocks·--fp·--pins·--rules·--conds 파일을 읽을 수 없음: {e}")
         return 2
     problems = check(verdict, args.base, args.project_dir, blocks=blocks, scope=args.scope, sent=sent, fp=fp, pins=pins, rules=rules, conds=conds)
+    if args.calc:
+        try:
+            problems += check_calc(verdict, args.calc, fp)
+        except (OSError, yaml.YAMLError, UnicodeDecodeError) as e:
+            print(f"--calc 파일을 읽을 수 없음: {e}")
+            return 2
     print("\n".join(problems) if problems else "정상")
     return 1 if problems else 0
 

@@ -342,6 +342,46 @@ class T(unittest.TestCase):
             e["items"][1].update(change)
             self.assertTrue(any(msg in x for x in sv.check(e, self.base)), (change, sv.check(e, self.base)))
 
+    def test_calc_links_and_coverage(self):  # 근거 묶음 판정(calc.yaml) ↔ 판정 항목
+        ds = self.base / "ds/X1"; ds.mkdir(parents=True)
+        dump = lambda p, d: p.write_text(yaml.safe_dump(d, allow_unicode=True), encoding="utf-8")
+        row = {"table": "abs_max", "param": "VIN", "symbol": "VIN", "conditions": "", "unit": "V", "page": 1}
+        dump(ds / "extract.yaml", {"mpn": "X1", "datasheet": {"doc": "D", "file": "a.pdf", "sha256": "a" * 64}, "rows": [{**row, "id": "vin", "max": 6.0}]})
+        dump(ds / "ref.yaml", {
+            "mpn": "X1", "searched": "없음", "documents": [{"id": "ds", "kind": "datasheet", "title": "t", "retrieved": "2026-12-27"}],
+            "typical": [{"id": "f1", "doc": "ds", "figure": "F1", "page": 1, "conditions_none": "없음", "parts": [],
+                         "pins": [{"pin": "IN", "connect": "전원", "page": 1, "quote": "IN"}]}],
+            "guidelines": [{"id": "cin", "class": "rail", "text": "1uF", "min": 1, "unit": "uF", "source": {"doc": "ds", "page": 1, "quote": "1 uF"}}]})
+        calc = self.base / "calc.yaml"
+        c = lambda **k: {"part": "U1", "what": "w", "class": "rail", "observed_source": "넷리스트", "verdict": "pass", **k}
+        r1 = c(id="r1", basis="R1", ref={"mpn": "X1", "row": "vin"}, observed_max=5.0, observed_unit="V")
+        r3 = c(id="r3", basis="R3", ref={"mpn": "X1", "guideline": "cin"}, observed="C1 1uF")
+        skip = [{"mpn": "X1", "ids": ["typical.f1"], "why": "다른 구성"}]
+        fp = [{"mpn": "X1"}, {"mpn": "NONE"}]
+
+        def run(checks, skip=(), scope="all", **kw):
+            dump(calc, {"checks": checks, "skip": list(skip)})
+            v = good(); v["scope"] = scope; self.item(v, **{"calc": ["r1"], **kw})
+            return sv.check_calc(v, calc, fp, self.base / "ds")
+
+        self.assertEqual(run([r1, r3], skip), [])
+        self.assertEqual(run([r1, r3]), ["X1: 판정도 skip도 없는 근거 1개: typical.f1.IN"])
+        self.assertEqual(run([r1], scope="nets"), [])  # 빠진 근거는 scope all에서만
+        self.assertIn("why", run([r1, r3], [{**skip[0], "why": ""}])[0])
+        self.assertIn("묶음에 없는", run([r1, r3], skip + [{"mpn": "X1", "ids": ["rows.vni"], "why": "w"}])[0])
+        self.assertIn("비었음", run([r1, r3], skip, calc=[])[0])
+        self.assertIn("없는 근거 id", run([r1, r3], skip, calc=["zz"])[0])
+        self.assertIn("목록이 아님", run([r1, r3], skip, calc="r1")[0])
+        bad = {**r1, "observed_max": 7.0, "verdict": "violation"}
+        self.assertIn("violation", run([bad, r3], skip)[0])
+        self.assertEqual(run([bad, r3], skip, result="fail"), [])
+        self.assertEqual(run([bad, r3], skip, note=sv.WAIVED + " 2026-12-27 ..."), [])
+        self.assertIn("이은 판정 항목이 없음", run([bad, r3], skip, calc=["r3"])[0])
+        nob = {**r3, "verdict": "no_basis", "note": "자료 없음"}
+        self.assertTrue(run([r1, nob], skip, calc=["r1", "r3"]))
+        self.assertEqual(run([r1, nob], skip, calc=["r1", "r3"], result="unknown"), [])
+        self.assertTrue(run([{**r1, "observed_max": 7.0}, r3], skip))  # 적힌 판정이 다시 낸 판정과 다름
+
     def test_cli_pins_rules_conds_ok(self):
         d = good()
         d["items"][0].update(cond="C01")

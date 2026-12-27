@@ -1,0 +1,168 @@
+(footprint "Diodes_SOT563_1.6x1.6mm_P0.5mm"
+	(version 20260206)
+	(generator "pcbnew")
+	(generator_version "10.0")
+	(layer "F.Cu")
+	(descr "SOT563 6-pin, Diodes Incorporated Suggested Pad Layout (DMC2400UV DS35537 Rev.11-2 p.9: X 0.300, Y 0.670, C 0.500, C1 1.270, G 0.600, Y1 1.940). KiCad SOT-563 rows are 1.425 apart (> C1 1.270 + 0.05), so this footprint follows the datasheet")
+	(tags "SOT563 SOT-563 Diodes DMC2400UV")
+	(property "Reference" "REF**"
+		(at 0 -1.65 0)
+		(layer "F.SilkS")
+		(uuid "3b7f0c1e-8f2a-4c51-9a10-6d2e0b7a5c01")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Value" "Diodes_SOT563_1.6x1.6mm_P0.5mm"
+		(at 0 1.65 0)
+		(layer "F.Fab")
+		(uuid "3b7f0c1e-8f2a-4c51-9a10-6d2e0b7a5c02")
+		(effects
+			(font
+				(size 1 1)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Datasheet" "https://www.diodes.com/assets/Datasheets/DMC2400UV.pdf"
+		(at 0 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "3b7f0c1e-8f2a-4c51-9a10-6d2e0b7a5c03")
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+	)
+	(property "Description" "SOT563, Diodes Suggested Pad Layout"
+		(at 0 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "3b7f0c1e-8f2a-4c51-9a10-6d2e0b7a5c04")
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+		)
+	)
+	(attr smd)
+	(duplicate_pad_numbers_are_jumpers no)
+	(fp_line
+		(start -0.425 -0.935)
+		(end 0.71 -0.935)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(uuid "3b7f0c1e-8f2a-4c51-9a10-6d2e0b7a5c05")
+	)
+	(fp_line
+		(start 0.71 0.935)
+		(end -0.71 0.935)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(layer "F.SilkS")
+		(uuid "3b7f0c1e-8f2a-4c51-9a10-6d2e0b7a5c06")
+	)
+	(fp_poly
+		(pts
+			(xy -0.72 -0.94) (xy -0.86 -1.13) (xy -0.58 -1.13)
+		)
+		(stroke
+			(width 0.12)
+			(type solid)
+		)
+		(fill yes)
+		(layer "F.SilkS")
+		(uuid "3b7f0c1e-8f2a-4c51-9a10-6d2e0b7a5c07")
+	)
+	(fp_rect
+		(start -1.25 -1.05)
+		(end 1.25 1.05)
+		(stroke
+			(width 0.05)
+			(type solid)
+		)
+		(fill no)
+		(layer "F.CrtYd")
+		(uuid "3b7f0c1e-8f2a-4c51-9a10-6d2e0b7a5c08")
+	)
+	(fp_poly
+		(pts
+			(xy -0.3 -0.8) (xy 0.6 -0.8) (xy 0.6 0.8) (xy -0.6 0.8) (xy -0.6 -0.5)
+		)
+		(stroke
+			(width 0.1)
+			(type solid)
+		)
+		(fill no)
+		(layer "F.Fab")
+		(uuid "3b7f0c1e-8f2a-4c51-9a10-6d2e0b7a5c09")
+	)
+	(fp_text user "${REFERENCE}"
+		(at 0 0 90)
+		(layer "F.Fab")
+		(uuid "3b7f0c1e-8f2a-4c51-9a10-6d2e0b7a5c0a")
+		(effects
+			(font
+				(size 0.4 0.4)
+				(thickness 0.06)
+			)
+		)
+	)
+	(pad "1" smd rect
+		(at -0.635 -0.5)
+		(size 0.67 0.3)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(uuid "3b7f0c1e-8f2a-4c51-9a10-6d2e0b7a5c11")
+	)
+	(pad "2" smd rect
+		(at -0.635 0)
+		(size 0.67 0.3)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(uuid "3b7f0c1e-8f2a-4c51-9a10-6d2e0b7a5c12")
+	)
+	(pad "3" smd rect
+		(at -0.635 0.5)
+		(size 0.67 0.3)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(uuid "3b7f0c1e-8f2a-4c51-9a10-6d2e0b7a5c13")
+	)
+	(pad "4" smd rect
+		(at 0.635 0.5)
+		(size 0.67 0.3)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(uuid "3b7f0c1e-8f2a-4c51-9a10-6d2e0b7a5c14")
+	)
+	(pad "5" smd rect
+		(at 0.635 0)
+		(size 0.67 0.3)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(uuid "3b7f0c1e-8f2a-4c51-9a10-6d2e0b7a5c15")
+	)
+	(pad "6" smd rect
+		(at 0.635 -0.5)
+		(size 0.67 0.3)
+		(layers "F.Cu" "F.Mask" "F.Paste")
+		(uuid "3b7f0c1e-8f2a-4c51-9a10-6d2e0b7a5c16")
+	)
+	(embedded_fonts no)
+	(model "${KICAD10_3DMODEL_DIR}/Package_TO_SOT_SMD.3dshapes/SOT-563.step"
+		(offset
+			(xyz 0 0 0)
+		)
+		(scale
+			(xyz 1 1 1)
+		)
+		(rotate
+			(xyz 0 0 0)
+		)
+	)
+)

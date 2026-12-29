@@ -2,12 +2,14 @@
 사용: python scripts/ds_ref.py lint <shared/ds/mpn> [--pdf 문서id=pdf경로]... [--strict] [--library]
       python scripts/ds_ref.py calc <calc.yaml> --ds <shared/ds 루트> [--json]
       python scripts/ds_ref.py diff <shared/ds/mpn> <mpn.codex_ref.yaml>
+      python scripts/ds_ref.py constraints --blocks <blocks.yaml> --fp <footprints.json> [--ds <shared/ds 루트>] [--stage place,route] [--json]
 lint: 형식 검사. --pdf를 주면 sha256과, 그 문서를 가리키는 quote가 그 쪽 글자에 있는지도 대조한다.
       --strict면 대조하지 못한 quote가 있는 것도 문제로 본다.
       --library는 공개 라이브러리로 내보내기 전 검사(ref.yaml의 프로젝트 경로).
 calc: 식(R4)과 숫자로 적은 정격(R1)을 다시 판정해 적힌 값·판정과 대조하고, ref가 실제로 있는지,
       전형 회로 조건 밖의 R2 통과에 받침 항목이 있는지 본다. 쓰는 묶음마다 lint를 돌린다.
 diff: Codex가 같은 PDF에서 따로 읽은 값과 묶음의 수치·단위·핀 이름을 대조한다 (종료 1 = 불일치·미추출 있음).
+constraints: 보드 부품의 지침이 blocks.yaml의 constraints에 묶였는지 본다 (종료 1 = 빠진·낡은·묶음에 없는 제약).
 종료 코드: 0 = 정상(위반·근거 없음 판정이 있어도 0), 1 = 형식·대조 문제, 2 = 사용법·파일 없음.
 """
 import argparse
@@ -738,6 +740,52 @@ def diff(ds_dir, codex):
     return {"same": same, "mismatch": mismatch, "codex_missing": sorted(missing)}
 
 
+# ---- 배치·배선 제약 (blocks.yaml의 constraints) ----
+
+def gl_hash(g):
+    """지침의 text·source.quote·check 요약값. 제약에 적어 두고 지침이 바뀌면 낡은 것으로 본다."""
+    src = g.get("source") if isinstance(g.get("source"), dict) else {}
+    body = json.dumps([g.get("text"), src.get("quote"), g.get("check")], sort_keys=True, ensure_ascii=False, default=str)
+    return hashlib.sha1(body.encode("utf-8")).hexdigest()[:8]
+
+
+def constraint_problems(blocks, fp, ds_root, stages=("place", "route")):
+    """보드 부품의 지침이 blocks의 constraints에 묶였는지. fp = [{ref, mpn}] 또는 footprints.json의 groups({refs, mpn})."""
+    cons = [c for b in _dicts(blocks) for c in _dicts(b.get("constraints"))]
+    done = {(c.get("guideline"), c.get("for")) for c in cons}
+    done |= {(c.get("guideline"), c.get("for")) for b in _dicts(blocks) for c in _dicts(b.get("constraints_skip"))
+             if not sm._blank(c.get("why"))}
+    res = {"missing": [], "stale": [], "unknown": [], "no_bundle": []}
+    bundles = {}  # mpn -> {"<mpn>/<id>": 지침} | None(묶음 없음)
+
+    def bundle(mpn):
+        if mpn not in bundles:
+            f = Path(ds_root) / mpn / "ref.yaml"
+            bundles[mpn] = {f"{mpn}/{g.get('id')}": g for g in _dicts(_load(f).get("guidelines"))} if f.is_file() else None
+        return bundles[mpn]
+
+    for part in _dicts(fp):
+        mpn = part.get("mpn")
+        if not mpn:
+            continue
+        gls = bundle(mpn)
+        if gls is None:
+            res["no_bundle"].append(mpn)
+            continue
+        for ref in part.get("refs") or [part.get("ref")]:
+            res["missing"] += [f"{ref} {key}" for key, g in gls.items()
+                               if set(g.get("stage") or ()) & set(stages) and (key, ref) not in done]
+    for c in cons:
+        key = str(c.get("guideline"))
+        g = (bundle(key.rpartition("/")[0]) or {}).get(key)
+        if g is None:
+            res["unknown"].append(f"{c.get('for')} {key}")
+        elif c.get("hash") != gl_hash(g):
+            res["stale"].append(f"{c.get('for')} {key}")
+    res["no_bundle"] = sorted(set(res["no_bundle"]))
+    return res
+
+
 def main(argv=None):
     sys.stdout.reconfigure(encoding="utf-8")
     sys.stderr.reconfigure(encoding="utf-8")
@@ -755,7 +803,36 @@ def main(argv=None):
     s = sub.add_parser("diff", help="Codex가 따로 읽은 값(<mpn>.codex_ref.yaml)과 묶음 대조")
     s.add_argument("ds_dir", type=Path)
     s.add_argument("codex_yaml", type=Path)
+    s = sub.add_parser("constraints", help="보드 부품의 지침이 blocks.yaml의 constraints에 있는지")
+    s.add_argument("--blocks", type=Path, required=True)
+    s.add_argument("--fp", type=Path, required=True, help="sch_verdict.py fp list가 낸 footprints.json")
+    s.add_argument("--ds", type=Path, help="근거 묶음 루트 (기본 shared/ds)")
+    s.add_argument("--stage", default="place,route")
+    s.add_argument("--json", action="store_true")
     a = ap.parse_args(argv)
+    if a.cmd == "constraints":
+        stages = a.stage.split(",")
+        if not set(stages) <= set(STAGES):
+            ap.error(f"--stage는 {','.join(STAGES)} 가운데서")
+        try:
+            from scripts.sch_verdict import BUNDLES
+        except ImportError:  # python scripts/ds_ref.py 로 직접 실행
+            from sch_verdict import BUNDLES
+        ds = a.ds or BUNDLES
+        try:
+            if not ds.is_dir():
+                raise OSError(f"폴더가 아님: {ds}")
+            fp = json.loads(a.fp.read_text(encoding="utf-8"))
+            r = constraint_problems(_load(a.blocks)["blocks"], fp["groups"], ds, stages)
+        except (OSError, ValueError, yaml.YAMLError, KeyError, TypeError, AttributeError) as e:
+            print(f"읽을 수 없음: {e!r}")
+            return 2
+        if a.json:
+            print(json.dumps(r, ensure_ascii=False, indent=2))
+        else:
+            for k, label in (("missing", "빠진 제약"), ("stale", "낡은 제약"), ("unknown", "묶음에 없는 지침"), ("no_bundle", "묶음 없음")):
+                print("\n".join(f"{label}: {x}" for x in r[k]) or f"{label} 없음")
+        return 1 if r["missing"] or r["stale"] or r["unknown"] else 0
     if a.cmd == "diff":
         try:
             r = diff(a.ds_dir, _load(a.codex_yaml))

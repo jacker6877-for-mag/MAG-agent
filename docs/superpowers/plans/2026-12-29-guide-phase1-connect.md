@@ -22,6 +22,7 @@
 - 공유 라이브러리 틀(설계 문서 5.6): `shared/ds/`·`shared/guide/`에는 PDF·그림·3D 모델, 프로젝트 이름·경로, 사용자 보드 실측값을 넣지 않는다. 인용은 한 항목 300자 이내. 새 코드는 두 폴더의 위치를 기존 상수 한 곳에서 읽는다.
 - 지침 키는 `"<mpn>/<지침 id>"` 한 가지 표기만 쓴다.
 - `stage` 값: `sch | mech | place | route`. `check.kind` 값: `near | same_side | order | width | plane | via | keepout | area | figure | manual`.
+- 단일 창구(설계 문서 5.7)의 조회 명령 `ds_ref.py find`는 2단계 계획에 넣는다. 1단계의 지시문(Task 6)은 묶음·제약 경로를 직접 적는다.
 - 줄이는 것(명시): 1단계에서 도구가 재는 종류는 `near`·`same_side`뿐이다. 나머지 종류는 `manual`과 같이 에이전트가 캡처로 답한다. 배선 제약 측정 도구, `class: layout` 분류, `ds_guide.py` 새 파일은 만들지 않는다.
 
 ## Review Focus

@@ -19,6 +19,7 @@
 - 실제 프로젝트(`projects/`)의 KiCad 파일·`<K>/agent/*.yaml`은 고치지 않는다. Task 7은 `_temp` 복사본으로만 잰다.
 - "가깝게"는 **부품 패드와 대상 핀 패드의 중심 사이 최소 거리**다(`pcb_place.py` `PL-NEAR`와 같은 계산).
 - 제약의 `max_mm`: 문서에 숫자가 있으면 그 값, 없으면 `shared/pcb`의 기존 한계 `near_max`(2.0). `PCB-G` 기준값은 Task 8의 조사·승인 뒤에만 바꾼다. 출처 없는 숫자를 새로 넣지 않는다.
+- 공유 라이브러리 틀(설계 문서 5.6): `shared/ds/`·`shared/guide/`에는 PDF·그림·3D 모델, 프로젝트 이름·경로, 사용자 보드 실측값을 넣지 않는다. 인용은 한 항목 300자 이내. 새 코드는 두 폴더의 위치를 기존 상수 한 곳에서 읽는다.
 - 지침 키는 `"<mpn>/<지침 id>"` 한 가지 표기만 쓴다.
 - `stage` 값: `sch | mech | place | route`. `check.kind` 값: `near | same_side | order | width | plane | via | keepout | area | figure | manual`.
 - 줄이는 것(명시): 1단계에서 도구가 재는 종류는 `near`·`same_side`뿐이다. 나머지 종류는 `manual`과 같이 에이전트가 캡처로 답한다. 배선 제약 측정 도구, `class: layout` 분류, `ds_guide.py` 새 파일은 만들지 않는다.
@@ -62,6 +63,7 @@ def test_stage_check_fields(self):
 
 - [ ] **Step 2: 실패 확인** — `python -m unittest scripts.test_ds_ref -k stage_check` → FAIL.
 - [ ] **Step 3: `lint`에 검사 추가** — 문제 문구는 `ref: <지침 id>.stage가 목록 밖: …` 형식(기존 `class` 검사와 같은 꼴). 규칙: `stage`는 `STAGES`의 부분집합인 목록, `stage`에 `place|route|mech`가 있으면 `check` 필수, `check.kind`는 `CHECK_KINDS`, `near`·`same_side`는 `part_role`과 `pin` 필수, `manual`은 `why` 필수, `max`가 있으면 숫자.
+- [ ] **Step 3b: 라이브러리 규칙 검사** — 같은 `lint`에 세 가지를 더하고 시험 하나씩: `source.quote`가 300자를 넘으면 `인용이 300자를 넘음`, 묶음 폴더에 `.pdf`·`.png`·`.jpg`·`.step`·`.stp`·`.wrl` 파일이 있으면 `라이브러리에 둘 수 없는 파일`, `ref.yaml` 글 값에 `projects/`가 있으면 `프로젝트 경로가 들어 있음`.
 - [ ] **Step 4: 통과 확인** — `python -m unittest scripts.test_ds_ref` → 전부 OK(기존 30개 포함).
 - [ ] **Step 5: README 형식 설명 추가 후 커밋** — `git commit -m "ds_ref: 지침에 stage·check 칸과 lint"`.
 
@@ -243,6 +245,7 @@ def test_guideline_items(self):
 **Files:**
 - Create: `shared/guide/sources.md`, `notes/<자료>.md`, `criteria.md`, `codex.md`, `crosscheck.md`
 
+- [ ] **Step 0: 틀 만들기.** `shared/guide/library.yaml`(`schema: 1`, `paths: [shared/guide, shared/ds]`, `license: 미정`)과 `shared/guide/README.md`(설계 문서 5.6의 규칙 여섯 가지)를 만든다. 기존 보드 실측 표와 승인 기록은 이 폴더가 아니라 `docs/research/2026-12-29_layout-defaults/`와 `rules/`에 둔다.
 - [ ] **Step 1: 이미 있는 것 모으기.** `docs/research/2026-12-18_pcb-emc/`, `rules/pcb-emc-rules.md`, `rules/soft-rules.md`의 PCB 절, `shared/pcb`의 한계 파일에서 이미 정한 기준과 출처를 `criteria.md`의 첫 표로 옮긴다(겹쳐 만들지 않기 위해).
 - [ ] **Step 2: 자료 찾기.** 웹에서 PCB 아트워크 설계 가이드, EMI/EMC 설계 대책 자료를 찾는다. 범위: 반도체 제조사의 일반 레이아웃 응용 노트, 수동 부품 제조사의 디커플링·필터 자료, 표준·협회 자료, PCB 제조사 설계 가이드. 주제: 디커플링·벌크 캡 배치, 설정·피드백 부품, 전원 경로와 리턴, 접지면과 분할, 비아(열·스티칭·리턴), 보호 소자(ESD·TVS) 배치, 크리스털·클럭, 차동쌍, 아날로그·오디오·마이크 분리, 안테나·RF 금지 영역, 스위칭 노드, 열 설계, 커넥터 주변. 회로 설계 실무 주제(전원 여유·디레이팅, 보호 회로, 풀업·풀다운과 미사용 핀, 리셋·부트 핀, 디버그·테스트 포인트, 배터리·충전, 오디오·아날로그 입력단, 커넥터 인터페이스, DFM·DFT)도 같은 방식으로 조사한다(설계 문서 5.5). 실무자가 쓴 점검표·사례 글도 읽되 `신뢰도 메모`에 표시하고, 제조사 자료나 표준으로 뒷받침될 때만 근거로 쓴다. `sources.md`에 자료마다 제목·발행처·URL·조회일·종류·다룬 주제·신뢰도 메모를 적고, 읽었지만 쓰지 않은 자료와 이유도 적는다. 웹 조사는 사용자 규칙대로 디버그 Chrome + `agent-browser`로 한다.
 - [ ] **Step 3: 자료마다 정리.** `notes/<자료>.md`에 요약과, 기준이 되는 문장의 원문 인용(쪽·절)을 적는다. 숫자가 있는 문장은 전부 옮긴다. 인용은 자료에서 그대로 복사한다.

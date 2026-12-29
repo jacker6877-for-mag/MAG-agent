@@ -66,7 +66,7 @@
 - 12-26~27 spec v2·v3(PR #13·#14), 디버그 커넥터 필수, 기구 잔여 확인, 회로 정의 소정리, 부품 근거 묶음 16개, PR #16, interview-test 배터리 감지·마감, `sch-verify` 근거 묶음 개정. 줄마다의 이력은 보관 파일 끝 "5-1에서 줄인 이력 원문 (12-26~27)"
 - 12-29 PR #17(`main-core` → `master`, interview-test 회로·PCB 마감·풋프린트 3D 모델) 병합 3688b56. 저장소 이름 `MAG-agent`, 폴더 `00. MAG-agent`로 변경(경로 수정·시험 30개 통과·`master` push). 경과: 보관 파일 끝 "2026-12-29 이름 변경"
 - 12-29 `sch-verify-core`(근거 묶음 판정 개정) `master` 병합 5fd5435. 12번 소항목 상태 확인, `sch_check`가 멈출 때 옛 결과 파일이 남던 것 수정 83a04ae(`sch-pcb-core` → `master`)
-- 12-29 대시보드 결과물 뷰어: 회로도·PCB는 `kicad-cli` PDF, STEP은 `solidcraft-cli` 변환 + `dashboard/static/view3d.js`. 시험 33개 통과, interview-test 실물 파일로 화면 확인 (`dashboard-core`)
+- 12-29 대시보드 결과물 뷰어: 회로도·PCB는 `kicad-cli` PDF, STEP은 `solidcraft-cli` 변환 + `dashboard/static/view3d.js`. 시험 31개 통과, interview-test 실물 파일로 화면 확인 (`dashboard-core`)
 
 ## 6. 참고: 사용자 환경
 - Windows PC, KiCad 10.0, Fusion 360, ESP-IDF, VS Code, GitHub, Notion, Synology NAS(Git 활용 검토), DDNS 보유

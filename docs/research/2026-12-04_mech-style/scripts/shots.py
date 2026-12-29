@@ -1,5 +1,5 @@
 import json, sys, base64
-sys.path.insert(0, r"C:/Users/<user>/Desktop/Project/00. Claude Agents/scripts/fusion")
+sys.path.insert(0, r"C:/Users/<user>/Desktop/Project/00. MAG-agent/scripts/fusion")
 import fmcp
 D = r"C:/Users/<user>/AppData/Local/Temp/claude/s/260717662112/scratchpad/fstyle"
 files = json.load(open(D + "/files.json", encoding="utf-8"))

@@ -19,7 +19,7 @@
 - 파일 쓰기는 임시 파일 → `os.replace`, `PermissionError`면 0.5초 간격 3회 재시도.
 - 값 표기: 저항 `10K`·`33R`·`0R`, 캐패시터 `100nF`, 미실장 `N.C(22pF)`. 부품 번호 접두어: `R C L D Q U J B MIC TP-<글자>`.
 - 주제 이름은 기존 `sch.netlist`를 그대로 쓴다(스펙의 `sch.draft`와 같은 것, `test_bus.py`가 12곳에서 사용). 이 계획에서는 `returns` 강제를 넣지 않는다.
-- `projects/`는 git 제외이고 주 체크아웃(`C:\Users\<user>\Desktop\Project\00. Claude Agents\projects\`)에만 있다. 워크트리에서는 절대 경로로 접근한다.
+- `projects/`는 git 제외이고 주 체크아웃(`C:\Users\<user>\Desktop\Project\00. MAG-agent\projects\`)에만 있다. 워크트리에서는 절대 경로로 접근한다.
 - 시험: `python -m unittest scripts.test_<이름>`. `kicad-cli`·ngspice가 필요한 시험은 실행 파일이 없으면 `skipTest`.
 - 문서·주석·메시지는 한국어. 태스크마다 커밋.
 - 경로 상수: `KICAD_CLI = C:/Program Files/KiCad/10.0/bin/kicad-cli.exe`, ngspice는 환경 변수 `NGSPICE`, 없으면 `C:/Users/<user>/tools/ngspice-47/Spice64/bin/ngspice_con.exe`.

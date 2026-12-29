@@ -20,7 +20,7 @@
 - 검증 판정에 쓰는 수치는 데이터시트 PDF에서 직접 읽은 값이고 `문서 번호 + 쪽 번호`가 붙는다. 데이터시트가 없으면 `pass`가 아니라 `unknown`이다.
 - `sch-verify`는 KiCad 파일(`.kicad_sch`, `.kicad_pcb`, `.kicad_pro`, `.kicad_sym`, `sym-lib-table`)을 쓰지 않는다.
 - KiCad 프로젝트 위치는 `projects/<p>/02-PCB/04-Project/<프로젝트명>/`, 중간 산출물은 `02-PCB/_temp/<req_id>/`. 사용자 전용 폴더(`02-견적`, `06-JLCPCB 전달자료`, `07-Reference`)에 쓰지 않는다.
-- `projects/`는 git 제외이고 주 체크아웃(`C:\Users\<user>\Desktop\Project\00. Claude Agents\projects\`)에만 있다. 무인 실행은 이 워크트리에서 `--project-dir`로 그 폴더를 가리킨다.
+- `projects/`는 git 제외이고 주 체크아웃(`C:\Users\<user>\Desktop\Project\00. MAG-agent\projects\`)에만 있다. 무인 실행은 이 워크트리에서 `--project-dir`로 그 폴더를 가리킨다.
 - 외부 주문·결제·로그인은 하지 않는다.
 - Task 7(실사용 시험)은 실행 전에 예상 비용을 알리고 사용자 승인을 받는다.
 

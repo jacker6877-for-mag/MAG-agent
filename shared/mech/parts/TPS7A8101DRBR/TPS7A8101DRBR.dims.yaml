@@ -277,7 +277,7 @@ origin_shift:
 - -0.0
 source:
   kind: kicad
-  file: C:/Users/<user>/Desktop/Project/00. Claude Agents/shared/kicad/hw.pretty/Texas_DRB0008A_ThermalVia_P0.55D0.2.kicad_mod
+  file: ../../../kicad/hw.pretty/Texas_DRB0008A_ThermalVia_P0.55D0.2.kicad_mod
   footprint: hw:Texas_DRB0008A_ThermalVia_P0.55D0.2
   date: '2026-12-23'
   model: ${KIPRJMOD}/../../../01-Case/03-PCB/parts/TPS7A8101DRBR.step

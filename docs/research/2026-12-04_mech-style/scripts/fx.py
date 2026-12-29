@@ -1,6 +1,6 @@
 """Fusion MCP로 스크립트 파일 실행: python fx.py <script.py> [timeout]"""
 import sys, json
-sys.path.insert(0, r"C:/Users/<user>/Desktop/Project/00. Claude Agents/scripts/fusion")
+sys.path.insert(0, r"C:/Users/<user>/Desktop/Project/00. MAG-agent/scripts/fusion")
 import fmcp
 sys.stdout.reconfigure(encoding="utf-8")
 src = open(sys.argv[1], encoding="utf-8").read()

@@ -25,7 +25,7 @@ process.stdin.on('end', () => {
       additionalContext:
         `이 세션에서 PR ${count}개의 병합이 실행됐다. 요청된 병합을 모두 마친 뒤, 이 세션에서 병합한 PR마다 ` +
         `에이전트 완료 보고서를 docs/reports/<PR번호>-<브랜치>.md 로 쓴다(이미 있으면 건너뜀). ` +
-        `자료는 그 PR의 커밋·diff와 claude-mem mem-search(프로젝트 "00. Claude Agents", 그 브랜치와 작업 기간으로 한정)만 쓴다. ` +
+        `자료는 그 PR의 커밋·diff와 claude-mem mem-search(프로젝트 "00. MAG-agent", 그 브랜치와 작업 기간으로 한정)만 쓴다. ` +
         `claude-mem:timeline-report는 프로젝트 전체를 읽으므로 실행하지 않는다. ` +
         `내용: 목표, 만든 것, 검증 결과(판정·수치), 실패했다 고친 것, 남은 한계. 한국어, 한 쪽 이내.`,
     },

@@ -2,9 +2,11 @@
 사용: python scripts/solidcraft/build.py <script.py> <params.json> <concept> <build|explode|stepN> <out.png> [--history] [--views]
   <script.py>는 def commands(P: dict, concept: str, mode: str) -> list[dict] 를 가진 파일 (본보기: example_case.py).
   <out>.png와 같은 이름의 .step, .sc가 함께 나온다. --history는 받기만 한다(SolidCraft는 늘 히스토리가 있고 .sc가 그 파일).
+  build 모드는 <out 이름>_parts/<최상위 컴포넌트 이름>.step도 하나씩 낸다. measure의 steps.json에는 이것을 넣는다
+  (조립 STEP 하나로 재면 이름이 하나로 묶여 컴포넌트 사이의 겹침이 빠진다).
   --views : <out 이름>_top|bottom|front|back|left|right|iso.png 7장을 더 저장한다 (MECH-S14).
   stepN 모드는 params steps[N-1].view로 카메라 방향을 고른다(bottom → 아래 등각).
-종료 코드: 0 = 완료, 1 = 형상 스크립트 오류(파이썬 예외·명령 단계 실패), 2 = 도구·입력 실패 (메시지는 stderr)
+종료 코드: 0 = 완료, 1 = 형상 스크립트 오류(파이썬 예외·명령 단계 실패), 2 = 도구·입력 실패·시간 초과 (메시지는 stderr)
 """
 import importlib.util
 import json
@@ -14,7 +16,7 @@ import traceback
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from scripts.solidcraft import sc  # noqa: E402
+from scripts.solidcraft import measure, sc  # noqa: E402
 sys.path.append(str(Path(__file__).resolve().parents[1] / "fusion"))  # run_fusion의 `import fmcp`용. 뒤에 붙여 같은 이름 모듈을 가리지 않는다
 from scripts.fusion import run_fusion  # noqa: E402  가져오기만으로는 Fusion을 띄우지 않는다
 
@@ -28,8 +30,28 @@ def bottom_camera(bodies):
     return {"target": [(a + b) / 2 for a, b in zip(lo, hi)], "yaw": 0.785, "pitch": -0.6, "distance": 1.6 * math.dist(lo, hi)}
 
 
+def export_parts(design, folder):
+    """최상위 컴포넌트마다 그 자리의 STEP 하나 (루트에 바로 있는 몸체는 뺀다).
+    몸체를 골라 내보내면 하위 컴포넌트 이름이 없어져 measure가 랜드 면을 못 가리므로 LAND_는 여기서 뺀다."""
+    res = sc.run([{"command": "component.list", "params": {"bodies": True}},
+                  {"command": "inspect.measure", "params": {"names_only": True}}], inp=design)
+    components = res[0]["components"]
+    names = {c["id"]: c["name"] for c in components}
+    top = {b: names[t] for t, _, c, _ in measure.placements(components)
+           if not c["name"].startswith("LAND_") for b in c["bodies"]}
+    parts = {}
+    for b in res[1]["bodies"]:
+        if b["definition"] in top:
+            parts.setdefault(top[b["definition"]], []).append(b["name"])
+    folder.mkdir(exist_ok=True)
+    if parts:
+        sc.run([{"command": "file.export_step", "params": {"path": str(folder / f"{n}.step"), "bodies": bodies}}
+                for n, bodies in parts.items()], inp=design)
+
+
 def main(script, params, concept, mode, out, views=False):
     png = Path(out).resolve()
+    parts = png.with_name(f"{png.stem}_parts")
     step, design = png.with_suffix(".step"), png.with_suffix(".sc")
     try:
         if not sc.CLI:
@@ -39,7 +61,7 @@ def main(script, params, concept, mode, out, views=False):
         P = json.loads(Path(params).read_text(encoding="utf-8"))
         view = run_fusion.shot_dir(params, mode)
         png.parent.mkdir(parents=True, exist_ok=True)
-        for f in (png, step, design):  # 지난 결과가 이번 결과처럼 남지 않게
+        for f in (png, step, design, *parts.glob("*.step")):  # 지난 결과가 이번 결과처럼 남지 않게
             f.unlink(missing_ok=True)
     except (sc.ScError, OSError, KeyError, IndexError, ValueError) as e:
         print(f"SolidCraft 빌드 실패: {e}", file=sys.stderr)
@@ -58,10 +80,15 @@ def main(script, params, concept, mode, out, views=False):
     run_fusion.bus_core.report(program="solidcraft", note=mode)
     try:
         res = sc.run([*steps, {"command": "inspect.measure", "params": {}}], out=[step], save=design)
-    except sc.ScError as e:
+    except sc.StepError as e:
         print(f"형상 스크립트 실패: {e}", file=sys.stderr)
         return 1
+    except sc.ScError as e:
+        print(f"SolidCraft 빌드 실패: {e}", file=sys.stderr)
+        return 2
     try:
+        if mode == "build":
+            export_parts(design, parts)
         if view == "iso-bottom-right":
             sc.snapshot(design, png, camera=bottom_camera(res[-1]["bodies"]))
         else:
@@ -69,7 +96,7 @@ def main(script, params, concept, mode, out, views=False):
         for name in VIEWS if views else ():
             sc.snapshot(design, png.with_name(f"{png.stem}_{name}.png"), view=name)
     except (sc.ScError, KeyError, ValueError) as e:
-        print(f"SolidCraft 그림 실패: {e}", file=sys.stderr)
+        print(f"SolidCraft 부품 STEP·그림 실패: {e}", file=sys.stderr)
         return 2
     run_fusion.bus_core.report(program="solidcraft", note="끝")
     print("saved", png, "| step", step, "exists" if step.is_file() else "MISSING")

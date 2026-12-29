@@ -16,6 +16,10 @@ class ScError(Exception):
     pass
 
 
+class StepError(ScError):
+    """명령 단계·타임라인 피처 실패 (시간 초과·실행 실패·깨진 결과는 ScError)."""
+
+
 def find_cli():
     return shutil.which("solidcraft-cli") or (DEFAULT if os.path.isfile(DEFAULT) else None)
 
@@ -58,7 +62,7 @@ def run(commands, inp=None, out=(), save=None):
     e = data.get("error") if isinstance(data, dict) else None
     if e:
         msg.append(f"단계 {e.get('step')} ({e.get('command')}): {e.get('error')}")
-    raise ScError("\n".join(m for m in msg if m))
+    raise (StepError if p.returncode == 1 else ScError)("\n".join(m for m in msg if m))
 
 
 def snapshot(design, out_png, view=None, camera=None):

@@ -57,6 +57,13 @@ class MakePartTest(unittest.TestCase):
         # 원기둥 π25·2 + 상자 4×2×1 − 겹침 − 구멍 π4·2
         self.assertTrue(125 < res[0]["volume_mm3"] < 125 + 8 + 20, res[0]["volume_mm3"])
 
+    def test_zero_length_silk(self):  # 실제 dims의 1번 핀 표시가 길이 0 선으로 온다
+        d = {"mpn": "DOT", "body": [{"box": {"x": [-1, 1], "y": [-1, 1], "z": [0, 1]}}], "pads": [], "holes": [],
+             "silk": [{"line": [[-0.62, 1.41], [-0.62, 1.41]]}, {"line": [[-1, 1.4], [1, 1.4]]}]}
+        (self.dir / "z.yaml").write_text(yaml.safe_dump(d), encoding="utf-8")
+        code, text = run_main(self.dir / "z.yaml", self.out)
+        self.assertEqual(code, 0, text)
+
     def test_origin_shift(self):
         src = self.dir / "src.step"
         sc.run([{"command": "solid.box", "params": {"length": 4, "width": 2, "height": 1, "corner": [1, 1, 0]}}], out=[src])

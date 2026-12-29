@@ -43,7 +43,8 @@ def land_commands(dims):
     out = [cmd("sketch.create", plane="XY", name="LAND_" + dims["mpn"])]
     for kind in ("pads", "drill", "holes", "silk"):
         g = prims[kind]
-        out += [cmd("sketch.line", points=[[x1, y1], [x2, y2]]) for x1, y1, x2, y2 in g["lines"]]
+        out += [cmd("sketch.line", points=[[x1, y1], [x2, y2]]) for x1, y1, x2, y2 in g["lines"]
+                if (x1, y1) != (x2, y2)]  # 실크의 길이 0 선(1번 핀 표시)은 sketch.line이 거절한다
         out += [cmd("sketch.arc.three_point", start=[x1, y1], through=[xm, ym], end=[x2, y2])
                 for x1, y1, xm, ym, x2, y2 in g["arcs"]]
         out += [cmd("sketch.circle.center", center=[x, y], radius=r) for x, y, r in g["circles"]]

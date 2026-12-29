@@ -124,6 +124,8 @@ guidelines:
     class: rail
     text: "LED마다 디커플링 캐패시터 필수 (그림 C1, 값 표기 없음)"
     source: {doc: ds, page: 10, quote: "the decoupling capacitance between each LED is essential"}
+    stage: [sch, place]
+    check: {kind: manual, part_role: [C1], pin: [VDD, GND], why: "LED마다(각 LED 사이) 디커플링을 두라고만 하고 핀까지 거리는 말하지 않음. LED마다 하나씩 그 자리에 있는지 확인"}
   - id: series_r_long
     class: protection
     text: "모듈·긴 전송 거리는 선재·거리에 따라 보호 저항 값을 실제 사용으로 정함"

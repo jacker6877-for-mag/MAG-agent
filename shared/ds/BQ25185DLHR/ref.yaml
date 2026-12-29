@@ -74,6 +74,8 @@ guidelines:
     min: 10
     unit: uF
     source: {doc: ds, page: 4, quote: "Connect at least a 10µF ceramic capacitor"}
+    stage: [sch, place]
+    check: {kind: near, part_role: [CSYS], pin: [SYS, GND]}
   - id: csys_eff_min
     class: rail
     text: "SYS 캐패시터는 DC 바이어스 감소 뒤 1µF 이상"
@@ -376,6 +378,8 @@ guidelines:
     class: rail
     text: "입력 디커플링에는 X7R·X5R 저ESR 세라믹, IC의 전원·접지 핀에 최대한 가깝게"
     source: {doc: ds, page: 21, quote: "Low ESR ceramic capacitors, such as X7R or X5R, are preferred"}
+    stage: [sch, place]
+    check: {kind: near, part_role: [CIN], pin: [IN, GND]}
   - id: cap_voltage_rating
     class: rail
     text: "전압 감소 때문에 IN·SYS 캐패시터는 25V 정격 권장 (보통 5V 동작)"
@@ -434,18 +438,26 @@ guidelines:
     class: rail
     text: "IN·SYS·BAT 캐패시터를 소자에 최대한 가깝게"
     source: {doc: ds, page: 23, quote: "the capacitor from BAT to GND must be placed as close as possible to the device"}
+    stage: [place]
+    check: {kind: near, part_role: [CIN, CSYS, CBAT], pin: [IN, SYS, BAT]}
   - id: layout_gnd_plane
     class: power
     text: "GND 핀과 열 패드에 묶인 단단한 접지면"
     source: {doc: ds, page: 23, quote: "A solid ground plane tied to the GND pin and thermal pad must be used."}
+    stage: [route]
+    check: {kind: plane, pin: [GND], why: "열 패드도 같은 접지면에 (핀 표에 열 패드 이름이 없음)"}
   - id: layout_button_gnd
     class: signal
     text: "누름 단추 GND는 소자에 최대한 가깝게 연결"
     source: {doc: ds, page: 23, quote: "The pushbutton GND must be connected as close to the device as possible."}
+    stage: [place, route]
+    check: {kind: manual, pin: [GND], why: "누름 단추가 전형 회로 parts에 없음. 단추 GND가 소자 가까이 이어지는지 확인"}
   - id: layout_trace_width
     class: power
     text: "IN·SYS·BAT 대전류 경로는 최대 충전 전류에 맞는 굵기로 (전압 강하 방지)"
     source: {doc: ds, page: 23, quote: "must be sized appropriately for the maximum charge current"}
+    stage: [route]
+    check: {kind: width, pin: [IN, SYS, BAT], why: "문서에 선폭 수치가 없음. 최대 충전 전류 기준"}
   # ---- EVM 설명서 SLUUCS1
   - id: evm_vin_range
     class: rating

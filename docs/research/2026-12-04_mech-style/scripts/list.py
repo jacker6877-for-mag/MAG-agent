@@ -1,5 +1,5 @@
 import adsk.core, json
-OUT = r"C:/Users/Jacker_Desk/AppData/Local/Temp/claude/s/260717662112/scratchpad/fstyle/files.json"
+OUT = r"C:/Users/<user>/AppData/Local/Temp/claude/s/260717662112/scratchpad/fstyle/files.json"
 def run(_context: str):
     app = adsk.core.Application.get()
     rows = []

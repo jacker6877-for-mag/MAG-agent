@@ -11,7 +11,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "C:/Users/Jacker_Desk/.local/bin/graphify.EXE hook-guard search",
+            "command": "graphify hook-guard search",
             "timeout": 10
           }
         ]
@@ -21,7 +21,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "C:/Users/Jacker_Desk/.local/bin/graphify.EXE hook-guard read",
+            "command": "graphify hook-guard read",
             "timeout": 10
           }
         ]
@@ -45,14 +45,11 @@
         "hooks": [
           {
             "type": "command",
-            "command": "C:/Users/Jacker_Desk/.local/bin/graphify.EXE hook-guard compact",
+            "command": "graphify hook-guard compact",
             "timeout": 10
           }
         ]
       }
     ]
-  },
-  "env": {
-    "GRAPHIFY_OUT": "C:/Users/Jacker_Desk/Desktop/Project/00. MAG-agent/graphify-out"
   }
 }

@@ -1,6 +1,6 @@
 # 새 세션 브리프 — 메인 감독 에이전트 설계 (2026-11-28)
 
-> 사용법: Jacker_Desk PC에서 이 저장소를 연 Claude Code 세션에 아래 "프롬프트"를 붙여 넣는다.
+> 사용법: 개발 PC에서 이 저장소를 연 Claude Code 세션에 아래 "프롬프트"를 붙여 넣는다.
 > 먼저 `CLAUDE.md` → `docs/HANDOFF.md`를 읽게 되어 있다.
 
 ## 프롬프트
@@ -28,6 +28,6 @@
 - Fusion 360은 멈추면 강제 종료 후 재실행해 작업을 계속한다(`scripts/fusion/run_fusion.py`에 구현, 사용자 지시).
 - 이전 세션에서 부품 검증·PCB 피드백 서브에이전트 결과가 `projects/interview-test/00-Spec/01-Concept/parts_feedback.md`, `pcb_feedback.md`에 남아 있다 — 부품 검증 에이전트를 만들 때 출발점.
 
-## Jacker_Desk에서 필요한 준비
+## 개발 PC에서 필요한 준비
 - 이 저장소 폴더 전체가 그 PC에 있어야 한다(현재 git 없음 → 폴더 복사 또는 NAS 공유).
 - 시험 데이터만 읽는 설계 단계에는 KiCad·Fusion이 필요 없다. 계약 검사기는 Python + PyYAML 필요.

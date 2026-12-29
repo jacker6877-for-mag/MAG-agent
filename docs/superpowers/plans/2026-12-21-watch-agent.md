@@ -153,7 +153,7 @@ def test_broken_progress_line_ignored(self):       # 검토 초점 1
 - [ ] **2단계: 실패 확인** — `python scripts/test_watch.py MeasureTest`
 - [ ] **3단계: 구현** — 중앙값은 `statistics.median`.
 - [ ] **4단계: 통과 확인**
-- [ ] **5단계: `stats` 명령** — `python scripts/watch.py stats [--projects-root <경로>]`가 주제·단계별 `건수 | 중앙값 | 최댓값 | 비용 중앙값` 표를 낸다(기본 루트는 `REPO/projects`). 주 체크아웃의 실제 기록으로 한 번 돌려 표가 나오는지 확인한다: `python scripts/watch.py stats --projects-root "C:/Users/Jacker_Desk/Desktop/Project/00. MAG-agent/projects"`.
+- [ ] **5단계: `stats` 명령** — `python scripts/watch.py stats [--projects-root <경로>]`가 주제·단계별 `건수 | 중앙값 | 최댓값 | 비용 중앙값` 표를 낸다(기본 루트는 `REPO/projects`). 주 체크아웃의 실제 기록으로 한 번 돌려 표가 나오는지 확인한다: `python scripts/watch.py stats --projects-root "C:/Users/<user>/Desktop/Project/00. MAG-agent/projects"`.
 - [ ] **6단계: 커밋** — `watch: 단계 소요 시간, 중앙값, 진행률·남은 시간, stats`
 
 ---

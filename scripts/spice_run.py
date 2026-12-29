@@ -24,7 +24,7 @@ except Exception:
     import types
     bus_core = types.SimpleNamespace(report=lambda **kw: False)
 
-NGSPICE = os.environ.get("NGSPICE", "C:/Users/Jacker_Desk/tools/ngspice-47/Spice64/bin/ngspice_con.exe")
+NGSPICE = os.environ.get("NGSPICE", os.path.expanduser("~/tools/ngspice-47/Spice64/bin/ngspice_con.exe"))
 ROOT = Path(__file__).resolve().parent.parent / "shared" / "spice"
 LOG_ERR = re.compile(r"(?i)\b(error|singular matrix|timestep too small|no such|unknown subckt)\b")
 SPICEINIT = ".spiceinit"

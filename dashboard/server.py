@@ -408,7 +408,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--config", type=Path, default=local("config.local.json"))
     ap.add_argument("--setup", action="store_true", help="계정·비밀번호·인증서 만들기")
-    ap.add_argument("--host", default="jacker1418.iptime.org", help="인증서에 넣을 주소 (--setup)")
+    ap.add_argument("--host", default="localhost", help="인증서에 넣을 주소 (--setup)")
     ap.add_argument("--no-tls", action="store_true", help="시험용: 127.0.0.1에만 HTTP로 연다")
     a = ap.parse_args()
     if a.setup:

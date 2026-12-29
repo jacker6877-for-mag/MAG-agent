@@ -1,8 +1,9 @@
 """SolidCraft 정중앙 단면도. 인자·산출물(<out.svg>, <out>.json)은 fusion/section.py와 같다.
 사용: python scripts/solidcraft/section.py <조립 STEP> <out.svg> [--axis y|x] [--offset mm]
          [--note "REF=설명"]... [--mark "x,z,r,설명"]...
-단면 선은 평면이 지나는 솔리드를 스케치에 교차(sketch.intersect)해 구한다. line·arc·circle 밖의 곡선은
-끝점을 잇는 선분으로 그리고(끝점이 없으면 빼고) 종류와 개수를 stderr에 알린다.
+단면 선은 평면이 지나는 솔리드를 스케치에 교차(sketch.intersect)해 구한다. 필렛·원뿔·기운 원통은 spline(제어점과 매듭)으로
+나와 현 오차 CHORD_MM 이하의 점열로 바꾼다. line·arc·circle·spline 밖의 곡선은 끝점을 잇는 선분으로 그리고
+(끝점이 없으면 빼고) 종류와 개수를 stderr에 알린다.
 평면이 몸체의 면과 겹치면 SolidCraft가 꺾은선을 호·원으로 바꿔 돌려주므로 그 몸체만 면에서 ±FACE_OFF_MM 양쪽을 잘라
 합친다(같은 선은 하나만). 좌표와 제목의 offset은 요청한 값이다.
 종료 코드: 0 = 완료(단면이 없으면 빈 JSON), 2 = SolidCraft/생성 실패(메시지는 stderr)
@@ -40,6 +41,35 @@ def arc_from(center, radius, start, end):
     return arc_points(center, radius, a0, (a1 - a0) % (2 * math.pi))
 
 
+def spline_points(c):
+    """sketch.inspect의 제어점 spline(유리식 아님) → 현 오차 CHORD_MM 이하의 점열. 매듭 구간마다 4등분에서 시작해 반씩 나눈다."""
+    k, t, ctrl = c["degree"], c["knots"], c["points_at"]
+
+    def at(u, i):  # de Boor. t[i] <= u <= t[i+1]
+        d = [ctrl[j] for j in range(i - k, i + 1)]
+        for r in range(1, k + 1):
+            for j in range(k, r - 1, -1):
+                lo, hi = t[j + i - k], t[j + 1 + i - r]
+                a = (u - lo) / (hi - lo)
+                d[j] = [(1 - a) * p + a * q for p, q in zip(d[j - 1], d[j])]
+        return d[k]
+
+    def halves(i, u0, u1, p0, p1):
+        um = (u0 + u1) / 2
+        pm = at(um, i)
+        if math.dist(pm, [(a + b) / 2 for a, b in zip(p0, p1)]) <= CHORD_MM:
+            return [p1]
+        return halves(i, u0, um, p0, pm) + halves(i, um, u1, pm, p1)
+
+    out = [at(t[k], k)]
+    for i in range(k, len(ctrl)):
+        if t[i + 1] > t[i]:
+            us = [t[i] + (t[i + 1] - t[i]) * n / 4 for n in range(5)]
+            for u0, u1 in zip(us, us[1:]):
+                out += halves(i, u0, u1, out[-1], at(u1, i))
+    return out
+
+
 def names(design):
     """평면과 만날 수 있는 솔리드를 고를 정보: [(몸체 이름, 정의 이름, bbox)], component.list의 components"""
     res = sc.run([cmd("component.list", bodies=True), cmd("inspect.measure", names_only=True), cmd("inspect.measure")],
@@ -60,9 +90,9 @@ def owners(bodies, components):
     out = {}
     for name, definition, _ in bodies:
         # 두 번째부터의 배치는 "pin (rep:1/PIN:2)"처럼 배치 이름 경로가 붙는다
-        want = name[len(definition) + 2:-1].split("/") if name != definition else None
+        want = name[len(definition) + 2:-1] if name != definition else None
         hit = next(((path, c) for _, path, c, _ in placed
-                    if definition in c["bodies"] and (want is None or [occ[i]["name"] for i in path] == want)), None)
+                    if definition in c["bodies"] and (want is None or "/".join(occ[i]["name"] for i in path) == want)), None)
         if hit is None:  # 루트에 바로 있는 몸체
             out[name] = (name, by_id[0]["name"])
             continue
@@ -70,6 +100,25 @@ def owners(bodies, components):
         top = by_id[occ[path[min(skip, len(path) - 1)]]["component"]]
         out[name] = (top["name"], c["name"])
     return out
+
+
+def drop_contact(curves):
+    """[(종류, 점열)] (한 몸체의 곡선 전부)에서 평면이 몸체에 닿기만 한 곳(원기둥의 접선, 모서리)을 뺀다: 끝점이 이어진 묶음이
+    직선으로만 되어 있고 한 줄 위에 놓이면 넓이가 없어 단면이 아니다."""
+    groups = []
+    for c in curves:
+        ends = (c[1][0], c[1][-1])
+        linked = [g for g in groups if any(math.dist(p, q) <= 0.01 for _, pts in g for p in (pts[0], pts[-1]) for q in ends)]
+        groups = [g for g in groups if g not in linked] + [[c] + [x for g in linked for x in g]]
+
+    def contact(group):
+        pts = [p for _, line in group for p in line]
+        a = max(pts, key=lambda p: math.dist(p, pts[0]))
+        b = max(pts, key=lambda p: math.dist(p, a))
+        area = max(abs((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0])) for p in pts)
+        return all(kind == "line" for kind, _ in group) and area <= 1e-4 * math.dist(a, b)
+
+    return [c for g in groups if not contact(g) for c in g]
 
 
 def intersect(design, plane, offset, bodies):
@@ -153,6 +202,7 @@ def section(step, axis, offset):
 
         curves = {c["id"]: c for c in sketch["curves"]}
         for body, ids in created.items():
+            got, missing = [], False
             for c in (curves[i] for i in ids):
                 if c["type"] == "line":
                     pts = [c["start_at"], c["end_at"]]
@@ -160,12 +210,17 @@ def section(step, axis, offset):
                     pts = arc_points(c["center_at"], c["radius"], 0.0, 2 * math.pi)
                 elif c["type"] == "arc":
                     pts = arc_from(c["center_at"], c["radius"], c["start_at"], c["end_at"])
+                elif (c["type"] == "spline" and c.get("control") and not c.get("periodic") and "weights" not in c
+                        and len(c["knots"]) == len(c["points_at"]) + c["degree"] + 1):
+                    pts = spline_points(c)
                 else:
                     other[c["type"]] += 1
                     if "start_at" not in c or "end_at" not in c:
+                        missing = True
                         continue
                     pts = [c["start_at"], c["end_at"]]
-                lines.append((body, world, pts))
+                got.append((c["type"], pts))
+            lines += [(body, world, pts) for _, pts in (got if missing else drop_contact(got))]  # 빠진 곡선이 있으면 이웃 직선이 접선처럼 보인다
     if other:
         print("직선·호·원이 아닌 곡선(선분으로 대신하거나 뺌): "
               + ", ".join(f"{k} {v}개" for k, v in other.items()), file=sys.stderr)

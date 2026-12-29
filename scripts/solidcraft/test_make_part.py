@@ -38,7 +38,8 @@ class MakePartTest(unittest.TestCase):
         code, text = run_main(FIX, self.out)
         self.assertEqual(code, 0, text)
         self.assertIn("dims로 제작", text.splitlines()[-1])
-        self.assertIn("PRODUCT('PART_TYPE-C-31-M-12'", self.out.read_text(errors="replace"))
+        parts = sc.run([{"command": "component.list", "params": {"bodies": True}}], inp=self.out)[0]["components"]
+        self.assertEqual([c["name"] for c in parts if c["bodies"]], ["PART_TYPE-C-31-M-12"])  # 다시 읽은 컴포넌트 이름
         self.assertTrue(self.out.with_suffix(".sc").is_file())
 
     def test_bbox_mismatch_exit1(self):

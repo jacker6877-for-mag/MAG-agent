@@ -97,6 +97,8 @@ class BuildTest(unittest.TestCase):
         self.assertEqual(sorted(parts), ["CASE_TRAY", "PCB_B"])
         self.assertEqual(len(volume(out.with_suffix(".step"))[0]), 2)  # 랜드 면은 본보기가 지운다
         self.assertEqual(len(volume(parts["PCB_B"])[0]), 1)  # 랜드 면은 빠진다
+        names = [c["name"] for c in sc.run([case_lib.cmd("component.list")], inp=parts["PCB_B"])[0]["components"]]
+        self.assertIn("PART_U", names)  # 하위 컴포넌트 이름은 남는다
         res = measure.measure([{"name": n, "step": str(p)} for n, p in parts.items()])
         self.assertEqual(len(res["overlaps"]), 1)
         self.assertAlmostEqual(res["overlaps"][0]["volume_mm3"], 20 * 20 * 1, delta=1)

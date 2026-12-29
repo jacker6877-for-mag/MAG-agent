@@ -18,7 +18,7 @@ def _step_text(s):
 
 def drop_land(step):
     """file.insert_step 바로 뒤에 붙이는 명령: 그 STEP의 두께 0 랜드 면 컴포넌트(LAND_<mpn>)를 지운다.
-    놔두면 면마다 몸체가 되어 조립 STEP이 SolidCraft의 몸체 한도(10,000개)를 넘는다. 넣자마자 지우므로 이름은 늘 하나다."""
+    놔두면 면마다 몸체가 되어 조립 STEP이 SolidCraft의 몸체 한도(100,000개)에 가까워지고 빌드·읽기가 느려진다. 넣자마자 지우므로 이름은 늘 하나다."""
     names = dict.fromkeys(re.findall(rb"'(LAND_[^':]*)'", Path(step).read_bytes()))
     return [cmd("component.delete", component=_step_text(n.decode())) for n in names]
 

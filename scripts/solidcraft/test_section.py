@@ -64,6 +64,19 @@ class SectionTest(unittest.TestCase):
                    + component("CYL", cmd("solid.cylinder", radius=5, height=10, base=[30, 10, 0], operation="new",
                                           body_name="Cyl"))
                    + component("LAND_X", box(10, 10, 10, (50, 0, 0), "L")),
+            # y=0에 닿기만 하는 원기둥 두 단(한 줄로 이어진 접선)이 붙은 몸체, 모서리만 닿는 마름모 기둥, 점만 닿는 구
+            "touch": component("A", box(10, 10, 10, (0, -5, 0)),
+                               cmd("solid.cylinder", radius=5, height=5, base=[20, 5, 0], operation="new", body_name="C1"),
+                               cmd("solid.cylinder", radius=5, height=5, base=[20, 5, 5], operation="new", body_name="C2"),
+                               box(12, 1, 1, (8, 4, 0), "arm"),
+                               cmd("solid.combine", target="B", tools=["arm", "C1", "C2"], operation="join"))
+                     + component("EDGE", cmd("sketch.create", plane="XY"),
+                                 cmd("sketch.line", points=[[40, 0], [45, 5], [40, 10], [35, 5]], closed=True),
+                                 cmd("sketch.finish"), cmd("solid.extrude", distance=10, operation="new"))
+                     + component("BALL", cmd("solid.sphere", radius=5, center=[60, 5, 5], operation="new")),
+            # 윗모서리 필렛 R2 원기둥(가운데를 벗어난 평면에서 필렛은 원이 아닌 곡선이다)
+            "dome": component("D", cmd("solid.cylinder", radius=10, height=5, base=[0, 0, 0], operation="new", body_name="cap"),
+                              cmd("solid.fillet", edges=[[0, 10, 5]], radius=2, body="cap")),
             # 단면 윤곽이 똑같은 두 몸체(y=5 평면에서 겹쳐 보임)
             "same": component("A", box(10, 10, 10)) + component("C", box(10, 10, 10, body="C")),
             # USB-C 혀 끝처럼 모따기한 얇은 판: 네 꼭짓점이 한 원 위에 있고 y=0 면이 단면과 겹친다
@@ -131,6 +144,40 @@ class SectionTest(unittest.TestCase):
     def test_tangent_and_land_skipped(self):
         sec, _ = self.run_main("mix", "--offset", "5")  # y=5는 원통(y 5..15)의 접선
         self.assertEqual(list(sec), ["A"])
+
+    def test_off_centre_fillet_spline(self):
+        sec, _ = self.run_main("dome", "--offset", "6")
+        lines = sec["D"]["lines"]
+        half = math.sqrt(10 ** 2 - 6 ** 2)  # y=6에서 옆면의 x
+        self.assertEqual([[round(v, 2) for v in r] for r in self.ranges(sec["D"])], [[-half, half], [0, 5]])
+        curves = [line for line in lines if len(line) > 2]
+        self.assertEqual((len(lines), len(curves)), (6, 2))  # 윗변(양 끝이 곡선과만 닿는 직선)도 남는다
+        for x, z in (p for line in curves for p in line):  # 필렛 토러스 위의 점
+            self.assertAlmostEqual(math.hypot(math.hypot(x, 6) - 8, z - 3), 2, delta=0.002)
+        ends = [tuple(p) for line in lines for p in (line[0], line[-1])]
+        for p in ends:  # 윤곽이 닫혀 있다
+            self.assertGreaterEqual(sum(math.dist(p, q) <= 0.002 for q in ends), 2, p)
+
+    def test_spline_chord_error(self):
+        """반지름 34 사분원에 가까운 3차 베지어: 점 사이 현의 가운데도 곡선에서 0.002 mm 안."""
+        k = 34 * 0.5522847498
+        c = {"degree": 3, "knots": [0] * 4 + [1] * 4, "points_at": [[34, 0], [34, k], [k, 34], [0, 34]]}
+        pts = section.spline_points(c)
+        self.assertEqual((pts[0], pts[-1]), ([34, 0], [0, 34]))
+        sag = max(34 - math.hypot((p[0] + q[0]) / 2, (p[1] + q[1]) / 2) for p, q in zip(pts, pts[1:]))
+        self.assertLessEqual(sag, 0.002 + 1e-3)
+
+    def test_contact_is_no_section(self):
+        sec, _ = self.run_main("touch", "--offset", "0")
+        self.assertEqual({k: len(v["lines"]) for k, v in sec.items()}, {"A": 4})
+        self.assertEqual(self.ranges(sec["A"]), [[0, 10], [0, 10]])
+
+    def test_drop_contact_keeps_thin_and_open_outlines(self):
+        thin = [("line", p) for p in ([[0, 0], [9, 0]], [[9, 0], [9, 0.01]], [[9, 0.01], [0, 0.01]], [[0, 0.01], [0, 0]])]
+        curved = [("line", [[0, 5], [9, 5]]), ("spline", [[9, 5], [0, 5]])]  # 선분으로 대신한 곡선과 이은 윤곽
+        touch = [("line", [[0, 8], [4, 8]]), ("line", [[4, 8], [9, 8]])]
+        got = section.drop_contact(thin + touch + curved)
+        self.assertEqual(sorted(got), sorted(thin + curved))
 
     def test_same_outline_both_kept(self):
         sec, _ = self.run_main("same", "--offset", "5")

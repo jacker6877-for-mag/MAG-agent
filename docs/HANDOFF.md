@@ -21,6 +21,8 @@
 
 - **제조사 원본은 git에 올리지 않는다 (2026-12-29, 사용자 결정)**: 저장소가 공개라 재배포할 수 없는 파일을 뺀다. `shared/mech/parts/*/_vendor/`(10개 파일)를 `master`에서 추적 해제하고 `.gitignore`에 넣었다(478d5a0). 파일은 주 체크아웃에 그대로 있다. **다른 워크트리·브랜치가 `master`를 병합하면 그 폴더의 `_vendor/`가 지워지니**, 필요하면 주 체크아웃에서 복사한다. 과거 커밋에는 남아 있다(기록에서 지우기는 강제 push가 필요해 하지 않음). 남은 확인: `_vendor` 밖 부품 STEP 22개와 `shared/mech/reference` 그림 4장의 출처.
 
+- **공개용 README·라이선스·개인정보 (2026-12-29, 사용자 요청)**: `README.md`(영어)·`README.ko.md`(한국어) 두 판, 바꾸면 함께 고친다. 상세는 `docs/reference.ko.md`. 라이선스 MIT(`LICENSE`·`NOTICE.md`). 추적 파일에서 DDNS 주소·PC 계정 이름을 뺐다. 근거·경과: 보관 파일 끝 "2026-12-29 공개 준비"
+
 ## 3. 미정 항목
 - 부품 자동 대체 허용 범위 (결정 전까지 모든 대체는 승인 필요)
 - 형상관리: 에이전트 vs 하네스 (추천: 기본 하네스 자동 커밋, 판단 필요 시에만 에이전트)
@@ -59,16 +61,16 @@
 16. **통합 개발환경(탭 프로그램) 설계** — 창 넣기 시험 끝(12-28), 다음은 설계 문서. 경과·결정: `docs/research/2026-12-28_embed-spike/README.md`
 17. **기구 도구에 SolidCraft 추가·Fusion과 설계 이동** — 결정 12-29: 히스토리는 중립 원본에서 재생성, 옵션은 spec `mechanical.cad_tool`. 형식 확인 끝(히스토리 파일 직접 호환 안 됨, STEP 양방향 확인). 계획 `docs/superpowers/plans/2026-12-29-mech-solidcraft-tool.md`(7개 작업), 사용자 검토 뒤 구현. 경과: 보관 파일 끝 "2026-12-29 SolidCraft 형식 확인"
 
+18. **공개 준비 잔여 (12-29)** — 사용자 결정 필요. ①과거 커밋에 남은 DDNS 주소·계정 이름·커밋 메일 ②PC 전용 설정 2개(`.claude/settings.json`, `shared/bus/mcp/sch.json`) ③GitHub 설명·주제 ④README 첫 화면의 실제 결과 그림 ⑤`CONTRIBUTING.md`·`SECURITY.md` ⑥push. 항목별 내용: 보관 파일 끝 "2026-12-29 공개 준비"
+
 ## 5-1. 완료 이력
 - 11-28~12-21 요구사항 1단계, 게시판, parts 실측 5차, mech C2 확정(PR #1~#4), 회로·PCB 4분할(PR #5), 대시보드(PR #7·#8), 배선 수정 1~38, 감시(PR #9). 줄마다의 이력은 보관 파일 끝 "5-1에서 줄인 이력 원문" (L28~L441)
-- 12-22 PR #10 sch-verify 풋프린트·항목 고정·조건 13개, 수정 38~44, pcb.verify R-20261222-0039 pass 48 (L442~L464, L395~L407)
-- 12-23 전체 브랜치 master 병합·push 44f1cb1, 기구 dims 랜드 갱신 bde9e43, J5 대조 실패 원인 수정, 프롬프트 감사 반영 (L469~L480, L508)
-- 12-23~24 메인 감독 설계·구현·실행 2~5차, `watch` 제거 (L483~L501)
-- 12-25 spec 계약 v6, 메인 PR #11·#12 병합(236fa65, 5b237db) (L502~L503)
-- 12-26~27 spec v2·v3(PR #13·#14), 디버그 커넥터 필수, 기구 잔여 확인, 회로 정의 소정리, 부품 근거 묶음 16개, PR #16, interview-test 배터리 감지·마감, `sch-verify` 근거 묶음 개정. 줄마다의 이력은 보관 파일 끝 "5-1에서 줄인 이력 원문 (12-26~27)"
+- 12-22~27 PR #10~#16: sch-verify 항목 고정, 전체 병합·push, 메인 감독, spec 계약 v6·spec v2~v3, 근거 묶음 16개. 줄마다의 이력은 보관 파일 끝 "5-1에서 줄인 이력 원문 (12-22~27)"
 - 12-29 PR #17(`main-core` → `master`, interview-test 회로·PCB 마감·풋프린트 3D 모델) 병합 3688b56. 저장소 이름 `MAG-agent`, 폴더 `00. MAG-agent`로 변경(경로 수정·시험 30개 통과·`master` push). 경과: 보관 파일 끝 "2026-12-29 이름 변경"
 - 12-29 `sch-verify-core`(근거 묶음 판정 개정) `master` 병합 5fd5435. 12번 소항목 상태 확인, `sch_check`가 멈출 때 옛 결과 파일이 남던 것 수정 83a04ae(`sch-pcb-core` → `master`)
 - 12-29 대시보드 결과물 뷰어: STEP 3D(`view3d.js`, `solidcraft-cli`), 회로도·PCB 나란히 보기(`vieweda.js`, `kicad-cli` SVG·넷리스트). 시험 34개, interview-test 실물로 화면 확인. `dashboard-core` → `master` 병합
+
+- 12-29 공개용 README 두 판·MIT 라이선스·개인정보 치환(23개 파일), 관련 시험 통과
 
 ## 6. 참고: 사용자 환경
 - Windows PC, KiCad 10.0, Fusion 360, ESP-IDF, VS Code, GitHub, Notion, Synology NAS(Git 활용 검토), DDNS 보유

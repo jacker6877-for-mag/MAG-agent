@@ -96,14 +96,14 @@ async function viewEda(root, src, path) {
   };
   const schBox = el('div', { className: 'eda-col' });
   const focusSch = () => {  // 선택한 것이 회로도 칸에 보이게
-    const s = sheets[sheet], hit = sel.kind === 'ref' ? s.syms.filter(x => x[0] === sel.name).map(x => x.slice(1)) : s.wires.filter(x => x[0] === sel.name).map(x => [Math.min(x[1], x[3]), Math.min(x[2], x[4]), Math.max(x[1], x[3]), Math.max(x[2], x[4])]);
+    const s = sheets[sheet], hit = sel.kind === 'ref' ? s.syms.filter(x => x[0] === sel.name).map(x => x.slice(1)) : [...s.tags.filter(x => x[0] === sel.name).map(x => x.slice(1)), ...s.wires.filter(x => x[0] === sel.name).map(x => [Math.min(x[1], x[3]), Math.min(x[2], x[4]), Math.max(x[1], x[3]), Math.max(x[2], x[4])])];
     if (!hit.length) return;
     const b = [Math.min(...hit.map(h => h[0])), Math.min(...hit.map(h => h[1])), Math.max(...hit.map(h => h[2])), Math.max(...hit.map(h => h[3]))];
     const pad = Math.max(25, (b[2] - b[0]) * .3, (b[3] - b[1]) * .3);
     Sp.fit(b[0] - pad, b[1] - pad, b[2] + pad, b[3] + pad);
   };
   const gotoSch = () => {  // 선택한 것이 있는 시트로 넘기고 그 자리로
-    const k = sheets.findIndex(s => sel.kind === 'ref' ? s.syms.some(x => x[0] === sel.name) : s.wires.some(x => x[0] === sel.name));
+    const k = sheets.findIndex(s => sel.kind === 'ref' ? s.syms.some(x => x[0] === sel.name) : s.wires.some(x => x[0] === sel.name) || s.tags.some(x => x[0] === sel.name));
     if (k < 0) return;
     if (k !== sheet) showSheet(k, true); else focusSch();
   };
@@ -113,7 +113,8 @@ async function viewEda(root, src, path) {
     Sp = pane(s.box);
     for (const [name, x1, y1, x2, y2] of s.wires) { if (!name) continue; const n = sv('line', { x1, y1, x2, y2, class: 'hit' }); n.dataset.kind = 'net'; n.dataset.name = name; Sp.over.append(n); }
     for (const [ref, x0, y0, x1, y1] of s.syms) { const n = sv('rect', { x: x0, y: y0, width: x1 - x0, height: y1 - y0, class: 'hit' }); n.dataset.kind = 'ref'; n.dataset.name = ref; Sp.over.append(n); }
-    Sp.pick = hit => { if (hit.dataset.kind) select(hit.dataset.kind, hit.dataset.name); };
+    for (const [name, x0, y0, x1, y1] of s.tags) { const n = sv('rect', { x: x0, y: y0, width: x1 - x0, height: y1 - y0, class: 'hit' }); n.dataset.kind = 'net'; n.dataset.name = name; Sp.over.append(n); }  // 라벨·전원 심벌
+    Sp.pick = hit => select(hit.dataset.kind || null, hit.dataset.name);  // 빈 곳을 누르면 선택이 풀린다
     Sp.inner.append(img(s.file), Sp.over);
     schBox.replaceChildren(tabs, Sp.wrap);
     [...tabs.children].forEach((b, i) => b.classList.toggle('on', i === k));
@@ -128,12 +129,13 @@ async function viewEda(root, src, path) {
     P = pane(pcb.box);
     const imgs = pcb.layers.map(l => img(l.file)), boxes = [];
     const layerRow = el('div', { className: 'eda-layers small' });
-    const show = on => { boxes.forEach((b, i) => { b.checked = on(pcb.layers[i].name); imgs[i].hidden = !b.checked; }); };
+    const show = on => { boxes.forEach((b, i) => { if (b) { b.checked = on(pcb.layers[i].name); imgs[i].hidden = !b.checked; } }); };
     pcb.layers.forEach((l, i) => {
+      imgs[i].style.zIndex = l.name.endsWith('.Cu') ? pcb.layers.length - i : pcb.layers.length + i;  // 앞면 구리가 뒷면 구리 위, 실크·외곽은 그 위
+      if (l.name === 'Edge.Cuts') return void boxes.push(null);  // 보드 외곽은 늘 보인다
       const first = !/^In/.test(l.name);  // 처음에는 안쪽 층을 끈다
       const b = el('input', { type: 'checkbox', checked: first, onchange: () => { imgs[i].hidden = !b.checked; } });
       imgs[i].hidden = !first;
-      imgs[i].style.zIndex = l.name.endsWith('.Cu') ? pcb.layers.length - i : pcb.layers.length + i;  // 앞면 구리가 뒷면 구리 위, 실크·외곽은 그 위
       boxes.push(b);
       layerRow.append(el('span', { className: 'eda-layer' }, el('label', {}, b, ' ' + l.name),
         el('input', { type: 'range', min: 0, max: 1, step: .05, value: 1, title: l.name + ' 투명도', ariaLabel: l.name + ' 투명도', oninput: e => { imgs[i].style.opacity = e.target.value; } })));
@@ -149,10 +151,10 @@ async function viewEda(root, src, path) {
     }
     hlG = sv('g', {});
     P.over.append(hitG, hlG);
-    P.pick = hit => { if (hit.dataset.kind) { select(hit.dataset.kind, hit.dataset.name, 'pcb'); if (sheets.length) gotoSch(); } };
+    P.pick = hit => { select(hit.dataset.kind || null, hit.dataset.name, 'pcb'); if (sel && sheets.length) gotoSch(); };
     P.inner.append(...imgs, P.over);
     pcbBox.append(el('div', { className: 'eda-tabs' }, preset('전체', () => true), preset('앞면', n => !n.startsWith('B.') && !n.startsWith('In')),
-      preset('뒷면', n => !n.startsWith('F.') && !n.startsWith('In')), preset('구리만', n => n.endsWith('.Cu') || n === 'Edge.Cuts'), flip,
+      preset('뒷면', n => !n.startsWith('F.') && !n.startsWith('In')), preset('구리만', n => n.endsWith('.Cu')), flip,
       el('button', { type: 'button', className: 'ghost small', textContent: '보드 전체', onclick: () => P.fit(...P.home) })), layerRow, P.wrap);
     P.home = [pcb.fit[0] - 3, pcb.fit[1] - 3, pcb.fit[2] + 3, pcb.fit[3] + 3];
     requestAnimationFrame(() => P.fit(...P.home));

@@ -3,10 +3,20 @@
 // 파츠를 누르면 옆 칸의 트리에서 그 파츠가 표시된다. 옆 칸: 파츠 트리(보이기·숨기기)와 X·Y·Z 단면.
 const COLORS3D = [[.62, .68, .76], [.86, .62, .36], [.45, .70, .52], [.80, .50, .55], [.55, .55, .80], [.78, .76, .45], [.42, .68, .74], [.72, .56, .76]];
 
-async function view3d(canvas, panel, src) {
+async function view3d(canvas, panel, src, progress = () => {}) {  // progress(받은 비율 0~1): 서버가 변환하는 동안은 불리지 않는다
   const r = await fetch(src, { credentials: 'same-origin' });
   if (!r.ok) throw new Error('변환 실패 (' + r.status + ')');
-  const buf = await r.arrayBuffer();
+  const total = +r.headers.get('Content-Length'), all = new Uint8Array(total || 0);
+  let buf;
+  if (total && r.body) {  // 조각으로 받아 진행률을 알린다
+    let got = 0;
+    for (const rd = r.body.getReader(); ;) {
+      const { done, value } = await rd.read();
+      if (done) break;
+      all.set(value, got); got += value.length; progress(got / total);
+    }
+    buf = all.buffer;
+  } else buf = await r.arrayBuffer();
   const hn = new Uint32Array(buf, 0, 1)[0], meta = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 4, hn)));
   const pos = new Float32Array(buf, 4 + hn, meta.nv * 3), idx = new Uint32Array(buf, 4 + hn + 12 * meta.nv, meta.ni);
   const parts = meta.parts, shown = parts.map(() => true);

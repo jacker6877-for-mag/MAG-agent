@@ -228,6 +228,9 @@ class DataTest(unittest.TestCase):
         got = data._sheet_meta(tree, {("R7", "1"): "VIN", ("R7", "2"): "OUT"}, ["VIN", "OUT", "/UI/LED"])
         self.assertEqual(got["syms"], [["R7", 45.6, 48.4, 54.4, 51.6]])
         self.assertEqual([w[0] for w in got["wires"]], ["VIN", "VIN", "OUT", "/UI/LED"])
+        self.assertEqual([t[0] for t in got["tags"]], ["/UI/LED"])  # 라벨도 누를 수 있다
+        x0, y0, x1, y1 = got["tags"][0][1:]
+        self.assertTrue(x0 <= 15 < x1 and y0 < 10 <= y1)
 
     def test_step_mesh(self):
         with tempfile.TemporaryDirectory() as tmp:

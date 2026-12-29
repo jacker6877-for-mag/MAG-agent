@@ -1,6 +1,6 @@
 # PCB 계약 — 판정 파일·제작 사양
 
-설계: `docs/superpowers/specs/2026-12-18-pcb-verify-design.md`. 검사: `python scripts/pcb_verify.py check <pcb_verdict.yaml> --base <P> --project-dir <K>`.
+설계: `docs/superpowers/specs/2026-12-18-pcb-verify-design.md`. 검사: `python scripts/pcb_verify.py check <pcb_verdict.yaml> --base <P> --project-dir <K> [--blocks <blocks.yaml>]`.
 
 ## 1. `fab.yaml` — 제작 사양 (`<K>/agent/fab.yaml`, `pcb`가 사용자 카드로 확인받아 쓴다)
 
@@ -33,6 +33,7 @@ items:
     expected: "위반 0 (multilayer_1oz: 선폭 0.09, 간격 0.09, 구리–외곽 0.2)"
     actual: "0건"
     result: pass         # pass | fail | unknown
+    guideline: ""        # 지침 제약의 판정이면 "<mpn>/<지침 id>". target에 그 제약의 for 부품 번호를 띄어 쓴다
     basis: []            # 데이터시트로 판정한 항목: [{doc, page, file}]
     files: [02-PCB/_temp/R-20261218-0001/drc.json]   # 도구 출력
     waived: ""           # L2를 사유로 통과시켰으면 그 사유(placement.yaml deviations의 reason)
@@ -64,6 +65,7 @@ notes: []
 7. `summary`가 항목 수와 다름, `verdict`가 항목과 맞지 않음(`fail`·`unknown`이 있으면 `fail`).
 8. 여덟 `kind` 중 항목이 하나도 없는 것이 있음(볼 것이 없으면 `unknown` + `need`).
 9. `hashes.before ≠ after`, 또는 검증 뒤 디스크의 파일이 `after`와 다름.
+10. (`--blocks`) 지침 제약(`constraints`)마다 `guideline`이 같고 `target`에 `for` 부품 번호가 든 항목이 없음. 그 `pass` 항목의 `waived`가 `사용자 수락`으로 시작하지 않음(L1은 6번대로 `waived` 불가). `why`가 있거나 `kind`가 `near`·`same_side`가 아닌 제약의 `pass` 항목에 `files`(캡처)가 없음.
 
 ## 3. 사유로 통과시키는 것
 

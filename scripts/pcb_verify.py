@@ -7,7 +7,7 @@
   python scripts/pcb_verify.py measure <board.kicad_pcb> [--nets A,B] [--current NET=암페어,…] [--fab <fab.yaml>] [-o measure.json]
   python scripts/pcb_verify.py emc <board.kicad_pcb> --routing <routing.yaml> [-o emc.json]
   python scripts/pcb_verify.py hash <KiCad 프로젝트 폴더>
-  python scripts/pcb_verify.py check <pcb_verdict.yaml> --base <프로젝트 폴더> --project-dir <KiCad 프로젝트 폴더>
+  python scripts/pcb_verify.py check <pcb_verdict.yaml> --base <프로젝트 폴더> --project-dir <KiCad 프로젝트 폴더> [--blocks <blocks.yaml>]
 
 rules : shared/pcb/jlcpcb_capability.yaml + 제작 사양(fab.yaml: layers, outer_copper_oz. 없으면 기본 4층 1oz)으로
         KiCad 설계 규칙 파일을 만든다. pcb와 pcb-verify가 같이 쓴다.
@@ -498,7 +498,24 @@ NEED_FILES = ("drc", "parity", "place", "power", "assembly", "silk")   # 도구 
 NEED_BASIS = ("critical",)                                             # 데이터시트 쪽으로 판정하는 항목
 
 
-def verdict_problems(v, base, project_dir):
+def guideline_problems(items, blocks):
+    """지침 제약(blocks.yaml constraints)마다 판정 항목이 있는지. 거리만으로 안 닫히는 제약의 pass는 캡처가 있어야 한다"""
+    out = []
+    for b in blocks:
+        for c in b.get("constraints") or []:
+            ref, gid = c.get("for"), c.get("guideline")
+            mine = [it for it in items if it.get("guideline") == gid and ref in re.split(r"\W+", str(it.get("target")))]
+            passed = [it for it in mine if it.get("result") == "pass"]
+            if not mine:
+                out.append(f"지침 판정 없음: {ref} {gid}")
+            if any(it.get("waived") and not str(it["waived"]).startswith("사용자 수락") for it in passed):
+                out.append(f"지침 판정의 waived가 '사용자 수락'으로 시작하지 않음: {ref} {gid}")
+            if passed and (c.get("why") or c.get("kind") not in ("near", "same_side")) and not any(it.get("files") for it in passed):
+                out.append(f"지침 판정에 캡처 없음: {ref} {gid}")
+    return list(dict.fromkeys(out))   # 같은 지침·부품에 제약이 여럿이면 한 번만
+
+
+def verdict_problems(v, base, project_dir, blocks=None):
     """판정 파일의 문제 문장 목록 (없으면 통과)"""
     sys.path.insert(0, str(Path(__file__).parent))
     import sch_verdict as SV
@@ -536,6 +553,7 @@ def verdict_problems(v, base, project_dir):
                     out.append(f"{tag}: basis가 온전하지 않음(doc·page·실제 file): {b}")
         if it.get("level") == "L1" and res == "pass" and it.get("waived"):
             out.append(f"{tag}: L1은 사유로 통과시킬 수 없음")
+    out += guideline_problems(items, blocks or [])
     n = {r: sum(1 for it in items if it.get("result") == r) for r in ("pass", "fail", "unknown")}
     if v.get("summary") != n:
         out.append(f"summary가 항목 수와 다름: {v.get('summary')} ≠ {n}")
@@ -578,7 +596,8 @@ def main(argv):
         import sch_verdict
         print(json.dumps(sch_verdict.hashes(argv[1]), ensure_ascii=False, indent=1))
     elif argv[:1] == ["check"] and len(argv) >= 4 and "--base" in argv:
-        probs = verdict_problems(yaml.safe_load(Path(argv[1]).read_text(encoding="utf-8")) or {}, opt("--base"), opt("--project-dir"))
+        blocks = (yaml.safe_load(Path(opt("--blocks")).read_text(encoding="utf-8")) or {}).get("blocks") if opt("--blocks") else None
+        probs = verdict_problems(yaml.safe_load(Path(argv[1]).read_text(encoding="utf-8")) or {}, opt("--base"), opt("--project-dir"), blocks)
         print(json.dumps({"ok": not probs, "problems": probs}, ensure_ascii=False, indent=1))
         sys.exit(1 if probs else 0)
     else:

@@ -99,7 +99,7 @@ class RegistryTest(unittest.TestCase):
         self.assertEqual(t["sch.netlist"], {"owner": "sch", "needs": ["spec", "interface"]})
         self.assertEqual(t["sch.revise"], {"owner": "sch", "needs": ["netlist"]})
         self.assertEqual(t["sch.sheet"], {"owner": "sch", "needs": ["sch_plan"]})
-        self.assertEqual(t["sch.constraints"], {"owner": "sch", "needs": ["netlist"]})
+        self.assertEqual(t["sch.constraints"], {"owner": "sch", "needs": ["netlist"], "returns": "constraints"})
         self.assertIn("verify", [s["id"] for s in self.reg["topic_stages"]["sch.constraints"]])   # 묶은 뒤 sch.verify를 기다린다
         for tool in ("sch_plan", "sch_text_overlap", "sch_pin_check"):
             self.assertIn(f"Bash(python scripts/{tool}.py:*)", ag["allowed_tools"])
@@ -2191,6 +2191,23 @@ class SchVerdictResultTest(BusTestBase):
         self.assertIn("sch_verdict_yaml", self.rejected([con], "sch.constraints"))
         self.put_verdict({**self.verdict, "verdict": "fail"})
         self.rejected([con, art], "sch.constraints")
+        self.assertIn("returns", self.rejected([], "sch.constraints"))   # 빈 산출물로 끝낼 수 없다
+
+    def test_constraints_verdict_from_own_child(self):
+        """묶기 전(sch.netlist)의 통과 판정을 다시 쓸 수 없다: 이 요청이 마지막으로 올린 sch.verify의 판정이어야 한다"""
+        (self.agents_dir / "sch-verify.md").write_text("시험", encoding="utf-8")
+        self.put_verdict(self.verdict)
+        art, net = {"type": "sch_verdict_yaml", "path": self.V}, {"kind": "netlist", "path": self.NET["path"]}
+        done = {"status": "done", "artifacts": [{"type": "constraints", "path": "02-PCB/_temp/R-0/blocks.yaml"}, art]}
+        self.assertIn("sch.verify", self.rejected(done["artifacts"], "sch.constraints"))   # 하위 요청 없음
+        other = {"type": "sch_verdict_yaml", "path": "02-PCB/_temp/R-2/sch_verdict.yaml"}
+        (self.p / other["path"]).parent.mkdir(parents=True)
+        (self.p / other["path"]).write_text((self.p / self.V).read_text(encoding="utf-8"), encoding="utf-8")
+        ask = self.waiting_on("sch.verify", [net])
+        self.script({"sch.verify": [{"status": "done", "artifacts": [a]} for a in (art, other)]})
+        got = self.run_one([ask, ask] + [done] * 3, "sch.constraints")   # 첫 검증의 판정을 싣는다
+        self.assertEqual(got["status"], "failed")
+        self.assertIn("sch.verify", got["detail"])
 
     def test_constraints_verify_failure_returns_to_sch(self):
         """판정이 fail이면 sch가 재개되어 고치고 다시 요청한다. pcb.route 아래에서 불려도 깊이 한도 안이다"""

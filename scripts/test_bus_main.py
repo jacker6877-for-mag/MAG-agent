@@ -456,6 +456,10 @@ class RegistryMainTest(unittest.TestCase):
         for needle in ("bus.py inbox", "bus.py cost", "bus.py start", "--from main", "check_spec_contract.py",
                        "events_done", "watch.diagnose", "watch.review", "최대 2번", "계속"):
             self.assertIn(needle, text)
+        stages = next(l for l in text.splitlines() if "기능의 `stages`는" in l)   # 파이프라인 단계가 빠짐없이 적혔나
+        for name, s in bus_core.load_registry()["stages"].items():
+            if "gate" not in s:
+                self.assertIn(f"`{name}`", stages)
 
 
 class PlanErrorTest(unittest.TestCase):

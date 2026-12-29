@@ -97,6 +97,12 @@ class GuidelineTest(unittest.TestCase):
         r = subprocess.run([sys.executable, str(SCRIPT), "check", str(self.base / "v.yaml"), "--base", str(self.base),
                             "--blocks", str(self.base / "blocks.yaml")], capture_output=True, text=True, encoding="utf-8", timeout=60)
         self.assertEqual((r.returncode, json.loads(r.stdout)["problems"]), (1, ["지침 판정 없음: U1 X1/cap_close"]), r.stderr)
+        for text in ("", "- {id: chg}"):   # blocks 키가 없으면 제약 0개로 보지 않고 멈춘다
+            (self.base / "blocks.yaml").write_text(text, encoding="utf-8")
+            r = subprocess.run([sys.executable, str(SCRIPT), "check", str(self.base / "v.yaml"), "--base", str(self.base),
+                                "--blocks", str(self.base / "blocks.yaml")], capture_output=True, text=True, encoding="utf-8", timeout=60)
+            self.assertEqual((r.returncode, r.stdout), (2, ""), text)
+            self.assertIn("blocks 목록이 없음", r.stderr)
 
 
 @unittest.skipUnless(KICAD_PY.exists(), "KiCad 10 없음")

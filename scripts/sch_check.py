@@ -273,6 +273,8 @@ def main(argv=None):
     ap.add_argument("--blocks", help="blocks.yaml (REPORT 검사, 사유 deviations)")
     ap.add_argument("-o", required=True)
     a = ap.parse_args(argv)
+    # 아래 어디서 멈추든(exit 2, 예외) 이전 회차의 통과 파일이 남지 않게 먼저 실패로 덮어쓴다
+    Path(a.o).write_text(json.dumps(failed("INPUT", "검사가 끝나지 않음"), ensure_ascii=False), encoding="utf-8")
     for f in (a.plan, a.blocks):
         if f and not Path(f).is_file():
             print(f"파일이 없음: {f}")

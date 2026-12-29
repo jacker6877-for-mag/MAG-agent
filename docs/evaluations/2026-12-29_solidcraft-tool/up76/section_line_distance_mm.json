@@ -1,0 +1,49 @@
+{
+ "C2 재현 y=0": {
+  "MOVE_BUTTON": 0,
+  "MOVE_DIAL": 0.0,
+  "PART_BATTERY": 0,
+  "CASE_TRAY": 0.0,
+  "CASE_TOPCAP": 0.0089,
+  "PCB_MAIN": 0.0135,
+  "PART_LEDRING": 0
+ },
+ "C2 재현 x=-8.1": {
+  "PART_WIRE": 0,
+  "MOVE_DIAL": 0.0057,
+  "PART_BATTERY": 0,
+  "PART_J4_PLUG": 0,
+  "CASE_TRAY": 0.0034,
+  "CASE_TOPCAP": 0.0216,
+  "PCB_MAIN": 0.01,
+  "PART_LEDRING": 0
+ },
+ "C2_ASSEMBLY y=0": {
+  "MOVE_BUTTON": 0,
+  "MOVE_DIAL": 0.0276,
+  "PART_BATTERY": 0,
+  "CASE_TRAY": 0.0,
+  "CASE_TOPCAP": 0.0,
+  "PCB_MAIN": 0.011,
+  "PART_LEDRING": 0
+ },
+ "C2 재현 y=0, Fusion 단면": {
+  "MOVE_BUTTON": 0,
+  "MOVE_DIAL": 0.0,
+  "PART_BATTERY": 0,
+  "CASE_TRAY": 0.0,
+  "CASE_TOPCAP": 0.0,
+  "PCB_MAIN": 0.011,
+  "PART_LEDRING": 0
+ },
+ "C2 재현 x=-8.1, Fusion 단면": {
+  "PART_WIRE": 0,
+  "MOVE_DIAL": 0.0082,
+  "PART_BATTERY": 0,
+  "PART_J4_PLUG": 0,
+  "CASE_TRAY": 0.0031,
+  "CASE_TOPCAP": 0.0256,
+  "PCB_MAIN": 0.01,
+  "PART_LEDRING": 0
+ }
+}

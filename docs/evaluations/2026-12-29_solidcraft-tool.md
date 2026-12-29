@@ -91,3 +91,42 @@
 - **찾은 결함(고침)**: SolidCraft는 STEP을 읽을 때 몸체 10,000개에서 멈추고 나머지를 버린다. 부품 STEP의 랜드 면 때문에 첫 빌드가 11,919개가 됐고, `cad.py section`이 부품 7개 중 3개만 그리고도 종료 코드 0을 냈다. 이제 `build`·`section`·`compare`·`measure`는 코드 2와 조치를 내고(`scripts/solidcraft/sc.py`), 랜드 면은 `case_lib.drop_land`로 지운다.
 - 절차 문서만으로 막힌 곳 10곳(`repro/report.md` 5절)은 `shared/mech/solidcraft.md`·`detail.md`에 넣었다.
 - 범위: 완성된 Fusion 스크립트를 옮긴 것이다. SolidCraft로 처음부터 설계하는 것, 게시판에서 기구 에이전트를 돌리는 것, Codex 교차 검증은 하지 않았다. 비교 수치는 양쪽 STEP을 모두 SolidCraft로 잰 것이다.
+
+## SolidCraft 0.76.0 업그레이드 확인 (2026-12-30)
+**결론: 실행기를 고친 뒤 0.48.1 때와 판정이 모두 같다.** 고치지 않으면 두 곳에서 틀린 결과가 나왔다: 단면에서 필렛 곡선이 빠졌고(종료 코드 0), 실제 `CASE_TOPCAP`에 0.0057 mm짜리 거짓 얇은 벽 2곳이 나왔다. 형상 스크립트 `case_sc.py`는 고칠 것이 없었다.
+
+| 항목 | 0.48.1 | 0.76.0 | 판정 |
+|---|---|---|---|
+| a. C2 케이스 재빌드 ↔ Fusion / ↔ 0.48.1 빌드 | 16개 같음 / — | 16개 같음 / 16개 같음 | 같음 |
+| b. 그 빌드의 측정: L1 / L2 / 1 mm 미만 틈 | 0 / 16 / 41 | 0 / 16 / 41, 거리 차 0 | 같음 |
+| b. 최소 벽 `CASE_TRAY` / `CASE_TOPCAP` | 1.0 / 1.0 mm | 1.0 / 1.0 mm | 같음 |
+| c. 실제 PCB 조립(STEP 16개, 몸체 6558개): L1 / L2 / 틈 | 0 / 18 / 49 | 0 / 18 / 49, 거리 차 최대 0.01 mm | 판정 같음 |
+| d. 부품 dims 22개: 종료 코드 0 / Fusion산과 같음 | 22 / 20 | 22 / 20 (다른 2개도 같은 부품) | 같음 |
+| e. 단면 선 사이 최대 거리 (0.48.1 단면과) | — | 0.028 mm | 같음 |
+| 시간: 빌드 / 측정 b / 측정 c | 80 / 263 / 277초 | 35 / 60 / 115초 | 빨라짐 |
+
+- a 근거: `cad.py build --tool solidcraft case_sc.py params.json C2 build case.png` → `cad.py compare`. `up76/c2_vs_fusion.json`, `c2_vs_0481.json`.
+- b 근거: `cad.py measure` → `mech_check.py`. `up76/c2_measure_summary.json`, `c2_check.json`. 표본(rays / skipped / edge_mm)은 `CASE_TRAY` 6542/15/5 → 6728/12/5, `CASE_TOPCAP` 5672/4/4 → 5586/0/4라 성겨지지 않았다. 최소 벽의 위치는 다르다(1.0인 곳이 여러 군데).
+- c 근거: 입력 `fit/steps.json`, 결과 `up76/fit_measure_summary.json`, `fit_check.json`. 표본은 6522/13/5 → 6662/19/5, 5416/0/4 → 5400/11/4. 0.48.1에서 0.005~0.01 mm이던 틈 7건(`BOLT_M2x12` 6건, `CASE_TRAY`↔`PCB_MAIN` 1건)이 0으로 나온다. 0.76.0은 STEP이 적은 공차(0.01 mm)보다 작은 틈을 접촉으로 본다(상자 두 개로 확인: 0.0099 → 0, 0.012 → 0.012, 공차를 0.001로 적으면 0.002 → 0.002). 한도(0.1·0.2 mm)보다 훨씬 작아 판정에는 영향이 없다.
+- d 근거: `parts/parts_all.py`, `parts/cmp_all.py` → `up76/compare_parts.json`. 다시 읽은 컴포넌트 이름은 22개 모두 `PART_<mpn>`(`up76/parts_names.json`). 다른 2개는 5절과 같은 `EC21A1540401`·`EC28A1520401`이다.
+- e 근거: 컴포넌트별 거리 `up76/section_line_distance_mm.json`. C2 조립 y=0 최대 0.014, x=−8.1 최대 0.022, `C2_ASSEMBLY.step` y=0 최대 0.028 mm. Fusion 단면과는 최대 0.026 mm.
+
+고친 것:
+
+| 0.76.0의 동작 | 고친 곳 |
+|---|---|
+| 필렛·원뿔·기운 원통의 단면이 제어점 spline으로 나온다. 전에는 끝점이 없는 곡선이라 빠졌다 | `section.py`가 현 오차 0.002 mm 이하의 점열로 바꾼다 |
+| 접하기만 한 평면에서 접선이 선으로 나온다 | `section.py`가 한 줄 위에 놓인 직선 묶음을 뺀다(원기둥 접선, 모서리 접촉) |
+| 평면 메시의 가는 조각 중심이 몸체 모서리 위에 놓여 거짓 얇은 벽이 난다 | `measure.py`가 모서리·꼭짓점에 맞은 표본을 건너뜀으로 센다 |
+| 면 위에서 출발한 광선이 오류 대신 경고와 빈 결과로 온다 | `measure.py`가 반씩 나눠 다시 쏘던 것을 없애고, 다른 이유의 경고면 실패시킨다 |
+| 배치 이름이 `R2`처럼 번호 없이 올 수 있다 | `measure.py`·`section.py`가 이름 모양 대신 `definition`과 배치 경로로 짝짓는다 |
+| STEP 몸체 한도가 100,000개다(101,000개 파일에서 확인) | `sc.MAX_BODIES` |
+| 빠진 면 경고가 한 줄로 묶이고 이유가 붙는다 | `sc.py`가 형상을 잃은 이유만 실패로, 공차 안 정리는 알림으로 다룬다 |
+| `run --in`이 가져오기 경고를 stderr에 낸다 | `sc.py`의 STEP 사전 읽기를 없앴다 |
+| `_parts` STEP에 하위 컴포넌트 이름이 남는다 | 문서와 시험 |
+
+- 배치 이름의 근거: KiCad가 낸 실제 PCB STEP(주 체크아웃 `projects/interview-test/01-Case/03-PCB/interview-test.step`)의 둘째 배치부터 몸체 이름이 `R_0603_1608Metric (interview-test:1/R501)`로 온다. 이 파일이 `measure`(코드 0)와 `compare`(자기 자신과 같음, 컴포넌트 26개)를 통과하고, 단면이 컴포넌트를 못 찾은 몸체는 0개다.
+- 사전 읽기를 없앤 근거: 실제 STEP 4개에서 `file.insert_step`의 경고와 `--in`의 stderr 경고가 같았다(1633건짜리 `PCB_MAIN_fit.step` 포함). `needs repair` 한 종류만 `--in`에 없는데 실행기가 실패로 보지 않는 경고다. 면 정의를 지운 STEP은 두 길 모두 실패한다(시험 `test_lost_face_real_cli`).
+- 경고 구분의 근거: 상자 STEP의 면·모서리·껍질을 지워 보면 `left out: face #…`이나 `not imported: missing entity …`가 늘 함께 나왔다. 정리 경고가 난 `MOVE_DIAL`은 Fusion STEP과 `compare`가 같음이다. 처음 보는 문구는 알리고 계속하므로 놓칠 수 있다.
+
+확인하지 않은 것: 0.76.0이 낸 STEP을 Fusion 360에서 여는 것(`PRODUCT`의 id 칸이 비게 됐다), 게시판에서 기구 에이전트를 돌리는 것, 릴리스 노트에 있는 필렛·셸 거부 사례 가운데 이 케이스에 없는 형상.

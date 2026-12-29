@@ -127,6 +127,39 @@ class LintTest(Base):
         self.has(self.lint_ref(lambda r: r["typical"][0]["parts"][0].update(required="yes")), "required")
         self.has(self.lint_ref(lambda r: r["documents"][0].update(retrieved="12/15")), "retrieved")
 
+    def lint_with(self, extra):
+        """첫 지침에 extra를 합쳐 lint하고 그 지침의 문제만."""
+        return [p for p in self.lint_ref(lambda r: r["guidelines"][0].update(extra)) if "g1" in p]
+
+    def test_stage_check_fields(self):
+        ok = {"stage": ["place"], "check": {"kind": "near", "part_role": ["CIN"], "pin": ["IN"]}}
+        self.assertEqual(self.lint_with(ok), [])
+        self.assertIn("stage가 목록 밖", " ".join(self.lint_with({"stage": ["layout"]})))
+        self.assertIn("stage가 목록이 아님", " ".join(self.lint_with({"stage": "place"})))
+        self.assertIn("check.kind가 목록 밖", " ".join(self.lint_with({"stage": ["place"], "check": {"kind": "close"}})))
+        self.assertIn("check 없음", " ".join(self.lint_with({"stage": ["place"]})))  # place·route·mech는 check 필수
+        self.assertEqual(self.lint_with({"stage": ["sch"]}), [])  # sch만이면 check 없어도 됨
+        self.assertIn("why 없음", " ".join(self.lint_with({"stage": ["route"], "check": {"kind": "manual"}})))
+        near = lambda **kw: {"stage": ["place"], "check": dict(ok["check"], **kw)}
+        self.assertIn("pin 없음", " ".join(self.lint_with(
+            {"stage": ["place"], "check": {"kind": "near", "part_role": ["CIN"]}})))
+        self.assertIn("part_role 없음", " ".join(self.lint_with(near(part_role="CIN"))))
+        self.assertIn("check.max가 유한한 수가 아님", " ".join(self.lint_with(near(max="2mm"))))
+        self.assertIn("check가 매핑이 아님", " ".join(self.lint_with({"check": "near"})))
+
+    def test_library_quote_limit(self):
+        src = {"doc": "ds", "page": 1, "quote": "a" * 301}
+        self.assertIn("인용이 300자를 넘음", " ".join(self.lint_with({"source": src})))
+
+    def test_library_forbidden_file(self):
+        (self.d / "fig.PNG").write_bytes(b"")
+        self.has(ds_ref.lint(self.d), "라이브러리에 둘 수 없는 파일")
+
+    def test_library_project_path_strict_only(self):
+        mut = lambda r: r["documents"][0].update(note="projects/p/x.pdf")
+        self.assertEqual(self.lint_ref(mut), [])
+        self.has(self.lint_ref(mut, strict=True), "프로젝트 경로가 들어 있음")
+
     def test_lint_pinmap(self):
         pm = lambda r: r.update(pinmap=[{"num": "1", "name": "OUT", "page": 3}, {"num": "2", "name": "GND", "page": 3}])
         self.assertEqual(self.lint_ref(pm), [])  # pinmap 없는 기본 묶음도 문제 없음 (test_lint_ok_and_required)

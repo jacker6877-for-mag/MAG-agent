@@ -34,6 +34,11 @@ FLAGS = ("typ", "unchecked")
 NAME_KINDS = {"circuit": (), "min": ("unchecked",), "max": ("unchecked",),
               "typ": ("typ", "unchecked"), "curve": ("typ", "unchecked")}
 QUOTE_MAX = 80
+STAGES = ("sch", "mech", "place", "route")
+CHECK_KINDS = ("near", "same_side", "order", "width", "plane", "via", "keepout", "area", "figure", "manual")
+# 공유 라이브러리 틀(설계 문서 5.6): 저작물·프로젝트 정보를 두지 않는다
+LIB_QUOTE_MAX = 300
+LIB_FORBIDDEN = (".pdf", ".png", ".jpg", ".step", ".stp", ".wrl")
 DATE = re.compile(r"\d{4}-\d{2}-\d{2}$")
 SHA = re.compile(r"[0-9a-fA-F]{64}$")
 R1_NUMS = ("observed_max", "observed_min")
@@ -90,16 +95,54 @@ def _quote_problems(tag, q):
     return [f"{tag}: quote가 {QUOTE_MAX}자를 넘음 ({len(q)}자)"] if len(q) > QUOTE_MAX else []
 
 
+def _stage_problems(tag, g):
+    """지침의 stage·check 칸(둘 다 선택)."""
+    out = []
+    stage = g.get("stage", [])
+    if not isinstance(stage, list):
+        out.append(f"{tag}.stage가 목록이 아님: {stage!r}")
+        stage = []
+    out += [f"{tag}.stage가 목록 밖: {s!r}" for s in stage if s not in STAGES]
+    if "check" not in g:
+        if any(s in ("place", "route", "mech") for s in stage):
+            out.append(f"{tag}에 check 없음 (stage에 place·route·mech가 있음)")
+        return out
+    c = g["check"]
+    if not isinstance(c, dict):
+        return out + [f"{tag}.check가 매핑이 아님: {c!r}"]
+    if c.get("kind") not in CHECK_KINDS:
+        out.append(f"{tag}.check.kind가 목록 밖: {c.get('kind')!r}")
+    if c.get("kind") in ("near", "same_side"):
+        out += [f"{tag}.check.{k} 없음 (비어 있지 않은 목록)" for k in ("part_role", "pin")
+                if not (isinstance(c.get(k), list) and c[k])]
+    if c.get("kind") == "manual" and sm._blank(c.get("why")):
+        out.append(f"{tag}.check.why 없음")
+    if "max" in c and not sm._num(c["max"]):
+        out.append(f"{tag}.check.max가 유한한 수가 아님: {c['max']!r}")
+    return out
+
+
+def _texts(v):
+    """매핑·목록 안의 글 값 전부."""
+    if isinstance(v, str):
+        yield v
+    elif isinstance(v, (dict, list)):
+        for x in v.values() if isinstance(v, dict) else v:
+            yield from _texts(x)
+
+
 def lint(ds_dir, pdfs=None, stats=None, strict=False):
     """문제 목록. pdfs = {문서 id: pdf 경로}. stats가 dict면 stats["unverified"]에 대조하지 못한 quote 수.
-    strict면 대조하지 못한 quote가 있는 것도 문제."""
+    strict면 대조하지 못한 quote가 있는 것과 ref.yaml에 프로젝트 경로가 있는 것도 문제."""
     d = Path(ds_dir)
     pdfs = pdfs or {}
-    out = []
+    out = [f"라이브러리에 둘 수 없는 파일: {p.relative_to(d).as_posix()}"
+            for p in sorted(d.rglob("*")) if p.suffix.lower() in LIB_FORBIDDEN]
     try:
         ex = _load(d / "extract.yaml")
     except (OSError, yaml.YAMLError, UnicodeDecodeError) as e:
-        ex, out = None, [f"extract.yaml을 읽을 수 없음: {e}"]
+        ex = None
+        out.append(f"extract.yaml을 읽을 수 없음: {e}")
     if ex is not None:
         out += sm._extract_problems(ex)[0]
         if isinstance(ex, dict) and not sm._blank(ex.get("mpn")) and str(ex["mpn"]) != d.name:
@@ -228,11 +271,14 @@ def lint(ds_dir, pdfs=None, stats=None, strict=False):
                 out.append(f"ref: {tag}.{k}가 유한한 수가 아님: {g[k]!r}")
         if vals and sm._blank(g.get("unit")):
             out.append(f"ref: {tag}.unit이 비었음")
+        out += _stage_problems(f"ref: {tag}", g)
         s = g.get("source")
         if not isinstance(s, dict):
             out.append(f"ref: {tag}.source가 없음")
             continue
         src(f"ref: {tag}.source", s.get("doc"), s.get("page"), s.get("quote"), vals)
+        if isinstance(s.get("quote"), str) and len(s["quote"]) > LIB_QUOTE_MAX:
+            out.append(f"ref: {tag}.source: 인용이 {LIB_QUOTE_MAX}자를 넘음")
 
     pm = ref.get("pinmap")
     if pm is not None and not isinstance(pm, list):
@@ -263,6 +309,8 @@ def lint(ds_dir, pdfs=None, stats=None, strict=False):
     unverified = sum(1 for q in quotes if q[1] not in pdfs)
     if strict and unverified:
         out.append(f"미확인 quote {unverified}개 (--strict)")
+    if strict and any("projects/" in t for t in _texts(ref)):  # 기존 묶음의 note 때문에 --strict에서만
+        out.append("ref: 프로젝트 경로가 들어 있음 (projects/)")
     if stats is not None:
         stats["unverified"] = unverified
     return out

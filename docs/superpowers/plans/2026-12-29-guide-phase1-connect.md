@@ -263,3 +263,9 @@ def test_guideline_items(self):
 
 - `docs/HANDOFF.md` 18번 항목에 한 일과 다음 할 일(2단계 계획: guide 에이전트)을 적는다.
 - `master` 병합은 사용자 확인 뒤에 한다.
+
+## 덧붙임 (2026-12-30, 사용자 결정 2026-12-29. 본문은 그대로 두고 아래가 앞선다)
+
+- (a) "가깝게"는 **같은 넷 패드끼리**의 중심 간 최소 거리다. 전역 제약의 "가깝게"(20번째 줄)와 `PL-NEAR` 계산을 대신하며, `PL-NEAR`도 같은 넷 기준으로 바꿨다.
+- (b) `sch.constraints`는 묶은 뒤 `sch.verify`를 하위 요청으로 올려 통과해야 끝난다. Task 6의 `sch.constraints` 단계 목록(read, bind, check)을 대신한다.
+- (c) 벌크 캡 예외: 지침에 수치가 없고 역할이 벌크 캡이면 `max_mm: 20`, `basis: PCB-G01c`. 그 밖의 한계는 `check.max` 또는 2.0 그대로다.

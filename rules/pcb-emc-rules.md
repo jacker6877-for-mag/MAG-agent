@@ -53,9 +53,9 @@
 | PCB-E14 | 전원은 내층을 쓸 수 없으므로 외층의 넓은 배선·국부 Pour로 분배한다 | 사용자 조건 | 없음 | Espressif는 L3 전원을 권고하나 사용자 사양(E02)이 우선 |
 | PCB-E15 | LDO 입출력 캡은 데이터시트 권고대로 핀 옆. TPS7A8101은 입력·출력 캡의 GND를 L1에서 IC GND 핀으로 모은 뒤 비아 | 출처 + 유도 | 눈 | TPS7A8101 §10.1.1 p.16. 모으는 방식은 E03과 맞추려는 설계 판단 |
 | PCB-E16 | TPS26621·BQ25185 전력 경로는 최대 전류의 2배를 흘릴 폭으로 | 출처 | 자동 | TPS2662x §12.1 p.35, BQ25185 §7.4.1 p.23 |
-| PCB-G01a | 스위칭 전원 입력 캡과 D급 앰프의 가장 작은 캡: 캡–전원 핀 패드 중심 간 직선거리 상한 2.0, 목표 1.0 (같은 넷 패드끼리, 같은 면). 부품 데이터시트 값이 있으면 그것이 먼저. 2 mm는 D급 앰프 데이터시트의 숫자이고 벅 전원 자료는 1 mm다 | 출처(1·2) + 유도(상한) | 자동 (PL-NEAR) | `shared/guide/criteria.md` PCB-G01a. notes: rohm-bd9b, ti-slaa896, ti-slaa902, ti-tpa2005d1, ti-tpa2028d1, rohm-66an015e. 사용자 승인 2026-12-29 |
+| PCB-G01a | 스위칭 전원 입력 캡과 D급 앰프의 가장 작은 캡: 캡–전원 핀 패드 중심 간 직선거리 상한 2.0, 목표 1.0 (같은 넷 패드끼리, 같은 면). 부품 데이터시트 값이 있으면 그것이 먼저. 2 mm는 D급 앰프 데이터시트의 숫자이고 벅 전원 자료는 1 mm다 | 출처(1·2) + 유도(상한) | 상한만 자동 (PL-NEAR, 묶인 지침은 PL-GUIDE). 목표 1.0과 "같은 면"은 PL-NEAR가 재지 않는다(같은 면은 지침 제약에 `side: same`이 있을 때 PL-GUIDE만) | `shared/guide/criteria.md` PCB-G01a. notes: rohm-bd9b, ti-slaa896, ti-slaa902, ti-tpa2005d1, ti-tpa2028d1, rohm-66an015e. 사용자 승인 2026-12-29 |
 | PCB-G01b | 일반 IC·MCU 전원 핀 캡: 상한 2.0 (`near_max`, 재는 법은 G01a와 같음). E12·PCB-S10의 거리 값. 사용자 결정 2026-12-29: 완화할 출처가 부족해 유지 | 사용자 | 자동 (PL-NEAR) | `shared/guide/criteria.md` PCB-G01b. notes: adi-adv7182, ti-slva959b, mchp-pic32ck, mchp-ds50003274, adi-mixed-signal, nxp-an10897. 사용자 승인 2026-12-29 |
-| PCB-G01c | 벌크 캡: 전원 핀 기준 상한 20 (재는 법은 G01a와 같음) | 출처 + 유도 | 자동 (PL-NEAR). 단 도구는 모든 `near` 제약을 그 제약의 `max_mm`로 판정하고 어느 캡이 벌크인지 정하지 않는다: 묶는 쪽이 `max_mm` 20을 지정 | `shared/guide/criteria.md` PCB-G01c. notes: adi-mixed-signal, rohm-buck-layout. 사용자 승인 2026-12-29 |
+| PCB-G01c | 벌크 캡: 전원 핀 기준 상한 20 (재는 법은 G01a와 같음) | 출처 + 유도 | 지침 제약만 자동 (PL-GUIDE가 제약의 `max_mm`로 판정). 묶는 쪽(`sch`)이 벌크 캡에 `max_mm: 20`, `basis: PCB-G01c`를 적는다(`shared/contracts/sch.md` 2절). `place_near`(PL-NEAR)는 쌍마다 한계를 줄 수 없어 벌크 캡도 2.0으로 걸린다(미지원) | `shared/guide/criteria.md` PCB-G01c. notes: adi-mixed-signal, rohm-buck-layout. 사용자 승인 2026-12-29 |
 | PCB-G03 | 열 패드 비아: 간격 1.0~1.25, 구멍 0.3. 개수는 소비 전력에 따른다(고정 값 없음). 데이터시트 패턴이 있으면 그것이 먼저 | 출처 | 눈 (도구 측정 없음) | `shared/guide/criteria.md` PCB-G03. notes: ti-slua271c, diodes-an1151, rohm-buck-layout, ti-slma002h, ti-slva959b, espressif-s3-pcb. 사용자 승인 2026-12-29 |
 
 거리(near) 제약은 캡과 핀의 **같은 넷 패드끼리** 잰다 (사용자 결정 2026-12-29). 다른 넷 패드(예: 캡의 GND 패드)가 전원 핀에 가까운 것은 통과가 아니다.
@@ -109,7 +109,7 @@ PCB-S10: 사용자 결정(2026-12-18) 문구 보완 — "모든 디커플링 캡
 | PCB-E54 | 굽힘은 45°. 직각 금지는 USB·RF·ESD 구간에만 강제 | 출처 | 자동 | TI SCAA082A p.14, TPD4E05U06 p.16. 일반 신호의 EMI 영향은 근거 약함 |
 | PCB-E55 | SK6812 각 LED에 디커플링 캡, 데이터 첫 단 직렬 저항은 구동 쪽에 | 로컬 데이터시트 | 자동 | SK6812MINI p.10. Codex는 원문을 못 열어 미검증 |
 | PCB-E56 | 엔코더·버튼처럼 손이 닿는 입력은 직렬 저항이나 ESD 소자를 접점 가까이 | 출처 | 눈 | TI SLAA530B §2.3.1 |
-| PCB-G06 | 크리스털 아래와 인덕터 아래(부품면)에 다른 넷의 배선·구리를 두지 않는다. 피드백 배선은 인덕터 아래로 지나거나 나란히 두지 않는다 | 출처 | 눈 (도구 측정 없음) | `shared/guide/criteria.md` PCB-G06. notes: espressif-s3-pcb, rohm-66an015e, rohm-bd9b. 사용자 승인 2026-12-29 |
+| PCB-G06 | 크리스털 아래와 인덕터 아래(부품면)에 다른 넷의 배선·구리를 두지 않는다. 승인 범위 밖, 참고(출처 하나, rohm): 피드백 배선은 인덕터 아래로 지나거나 나란히 두지 않는다 | 출처 | 눈 (도구 측정 없음) | `shared/guide/criteria.md` PCB-G06. notes: espressif-s3-pcb, rohm-66an015e, rohm-bd9b. 사용자 승인 2026-12-29 |
 
 ## 7. 쓰지 않기로 한 것
 

@@ -206,9 +206,49 @@ class DataTest(unittest.TestCase):
                 (tmp / "m.obj").write_text("o a\nv 0 0 0\nv 1 0 0\nv 1 1 0\nv 0 1 0\nf 1//1 2//1 3//1 4//1\no b\nf 1 2 3\n", "utf-8")
             with mock.patch.object(data.subprocess, "run", fake_cli):
                 raw = data._step_mesh(tmp / "x.step", tmp).read_bytes()
-        self.assertEqual(list(array("I", raw[:20])), [2, 4, 9, 6, 3])
+        n = array("I", raw[:4])[0]
+        head = json.loads(raw[4:4 + n])
+        self.assertEqual(head, {"nv": 4, "ni": 9, "parts": [{"path": ["a"], "n": 6}, {"path": ["b"], "n": 3}]})  # 트리를 못 읽으면 바디 이름만
         self.assertEqual(list(array("I", raw[-36:])), [0, 1, 2, 0, 2, 3, 0, 1, 2])
-        self.assertEqual(len(raw), 20 + 4 * 12 + 9 * 4)
+        self.assertEqual(len(raw), 4 + n + 4 * 12 + 9 * 4)
+
+    def test_step_tree(self):
+        """조립 트리: 바디 하나짜리 부품은 부품 이름, 여럿이면 바디 이름까지. 같은 이름의 n번째는 " (n)"."""
+        step = """
+#1=PRODUCT('id','ASM',$,(#90));
+#2=PRODUCT_DEFINITION_FORMATION('',$,#1);
+#3=PRODUCT_DEFINITION('id','ASM',#2,#91);
+#4=PRODUCT_DEFINITION_SHAPE('',$,#3);
+#5=SHAPE_REPRESENTATION('',(#92),#93);
+#6=SHAPE_DEFINITION_REPRESENTATION(#4,#5);
+#11=PRODUCT('id','TRAY',$,(#90));
+#12=PRODUCT_DEFINITION_FORMATION('',$,#11);
+#13=PRODUCT_DEFINITION('id','TRAY',#12,#91);
+#14=PRODUCT_DEFINITION_SHAPE('',$,#13);
+#15=SHAPE_REPRESENTATION('',(#92),#93);
+#16=SHAPE_DEFINITION_REPRESENTATION(#14,#15);
+#17=ADVANCED_BREP_SHAPE_REPRESENTATION('',(#18),#93);
+#18=MANIFOLD_SOLID_BREP('\\X2\\BCF8CCB4\\X0\\1',#94);
+#19=SHAPE_REPRESENTATION_RELATIONSHIP('SRR','None',#15,#17);
+#21=PRODUCT('id','PCB',$,(#90));
+#22=PRODUCT_DEFINITION_FORMATION('',$,#21);
+#23=PRODUCT_DEFINITION('id','PCB',#22,#91);
+#24=PRODUCT_DEFINITION_SHAPE('',$,#23);
+#25=SHAPE_REPRESENTATION('',(#92),#93);
+#26=SHAPE_DEFINITION_REPRESENTATION(#24,#25);
+#27=ADVANCED_BREP_SHAPE_REPRESENTATION('',(#28,#29),#93);
+#28=MANIFOLD_SOLID_BREP('\\X2\\BCF8CCB4\\X0\\1',#94);
+#29=MANIFOLD_SOLID_BREP('\\X2\\BCF8CCB4\\X0\\2',#94);
+#30=SHAPE_REPRESENTATION_RELATIONSHIP('SRR','None',#25,#27);
+#40=NEXT_ASSEMBLY_USAGE_OCCURRENCE('TRAY:1','TRAY:1','TRAY:1',#3,#13,'TRAY:1');
+#41=NEXT_ASSEMBLY_USAGE_OCCURRENCE('PCB:1','PCB:1','PCB:1',#3,
+  #23,'PCB:1');
+"""
+        with tempfile.TemporaryDirectory() as tmp:
+            f = Path(tmp) / "a.step"
+            f.write_text(step, "utf-8")
+            self.assertEqual(data._step_tree(f), {"본체1": ["ASM", "TRAY:1"], "본체1 (2)": ["ASM", "PCB:1", "본체1 (2)"],
+                                                  "본체2": ["ASM", "PCB:1", "본체2"]})
 
     def test_lanes(self):
         got = data.lanes([("M", ["C", "X"]), ("C", ["A"]), ("X", ["A"]), ("A", [])])

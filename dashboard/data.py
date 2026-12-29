@@ -289,11 +289,64 @@ def _kicad_pdf(f, tmp):
     return tmp / "view.pdf"
 
 
+def _step_tree(f):
+    """STEP의 조립 트리 → {바디 이름: 트리 경로}. 바디 이름은 solidcraft-cli가 붙이는 것과 같게 만든다:
+    트리를 위에서부터(자기 솔리드 먼저, 그다음 하위 부품) 돌며 같은 이름의 n번째에 " (n)"을 붙인다
+    (2026-12-29 interview-test 조립품 84개를 면 개수로 대조해 확인)."""
+    # shortcut: 이름에 작은따옴표가 든 STEP은 이름이 잘린다, 그런 파일이 나오면 STEP 문자열 파서를 쓴다
+    text = f.read_text("utf-8", errors="replace")
+    ent = {int(m[1]): (m[2], m[3]) for m in re.finditer(r"#(\d+)\s*=\s*([A-Z_0-9]*)\s*\((.*?)\)\s*;", text, re.S)}
+
+    def refs(i):
+        return [int(x) for x in re.findall(r"#(\d+)", ent[i][1])]
+
+    def text_of(i, n):  # n번째 따옴표 글자. \X2\…\X0\ 는 UTF-16 글자
+        raw = (ent[i][1].split("'") + [""] * 4)[2 * n + 1]
+        return re.sub(r"\\X2\\([0-9A-F]+)\\X0\\", lambda m: bytes.fromhex(m[1]).decode("utf-16-be"), raw)
+
+    def of(kind):
+        return [i for i in sorted(ent) if ent[i][0] == kind]
+    rep, link, kids, child = {}, defaultdict(list), defaultdict(list), set()
+    for i in of("SHAPE_DEFINITION_REPRESENTATION"):
+        shape, r = refs(i)[:2]
+        pd = refs(shape)[-1]
+        if ent[pd][0] == "PRODUCT_DEFINITION":
+            rep[pd] = r
+    for i in of("SHAPE_REPRESENTATION_RELATIONSHIP"):
+        x, y = refs(i)[-2:]
+        link[x].append(y)
+        link[y].append(x)
+    for i in of("NEXT_ASSEMBLY_USAGE_OCCURRENCE"):
+        parent, c = refs(i)[:2]
+        kids[parent].append((text_of(i, 1), c))
+        child.add(c)
+
+    def product(pd):
+        return text_of(pd, 1) or text_of(refs(refs(pd)[0])[0], 1) or "부품"
+    seen, paths = defaultdict(int), {}
+
+    def walk(pd, path):
+        solids = [x for r in [rep.get(pd)] + link[rep.get(pd)] if r in ent
+                  for x in refs(r) if x in ent and ent[x][0] == "MANIFOLD_SOLID_BREP"]
+        for x in solids:
+            name = text_of(x, 0)
+            seen[name] += 1
+            key = name if seen[name] == 1 else f"{name} ({seen[name]})"
+            paths[key] = path if len(solids) == 1 and not kids[pd] else path + [key]  # 바디 하나짜리 부품은 부품 이름만
+        for name, c in kids[pd]:
+            walk(c, path + [name or product(c)])
+    for pd in rep:
+        if pd not in child:
+            walk(pd, [product(pd)])
+    return paths
+
+
 def _step_mesh(f, tmp):
-    """STEP → 3D 보기용 본문: uint32 [바디 수, 꼭짓점 수, 색인 수, 바디별 색인 수…] + float32 좌표 + uint32 색인."""
+    """STEP → 3D 보기용 본문: uint32 머리말 길이 + 머리말 JSON(4바이트 맞춤) + float32 좌표 + uint32 색인.
+    머리말: {"nv": 꼭짓점 수, "ni": 색인 수, "parts": [{"path": 트리 경로, "n": 색인 수}, …]}"""
     subprocess.run([STEP_CLI, "run", "--in", str(f), "--out", str(tmp / "m.obj"), "--quiet"],
                    capture_output=True, timeout=25, check=True)
-    pos, idx, counts = array("f"), array("I"), []
+    pos, idx, names, starts = array("f"), array("I"), [], []
     with open(tmp / "m.obj", encoding="utf-8", errors="replace") as fh:
         for line in fh:
             if line.startswith("v "):
@@ -303,12 +356,22 @@ def _step_mesh(f, tmp):
                 for k in range(1, len(v) - 1):  # 삼각형이 아니면 부채꼴로 나눈다
                     idx.extend((v[0], v[k], v[k + 1]))
             elif line.startswith("o "):
-                counts.append(len(idx))
-    counts = [b - a for a, b in zip(counts, counts[1:] + [len(idx)])] or [len(idx)]
+                names.append(line[2:].strip())
+                starts.append(len(idx))
     if not idx or max(idx) >= len(pos) // 3:
         raise ValueError("빈 모델이거나 색인이 맞지 않음")
+    names, starts = names or ["모델"], starts or [0]
+    try:
+        tree = _step_tree(f)
+    except Exception:  # 트리를 못 읽어도 모델은 보여 준다
+        tree = {}
+    if set(tree) != set(names):  # 이름이 하나라도 안 맞으면 트리를 믿지 않고 바디 이름만 늘어놓는다
+        tree = {}
+    parts = [{"path": tree.get(n, [n]), "n": b - a} for n, a, b in zip(names, starts, starts[1:] + [len(idx)])]
+    head = json.dumps({"nv": len(pos) // 3, "ni": len(idx), "parts": parts}, ensure_ascii=False).encode("utf-8")
+    head += b" " * (-len(head) % 4)
     out = tmp / "view.bin"
-    out.write_bytes(array("I", [len(counts), len(pos) // 3, len(idx), *counts]).tobytes() + pos.tobytes() + idx.tobytes())
+    out.write_bytes(array("I", [len(head)]).tobytes() + head + pos.tobytes() + idx.tobytes())
     return out
 
 
@@ -318,7 +381,7 @@ CONVERT = {".kicad_sch": _kicad_pdf, ".kicad_pcb": _kicad_pdf, ".step": _step_me
 def _converted(f):
     """바꿔서 보여 주는 파일의 본문. 실패하면 None. 같은 내용이면 전에 만든 것을 다시 쓴다."""
     st = f.stat()
-    out = VIEW_CACHE / hashlib.sha1(f"1|{f}|{st.st_mtime_ns}|{st.st_size}".encode()).hexdigest()
+    out = VIEW_CACHE / hashlib.sha1(f"2|{f}|{st.st_mtime_ns}|{st.st_size}".encode()).hexdigest()
     if not out.is_file():
         with tempfile.TemporaryDirectory() as tmp:
             try:

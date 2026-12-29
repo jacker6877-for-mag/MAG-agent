@@ -225,7 +225,7 @@ dialog:has(.eda) { width: 98vw; max-width: none; }
 .eda-over .hl.dot { fill: #00e63c; stroke: none; }
 .eda-over .hl.box { fill: rgba(0, 230, 60, .45); stroke-width: .25; }
 .eda-over .hl.pad { fill: #00e63c; stroke: #04310f; stroke-width: .05; }
-.eda-names text { font-size: 10px; letter-spacing: 0; stroke-width: 1.2px; fill: #fff; stroke: rgba(0, 0, 0, .55); paint-order: stroke; text-anchor: middle; dominant-baseline: central; font-family: sans-serif; pointer-events: none; }
+.eda-names text { font-size: 10px; letter-spacing: 0; stroke-width: 1.2px; fill: #fff; stroke: rgba(0, 0, 0, .55); paint-order: stroke; text-anchor: middle; font-family: sans-serif; pointer-events: none; }
 .eda-pane.flip .eda-names text { transform-box: fill-box; transform-origin: center; transform: scaleX(-1); }  /* 뒷면에서 볼 때 글자는 바로 */
 .eda-focus { position: absolute; top: 8px; right: 8px; z-index: 200; background: var(--accent); color: var(--on-accent); box-shadow: 0 1px 4px rgba(0, 0, 0, .35); }
 .eda-over polygon.hit.sym.on { stroke: transparent; fill: transparent; }  /* 부품 강조는 윤곽 대신 심벌 그림(.symhl) */

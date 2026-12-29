@@ -209,10 +209,11 @@ class DataTest(unittest.TestCase):
           (via (at 1 0) (size 0.6) (net "A{slash}B"))
           (footprint "R" (at 10 10 90) (property "Reference" "R1")
             (pad "1" smd rect (at -1 0) (size 0.8 1) (net "A{slash}B")) (pad "2" smd rect (at 1 0) (size 0.8 1))))""")
-        layers, fps, nets = data._pcb_meta(tree)
+        layers, fps, nets, pads = data._pcb_meta(tree)
         self.assertEqual(layers, [("F.Cu", "F.Cu"), ("F.SilkS", "F.Silkscreen")])
         self.assertEqual(fps, {"R1": [9.5, 8.5, 10.5, 11.5]})  # 90도 돌아 패드가 위아래로
-        self.assertEqual(nets, {"A/B": {"l": [[0, 0, 1, 0, 0.2]], "c": [[1, 0, 0.3], [10, 11, 0.4]]}})
+        self.assertEqual(nets, {"A/B": {"l": [[0, 0, 1, 0, 0.2, "F.Cu"]], "c": [[1, 0, 0.3], [10, 11, 0.4]]}})
+        self.assertEqual(pads, {"R1": [[10, 11, 0.8, 1, 0, 0], [10, 9, 0.8, 1, 0, 0]]})  # 부품 강조는 패드 모양으로
 
     def test_sheet_meta(self):
         """선의 넷은 닿은 핀에서 얻는다. 접점으로 이어진 선도 같은 넷, 핀이 없으면 라벨."""
@@ -226,7 +227,10 @@ class DataTest(unittest.TestCase):
           (wire (pts (xy 53.8 50) (xy 60 50)))
           (wire (pts (xy 10 10) (xy 20 10))) (label "LED" (at 15 10 0)))""")
         got = data._sheet_meta(tree, {("R7", "1"): "VIN", ("R7", "2"): "OUT"}, ["VIN", "OUT", "/UI/LED"])
-        self.assertEqual(got["syms"], [["R7", 45.6, 48.4, 54.4, 51.6]])
+        self.assertEqual(got["syms"][0][:5], ["R7", 45.6, 48.4, 54.4, 51.6])
+        hull = got["syms"][0][5]  # 윤곽: 핀 끝 둘 + 몸통 네 모서리 = 육각형
+        self.assertEqual(len(hull), 12)
+        self.assertIn(46.2, hull)
         self.assertEqual([w[0] for w in got["wires"]], ["VIN", "VIN", "OUT", "/UI/LED"])
         self.assertEqual([t[0] for t in got["tags"]], ["/UI/LED"])  # 라벨도 누를 수 있다
         x0, y0, x1, y1 = got["tags"][0][1:]

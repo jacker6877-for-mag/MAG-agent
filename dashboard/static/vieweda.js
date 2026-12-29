@@ -75,7 +75,9 @@ async function viewEda(root, src, path) {
     const grow = (x0, y0, x1, y1) => { b = b ? [Math.min(b[0], x0), Math.min(b[1], y0), Math.max(b[2], x1), Math.max(b[3], y1)] : [x0, y0, x1, y1]; };
     if (sel && kind === 'ref' && pcb.fps[name]) {
       const [x0, y0, x1, y1] = pcb.fps[name];
-      hlG.append(sv('rect', { x: x0, y: y0, width: x1 - x0, height: y1 - y0, class: 'hl box' }));
+      const land = pcb.pads[name] || [];
+      for (const [cx, cy, w, hh, ang, rx] of land) hlG.append(sv('rect', { x: cx - w / 2, y: cy - hh / 2, width: w, height: hh, rx, transform: `rotate(${-ang} ${cx} ${cy})`, class: 'hl pad' }));
+      if (!land.length) hlG.append(sv('rect', { x: x0, y: y0, width: x1 - x0, height: y1 - y0, class: 'hl box' }));  // 패드 없는 부품
       grow(x0, y0, x1, y1);
     }
     if (sel && kind === 'net' && pcb.nets[name]) {
@@ -112,10 +114,11 @@ async function viewEda(root, src, path) {
     const s = sheets[k];
     Sp = pane(s.box);
     for (const [name, x1, y1, x2, y2] of s.wires) { if (!name) continue; const n = sv('line', { x1, y1, x2, y2, class: 'hit' }); n.dataset.kind = 'net'; n.dataset.name = name; Sp.over.append(n); }
-    for (const [ref, x0, y0, x1, y1] of s.syms) { const n = sv('rect', { x: x0, y: y0, width: x1 - x0, height: y1 - y0, class: 'hit' }); n.dataset.kind = 'ref'; n.dataset.name = ref; Sp.over.append(n); }
+    for (const [ref, x0, y0, x1, y1, hull] of s.syms) { const n = hull && hull.length >= 6 ? sv('polygon', { points: hull.join(' '), class: 'hit sym' }) : sv('rect', { x: x0, y: y0, width: x1 - x0, height: y1 - y0, class: 'hit' }); n.dataset.kind = 'ref'; n.dataset.name = ref; Sp.over.append(n); }
     for (const [name, x0, y0, x1, y1] of s.tags) { const n = sv('rect', { x: x0, y: y0, width: x1 - x0, height: y1 - y0, class: 'hit' }); n.dataset.kind = 'net'; n.dataset.name = name; Sp.over.append(n); }  // 라벨·전원 심벌
     Sp.pick = hit => select(hit.dataset.kind || null, hit.dataset.name);  // 빈 곳을 누르면 선택이 풀린다
     Sp.inner.append(img(s.file), Sp.over);
+    Sp.wrap.append(el('button', { type: 'button', className: 'eda-focus small', textContent: '쪽 전체', title: '회로도 쪽 전체 보기', onpointerdown: e => e.stopPropagation(), onclick: () => Sp.fit(...Sp.home) }));
     schBox.replaceChildren(tabs, Sp.wrap);
     [...tabs.children].forEach((b, i) => b.classList.toggle('on', i === k));
     Sp.home = [s.box[0], s.box[1], s.box[0] + s.box[2], s.box[1] + s.box[3]];
@@ -129,12 +132,27 @@ async function viewEda(root, src, path) {
     P = pane(pcb.box);
     const imgs = pcb.layers.map(l => img(l.file)), boxes = [];
     const layerRow = el('div', { className: 'eda-layers small' });
-    const show = on => { boxes.forEach((b, i) => { if (b) { b.checked = on(pcb.layers[i].name); imgs[i].hidden = !b.checked; } }); };
+    // 배선 위 넷 이름: 층마다 묶어 그 층이 보일 때만. 이름이 들어갈 만큼 긴 토막에만 쓴다
+    const nameG = pcb.layers.map(() => sv('g', { class: 'eda-names' })), layerAt = Object.fromEntries(pcb.layers.map((l, i) => [l.name, i]));
+    for (const [name, g] of Object.entries(pcb.nets)) {
+      const short = name.slice(name.lastIndexOf('/') + 1);
+      for (const [x1, y1, x2, y2, w, layer] of g.l) {
+        const fs = Math.min(w * .75, .6), len = Math.hypot(x2 - x1, y2 - y1);
+        if (!(layer in layerAt) || len < short.length * fs * .62 + fs) continue;
+        let a = Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI;
+        if (a > 90) a -= 180; else if (a <= -90) a += 180;  // 글자가 뒤집히지 않게
+        const t = sv('text', {}), box = sv('g', { transform: `translate(${(x1 + x2) / 2} ${(y1 + y2) / 2}) rotate(${a}) scale(${fs / 10})` });  // 글자는 10px로 그리고 줄인다: 1px 아래 글자 크기는 브라우저가 제대로 못 그린다
+        t.textContent = short; box.append(t); nameG[layerAt[layer]].append(box);
+      }
+    }
+    let namesOn = true;
+    const sync = () => nameG.forEach((g, i) => { g.style.display = namesOn && !imgs[i].hidden ? '' : 'none'; });
+    const show = on => { boxes.forEach((b, i) => { if (b) { b.checked = on(pcb.layers[i].name); imgs[i].hidden = !b.checked; } }); sync(); };
     pcb.layers.forEach((l, i) => {
       imgs[i].style.zIndex = l.name.endsWith('.Cu') ? pcb.layers.length - i : pcb.layers.length + i;  // 앞면 구리가 뒷면 구리 위, 실크·외곽은 그 위
       if (l.name === 'Edge.Cuts') return void boxes.push(null);  // 보드 외곽은 늘 보인다
       const first = !/^In/.test(l.name);  // 처음에는 안쪽 층을 끈다
-      const b = el('input', { type: 'checkbox', checked: first, onchange: () => { imgs[i].hidden = !b.checked; } });
+      const b = el('input', { type: 'checkbox', checked: first, onchange: () => { imgs[i].hidden = !b.checked; sync(); } });
       imgs[i].hidden = !first;
       boxes.push(b);
       layerRow.append(el('span', { className: 'eda-layer' }, el('label', {}, b, ' ' + l.name),
@@ -150,11 +168,13 @@ async function viewEda(root, src, path) {
       for (const [x, y, rad] of g.c) tag(sv('circle', { cx: x, cy: y, r: Math.max(rad, .2), class: 'hit p' }), 'net', name);
     }
     hlG = sv('g', {});
-    P.over.append(hitG, hlG);
+    P.over.append(...nameG, hitG, hlG);
+    sync();
+    const nameBtn = el('button', { type: 'button', className: 'ghost small on', textContent: '넷 이름', title: '배선 위에 넷 이름 표시', onclick: () => { namesOn = !namesOn; nameBtn.classList.toggle('on', namesOn); nameBtn.ariaPressed = namesOn; sync(); } });
     P.pick = hit => { select(hit.dataset.kind || null, hit.dataset.name, 'pcb'); if (sel && sheets.length) gotoSch(); };
     P.inner.append(...imgs, P.over);
     pcbBox.append(el('div', { className: 'eda-tabs' }, preset('전체', () => true), preset('앞면', n => !n.startsWith('B.') && !n.startsWith('In')),
-      preset('뒷면', n => !n.startsWith('F.') && !n.startsWith('In')), preset('구리만', n => n.endsWith('.Cu')), flip,
+      preset('뒷면', n => !n.startsWith('F.') && !n.startsWith('In')), preset('구리만', n => n.endsWith('.Cu')), flip, nameBtn,
       el('button', { type: 'button', className: 'ghost small', textContent: '보드 전체', onclick: () => P.fit(...P.home) })), layerRow, P.wrap);
     P.home = [pcb.fit[0] - 3, pcb.fit[1] - 3, pcb.fit[2] + 3, pcb.fit[3] + 3];
     requestAnimationFrame(() => P.fit(...P.home));

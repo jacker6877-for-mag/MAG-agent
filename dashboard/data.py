@@ -313,7 +313,7 @@ def _prop(node, name):
 
 
 def _pcb_meta(tree):
-    """PCB → 층 이름, 풋프린트 상자(부품 강조), 넷별 배선·비아·패드(넷 강조). 좌표는 mm, SVG와 같은 틀."""
+    """PCB → 층 이름, 풋프린트 상자, 넷별 배선·비아·패드(넷 강조), 풋프린트별 패드 모양(부품 강조). 좌표는 mm, SVG와 같은 틀."""
     table = {c[1]: c[2] for c in _kids(tree, "net") if len(c) > 2}  # 옛 형식: (net 5 "GND")
 
     def net(node):
@@ -326,15 +326,15 @@ def _pcb_meta(tree):
         pts = [_xy(seg, k) for k in ("start", "mid", "end") if _one(seg, k)]
         w = float((_one(seg, "width") or [0, 0.2])[1])
         for (x1, y1), (x2, y2) in zip(pts, pts[1:]):  # 호는 두 토막 직선으로 그린다
-            nets[net(seg)]["l"].append([r3(x1), r3(y1), r3(x2), r3(y2), w])
+            nets[net(seg)]["l"].append([r3(x1), r3(y1), r3(x2), r3(y2), w, (_one(seg, "layer") or [0, ""])[1]])
     for via in _kids(tree, "via"):
         x, y = _xy(via)
         nets[net(via)]["c"].append([r3(x), r3(y), float((_one(via, "size") or [0, 0.6])[1]) / 2])
-    fps = {}
+    fps, pads = {}, {}
     for fp in _kids(tree, "footprint"):
         at = _one(fp, "at") or ["at", 0, 0]
         x, y, a = float(at[1]), float(at[2]), math.radians(float(at[3]) if len(at) > 3 else 0)
-        box = [x - .5, y - .5, x + .5, y + .5]
+        box, land = [x - .5, y - .5, x + .5, y + .5], []
         for pad in _kids(fp, "pad"):
             px, py = _xy(pad)
             sx, sy = _xy(pad, "size")
@@ -343,13 +343,34 @@ def _pcb_meta(tree):
             box = [min(box[0], ax - h), min(box[1], ay - h), max(box[2], ax + h), max(box[3], ay + h)]
             if net(pad):
                 nets[net(pad)]["c"].append([r3(ax), r3(ay), min(sx, sy) / 2])
+            # 패드 모양: 가운데, 크기, 각도(파일의 패드 각도는 풋프린트 회전이 이미 든 값), 모서리 반지름
+            shape, pat = (pad[3] if len(pad) > 3 else ""), _one(pad, "at") or []
+            rr = min(sx, sy) * (.5 if shape in ("circle", "oval") else float((_one(pad, "roundrect_rratio") or [0, .25])[1]) if shape == "roundrect" else 0)
+            land.append([r3(ax), r3(ay), sx, sy, float(pat[3]) if len(pat) > 3 else 0, r3(rr)])
         ref = _prop(fp, "Reference")
         if ref:
             fps[ref] = [r3(v) for v in box]
+            pads[ref] = land
     nets.pop("", None)
     layers = [(c[1], c[3] if len(c) > 3 else c[1]) for c in (_one(tree, "layers") or [])[1:]
               if isinstance(c, list) and len(c) > 2 and (c[1].endswith(".Cu") or c[1] in PCB_EXTRA)]
-    return layers, fps, dict(nets)
+    return layers, fps, dict(nets), pads
+
+
+def _hull(pts):
+    """점들을 감싸는 볼록 윤곽 (Andrew monotone chain)."""
+    pts = sorted(set(pts))
+    if len(pts) < 3:
+        return pts
+
+    def half(seq):
+        out = []
+        for p in seq:
+            while len(out) >= 2 and (out[-1][0] - out[-2][0]) * (p[1] - out[-2][1]) - (out[-1][1] - out[-2][1]) * (p[0] - out[-2][0]) <= 0:
+                out.pop()
+            out.append(p)
+        return out[:-1]
+    return half(pts) + half(pts[::-1])
 
 
 # 심벌 방향 → 화면 좌표 행렬 (x1, y1, x2, y2). 라이브러리 좌표는 Y가 위, 시트는 Y가 아래
@@ -371,6 +392,12 @@ def _sheet_meta(tree, pin_net, net_names):
                     for k in ("start", "end", "center", "mid"):
                         if _one(shape, k):
                             pts.append((unit, *_xy(shape, k)))
+                    if shape[0] == "rectangle" and _one(shape, "start") and _one(shape, "end"):  # 나머지 두 모서리
+                        (ax, ay), (bx, by) = _xy(shape, "start"), _xy(shape, "end")
+                        pts += [(unit, ax, by), (unit, bx, ay)]
+                    if shape[0] == "circle" and _one(shape, "center") and _one(shape, "radius"):
+                        (cx, cy), rad = _xy(shape, "center"), float(_one(shape, "radius")[1])
+                        pts += [(unit, cx + rad * math.cos(t * math.pi / 4), cy + rad * math.sin(t * math.pi / 4)) for t in range(8)]
                     pts += [(unit, float(c[1]), float(c[2])) for c in _kids(_one(shape, "pts") or [], "xy")]
         libs[lib[1]] = (pins, pts)
     key = lambda x, y: (round(x, 2), round(y, 2))  # noqa: E731
@@ -406,8 +433,7 @@ def _sheet_meta(tree, pin_net, net_names):
                 box = [round(min(box[0], vx - half), 2), round(min(box[1], vy - 1.1), 2), round(max(box[2], vx + half), 2), round(max(box[3], vy + 1.1), 2)]
             marks += [(box, key(*place(lx, ly)), _prop(sym, "Value") if ref.startswith("#PWR") else "") for u, _, lx, ly in lib[0] if u in (0, unit)][:1]
         elif box:
-            syms.append([ref, round(min(p[0] for p in pts) - .6, 2), round(min(p[1] for p in pts) - .6, 2),
-                         round(max(p[0] for p in pts) + .6, 2), round(max(p[1] for p in pts) + .6, 2)])
+            syms.append([ref, *box, [round(v, 2) for p in _hull(pts) for v in p]])  # 끝은 심벌을 감싸는 윤곽 (강조용)
     wires = [[key(float(c[1]), float(c[2])) for c in _kids(_one(w, "pts") or [], "xy")][:2] for w in _kids(tree, "wire")]
     wires = [w for w in wires if len(w) == 2]
     up = {}
@@ -507,7 +533,7 @@ def _kicad_view(f, tmp):
                     sheets(child, _prop(sub, "Sheetname"), f"{stem}-{_prop(sub, 'Sheetname')}")
         sheets(sch, sch.stem, sch.stem)
     if pcb:
-        layers, fps, nets = _pcb_meta(_sexp(pcb.read_text("utf-8", errors="replace")))
+        layers, fps, nets, pads = _pcb_meta(_sexp(pcb.read_text("utf-8", errors="replace")))
         cli("pcb", "export", "svg", "--mode-multi", "--page-size-mode", "0", "--exclude-drawing-sheet",
             "-l", ",".join(n for n, _ in layers), "-o", str(tmp / "p"), str(pcb))
         shown = []
@@ -520,7 +546,7 @@ def _kicad_view(f, tmp):
             xs = [v for b in fps.values() for v in b[0::2]] or [0, 297]
             ys = [v for b in fps.values() for v in b[1::2]] or [0, 210]
             meta["pcb"] = {"layers": shown, "box": box(out / shown[0]["file"]), "fit": [min(xs), min(ys), max(xs), max(ys)],
-                           "fps": fps, "nets": nets}
+                           "fps": fps, "nets": nets, "pads": pads}
     if not meta["sheets"] and "pcb" not in meta:
         raise ValueError("회로도도 PCB도 변환하지 못함")
     (out / "meta.json").write_text(json.dumps(meta, ensure_ascii=False, separators=(",", ":")), "utf-8")
@@ -628,7 +654,7 @@ def _converted(f, part=""):
     # KiCad는 폴더의 회로도·PCB를 함께 보여 주므로 어느 파일을 눌러도 같은 보관본을 쓴다
     files = sorted(g for g in f.parent.iterdir() if g.suffix.lower() in KICAD) if f.suffix.lower() in KICAD else [f]
     sig = "|".join(f"{g}|{g.stat().st_mtime_ns}|{g.stat().st_size}" for g in files)
-    out = VIEW_CACHE / hashlib.sha1(f"7|{sig}".encode()).hexdigest()
+    out = VIEW_CACHE / hashlib.sha1(f"8|{sig}".encode()).hexdigest()
     if not out.is_dir():
         with tempfile.TemporaryDirectory() as tmp:
             try:

@@ -57,6 +57,7 @@ topics:
   sch.constraints:         # 배치·배선 지침을 부품 번호에 묶기 (파이프라인 단계 constraints와 같다). blocks.yaml의 constraints
     owner: sch
     needs: [netlist]
+    returns: constraints
   sch.verify:              # 회로 검증 (읽기 전용, 데이터시트 근거 판정)
     owner: sch-verify
     needs: [netlist]

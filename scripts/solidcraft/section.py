@@ -3,7 +3,8 @@
          [--note "REF=설명"]... [--mark "x,z,r,설명"]...
 단면 선은 평면이 지나는 솔리드를 스케치에 교차(sketch.intersect)해 구한다. line·arc·circle 밖의 곡선은
 끝점을 잇는 선분으로 그리고(끝점이 없으면 빼고) 종류와 개수를 stderr에 알린다.
-평면이 몸체의 면과 겹치면 SolidCraft가 꺾은선을 호·원으로 바꿔 돌려주므로 그 몸체만 FACE_OFF_MM 비켜 자른다.
+평면이 몸체의 면과 겹치면 SolidCraft가 꺾은선을 호·원으로 바꿔 돌려주므로 그 몸체만 면에서 ±FACE_OFF_MM 양쪽을 잘라
+합친다(같은 선은 하나만). 좌표와 제목의 offset은 요청한 값이다.
 종료 코드: 0 = 완료(단면이 없으면 빈 JSON), 2 = SolidCraft/생성 실패(메시지는 stderr)
 """
 import argparse
@@ -98,21 +99,38 @@ def intersect(design, plane, offset, bodies):
     return sketches
 
 
+def unique(lines):
+    """같은 선(두 끝점과 가운데 점이 0.01 mm 안, 방향 무관)은 처음 것만 남긴다."""
+    def mid(p):
+        return p[len(p) // 2] if len(p) > 2 else [(a + b) / 2 for a, b in zip(p[0], p[-1])]
+
+    def near(a, b):
+        return math.dist(a, b) <= 0.01 + 1e-9
+
+    out = []
+    for p in lines:
+        if not any(near(mid(p), mid(q)) and (near(p[0], q[0]) and near(p[-1], q[-1])
+                                             or near(p[0], q[-1]) and near(p[-1], q[0])) for q in out):
+            out.append(p)
+    return out
+
+
 def cut_offsets(design, axis_index, offset, bodies):
-    """bodies: [(이름, bbox)] → {자를 위치: [이름]}. 평면과 겹치는 평면 면이 있는 몸체는 몸체 쪽으로 비킨다."""
+    """bodies: [(이름, bbox)] → {자를 위치: [이름]}. 평면과 겹치는 평면 면이 있는 몸체는 면 양쪽 두 위치에 넣는다
+    (몸체 경계 상자 밖인 쪽은 재료가 없으므로 뺀다)."""
     faces = sc.run([cmd("model.faces", body=name) for name, _ in bodies], inp=design) if bodies else []
     out = {}
     for (name, bbox), res in zip(bodies, faces):
-        at = offset
+        cuts = [offset]
         for f in res["faces"]:
             n = f.get("plane_normal")
             if n and abs(n[axis_index]) > 1 - 1e-6 and abs(f["point"][axis_index] - offset) < FACE_OFF_MM:
                 face = f["point"][axis_index]
-                at = face + FACE_OFF_MM
-                if at >= bbox["max"][axis_index]:
-                    at = face - FACE_OFF_MM
+                cuts = [at for at in (face - FACE_OFF_MM, face + FACE_OFF_MM)
+                        if bbox["min"][axis_index] < at < bbox["max"][axis_index]]
                 break
-        out.setdefault(at, []).append(name)
+        for at in cuts:
+            out.setdefault(at, []).append(name)
     return out
 
 
@@ -151,11 +169,14 @@ def section(step, axis, offset):
     if other:
         print("직선·호·원이 아닌 곡선(선분으로 대신하거나 뺌): "
               + ", ".join(f"{k} {v}개" for k, v in other.items()), file=sys.stderr)
-    out = {}
+    by_body = {}
     for body, world, pts in lines:
-        name, comp = owner[body]
-        out.setdefault(name, {"comp": comp, "lines": []})["lines"].append(
+        by_body.setdefault(body, []).append(
             [[round(w[1 - normal], 3) + 0, round(w[2], 3) + 0] for w in map(world, pts)])
+    out = {}
+    for body, got in by_body.items():
+        name, comp = owner[body]
+        out.setdefault(name, {"comp": comp, "lines": []})["lines"] += unique(got)
     return out
 
 

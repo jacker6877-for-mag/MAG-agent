@@ -21,11 +21,12 @@ apply : placement.yaml(덩어리 = 기준 부품 + 상대 좌표, 낱개)의 좌
 check : 배치 검사(겹침·외곽·고정 부품 대조·금지 영역 L1, 간격·place_near·블록 뭉침·회전·면 L2)와 연결선 지표.
         부품 간 0.5mm는 둘 다 큰 부품(패드 3개 이상·홀)이고 다른 블록일 때만, 나머지는 겹치지만 않으면 통과.
         --placement의 deviations에 사유가 적힌 L2 위반은 통과로 친다. 지침 제약(PL-GUIDE, near·same_side)은
-        id PCB-LAYOUT-GUIDE의 사유가 "사용자 수락"으로 시작할 때만 통과. 기준값은
+        id PCB-LAYOUT-GUIDE의 사유가 "사용자 수락"으로 시작하는 거리 위반만 통과(부품·핀·같은 넷 패드 없음, 다른 면은 통과 못 함).
+        place_near(PL-NEAR)와 PL-GUIDE의 거리는 대상 핀과 같은 넷의 패드끼리 잰 중심 간 최소값이고, 같은 넷 패드가 없으면 실패. 기준값은
         shared/pcb/place_limits.yaml. 통과하면 종료 코드 0, 아니면 1. --svg로 배치 그림(위반은 빨강).
 pins  : 핀 재배정 제안. pin_candidates.yaml({ref, nets: [{net, candidates: [핀 번호…]}]})의 후보 안에서
         핀 → 상대 부품 거리 합이 줄어드는 자리 바꿈만 낸다. 보드도 회로도도 고치지 않는다(반영은 sch.revise 요청).
-결과는 JSON으로 출력한다. 잠금 파일(~*.lck)이 있으면 쓰지 않고 종료 코드 2.
+결과는 JSON으로 출력한다. 잠금 파일(~*.lck)이 있으면 쓰지 않고 종료 코드 2. --blocks 파일에 blocks 목록이 없어도 종료 코드 2.
 """
 import json
 import math
@@ -418,6 +419,15 @@ def cmd_pins(pcb, cand_path, out_path=None, min_gain=1.0):
 
 # ---------- apply ----------
 
+def load_blocks(path):
+    """blocks.yaml의 블록 목록. blocks 목록이 없으면 제약 0개로 보지 않고 종료 코드 2로 멈춘다"""
+    data = yaml.safe_load(Path(path).read_text(encoding="utf-8"))
+    if not isinstance(data, dict) or not isinstance(data.get("blocks"), list):
+        print(f"blocks.yaml에 blocks 목록이 없음: {path}", file=sys.stderr)
+        sys.exit(2)
+    return data["blocks"]
+
+
 def plan_gaps(plan, blocks):
     """지침 제약 가운데 계획이 다루지 않은 것. 부품이 속한 덩어리의 guides, 낱개면 plan의 guides에 지침이 있어야 한다"""
     gaps = []
@@ -440,7 +450,7 @@ def cmd_apply(placement, pcb, blocks_path=None):
     check_lock(pcb)
     plan = yaml.safe_load(Path(placement).read_text(encoding="utf-8")) or {}
     if blocks_path:
-        gaps = plan_gaps(plan, (yaml.safe_load(Path(blocks_path).read_text(encoding="utf-8")) or {}).get("blocks") or [])
+        gaps = plan_gaps(plan, load_blocks(blocks_path))
         if gaps:
             print("계획의 guides에 없는 지침 (보드를 쓰지 않음):\n  " + "\n  ".join(gaps), file=sys.stderr)
             sys.exit(3)
@@ -567,6 +577,12 @@ def cap_value(text):
     return float(m.group(1)) * {"p": 1e-12, "n": 1e-9, "u": 1e-6, "µ": 1e-6, "m": 1e-3, "": 1}[m.group(2)] if m else None
 
 
+def same_net_d(parts, part, tgt):
+    """부품 패드와 대상 핀 패드(tgt) 가운데 같은 넷끼리의 중심 간 최소 거리. 같은 넷 패드가 없으면 None"""
+    ds = [math.dist(a[1:3], t[1:3]) for a in parts[part]["pads"] for t in tgt if t[3] and a[3] == t[3]]
+    return round(min(ds), 3) if ds else None
+
+
 def run_check(outline, parts, blocks, iface_parts, lim, deviations=(), keepouts=()):
     """→ (items, summary). item = {id, level, target, value, limit, pass}. 통과한 것은 개수만 센다"""
     items, counts = [], {}
@@ -660,7 +676,7 @@ def run_check(outline, parts, blocks, iface_parts, lim, deviations=(), keepouts=
         if parts[r]["no_courtyard"]:
             add("PL-NOCY", "L2", r, "courtyard 없음", "바깥 사각형으로 대신 검사", True, note="풋프린트에 courtyard를 넣을 것")
 
-    # place_near: 부품의 패드와 상대(부품 또는 핀) 패드의 중심 간 최소 거리
+    # place_near: 부품의 패드와 상대(부품 또는 핀) 패드의 중심 간 최소 거리. 같은 넷의 패드끼리만 잰다
     near_d = {}
     for b in blocks:
         for pn in b.get("place_near") or []:
@@ -671,7 +687,10 @@ def run_check(outline, parts, blocks, iface_parts, lim, deviations=(), keepouts=
             if not tgt:
                 add("PL-NEAR", "L2", f"{pn['part']}→{pn['near']}", "핀 없음", lim["near_max"], False)
                 continue
-            d = round(min(math.dist(a[1:3], t[1:3]) for a in parts[pn["part"]]["pads"] for t in tgt), 3)
+            d = same_net_d(parts, pn["part"], tgt)
+            if d is None:
+                add("PL-NEAR", "L2", f"{pn['part']}→{pn['near']}", "같은 넷 패드 없음", lim["near_max"], False)
+                continue
             near_d.setdefault(pn["near"], []).append((pn["part"], d))
             add("PL-NEAR", "L2", f"{pn['part']}→{pn['near']}", d, lim["near_max"], d <= lim["near_max"])
     # 지침 제약(blocks.yaml constraints): 도구가 재는 것은 near·same_side. 없는 부품·핀은 건너뛰지 않고 실패
@@ -682,7 +701,7 @@ def run_check(outline, parts, blocks, iface_parts, lim, deviations=(), keepouts=
             part, near = c.get("part"), str(c.get("near"))
             ref, _, pin = near.partition(".")
             target = f"{c['guideline']} {part}→{near}"
-            limit = c.get("max_mm", lim["near_max"]) if c["kind"] == "near" else "같은 면"
+            limit = "같은 면" if c["kind"] != "near" else lim["near_max"] if c.get("max_mm") is None else c["max_mm"]
             if part not in parts or ref not in parts:
                 value, ok = "부품 없음", False
             elif part in unplaced or ref in unplaced:   # PL-UNPLACED가 이미 잡는다
@@ -694,12 +713,14 @@ def run_check(outline, parts, blocks, iface_parts, lim, deviations=(), keepouts=
                 elif (c.get("side") == "same" or c["kind"] == "same_side") and parts[part]["top"] != parts[ref]["top"]:
                     value, limit, ok = "다른 면", "같은 면", False
                 elif c["kind"] == "near":
-                    value = round(min(math.dist(a[1:3], t[1:3]) for a in parts[part]["pads"] for t in tgt), 3)
-                    ok = value <= limit
+                    value = same_net_d(parts, part, tgt)
+                    ok = value is not None and value <= limit
+                    value = "같은 넷 패드 없음" if value is None else value
                 else:
                     value, ok = "같은 면", True
             reason = str(why.get(("PCB-LAYOUT-GUIDE", target), ""))
-            accepted = not ok and reason.startswith("사용자 수락")   # 다른 사유로는 통과하지 않는다
+            # 거리 위반만, "사용자 수락" 사유로만 통과한다. 글자 값(부품·핀·같은 넷 패드 없음, 다른 면)은 수락할 수 없다
+            accepted = not ok and not isinstance(value, str) and reason.startswith("사용자 수락")
             add("PL-GUIDE", "L2", target, value, limit, ok or accepted, **({"reason": reason} if accepted else {}))
     # PCB-S10: 같은 핀에 붙는 캡은 작은 값이 더 가깝다
     for near, lst in near_d.items():
@@ -730,7 +751,7 @@ def run_check(outline, parts, blocks, iface_parts, lim, deviations=(), keepouts=
 def cmd_check(pcb, argv):
     opt = lambda k: argv[argv.index(k) + 1] if k in argv else None
     lim = yaml.safe_load(Path(opt("--limits") or LIMITS).read_text(encoding="utf-8"))
-    blocks = (yaml.safe_load(Path(opt("--blocks")).read_text(encoding="utf-8")) or {}).get("blocks", []) if opt("--blocks") else []
+    blocks = load_blocks(opt("--blocks")) if opt("--blocks") else []
     iface, keep = [], []
     if opt("--interface"):
         spec = yaml.safe_load(Path(opt("--interface")).read_text(encoding="utf-8"))

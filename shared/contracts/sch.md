@@ -66,7 +66,7 @@ blocks:
 | `parts` | 블록의 부품마다 `[{ref, value, role, why, source}]`. `role` 하는 일, `why` 그 값·품번을 고른 이유, `source` 근거(문서와 쪽, 규칙 ID, 근거 묶음 항목). 설계 사유 보고서(나중 개발)의 원천 |
 | `place_near` | PCB에서 붙여 놓을 쌍 `[{part, near, why}]`. `near`는 `<ref>` 또는 `<ref>.<핀 번호>`. PCB 에이전트에 넘기는 배치 의도 |
 | `deviations` | 규칙을 어긴 곳 `[{rule, target, reason}]`. L2 규칙 위반은 ID와 사유를 반드시 기록. `target`(ref 또는 넷 이름)은 EMI 규칙(SCH-S01)에서 필수. L1 정격 초과(`rule: RATING`)는 `reason`이 있어도 `sch-verify`가 `fail`로 본다. 사용자가 그 건만 이번 보드에 한해 통과시키면 `waiver: "<날짜> 사용자: <사용자의 말>"`을 더한다(사용자 결정 2026-12-22). `rating`·`calc`·`typical`(데이터시트 권장 지침) 항목에 적용하고 `footprint`에는 적용하지 않는다(2026-12-27, `typical`은 2026-12-28). `waiver`는 사용자 결정이 있을 때만 쓰고 에이전트가 스스로 쓰지 않는다 |
-| `constraints` | 근거 묶음 `shared/ds/<mpn>/ref.yaml`의 `stage: place·route` 지침을 이 보드의 부품에 묶은 것 `[{guideline, for, kind, part, near, max_mm, side, why, hash}]`. 아래 "지침 제약" |
+| `constraints` | 근거 묶음 `shared/ds/<mpn>/ref.yaml`의 `stage: place·route` 지침을 이 보드의 부품에 묶은 것 `[{guideline, for, kind, part, near, max_mm, basis, side, why, hash}]`. 아래 "지침 제약" |
 | `constraints_skip` | 이 회로에 해당하지 않는 지침(또는 회로에 없는 역할) `[{guideline, for, why}]`. `why`(사유) 필수 |
 
 **지침 제약** (`constraints`. 쓰는 쪽 `sch`, 읽는 쪽 `sch-verify`·`pcb`·`pcb-verify`. 검사: `python scripts/ds_ref.py constraints --blocks <blocks.yaml> --fp <footprints.json>` 종료 0):
@@ -77,6 +77,8 @@ blocks:
 - 이름이 같은 핀이 여럿이면 핀마다, 전형 회로가 그 핀 옆에 두려는 부품을 묶는다. 정할 수 없으면 모두 묶는다.
 - 역할 가운데 일부만 회로에 있으면 있는 것은 묶고, 없는 역할은 `constraints_skip`에 역할 이름과 이유를 적는다(같은 `guideline`·`for`가 두 목록에 다 있을 수 있다).
 - `max_mm`(`part`의 패드 가운데 `near` 핀과 같은 넷인 패드와 그 핀 패드의 중심 사이 최소 거리 한계. 같은 넷 패드가 없으면 실패)은 지침의 `check.max`, 없으면 `shared/pcb/place_limits.yaml`의 `near_max`(지금 2.0). 다른 숫자는 쓰지 않는다.
+- 예외 하나(PCB-G01c): 지침에 수치가 없고 역할이 벌크 캡(전형 회로나 데이터시트가 벌크·저장용(bulk·reservoir)이라 부른 캡)이면 `max_mm: 20`, `basis: PCB-G01c`.
+- `ds_ref.py constraints`가 `kind`·`max_mm`·`why`를 지침과 대조해 다르면 `mismatch`(어긋난 제약)로 내고 종료 1이다. 역할이 정말 벌크인지는 도구가 보지 않는다(`sch-verify`·`pcb-verify`가 본다).
 - `side: same`은 지침이 같은 면을 요구할 때만. 지침의 `check.why`가 있으면 `why`에 그대로 옮긴다(거리만으로 닫히지 않는 요구가 있다는 표시).
 - `hash`는 `ds_ref.py constraints --json` 출력의 `hashes` 값을 따옴표로 감싸 적는다(숫자로만 된 값이 수로 읽히지 않게). 지침이 바뀌면 값이 달라져 낡은 제약으로 나온다.
 

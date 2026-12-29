@@ -138,6 +138,8 @@ guidelines:
     class: rail
     text: "전원에 바이패스 캐패시터 사용 (VCCA·VCCB 각각)"
     source: {doc: ds, page: 17, quote: "Bypass capacitors should be used on power supplies."}
+    stage: [sch, place]
+    check: {kind: manual, pin: [VCCA, VCCB], why: "문서에 위치·거리가 없고 캐패시터가 전형 회로 parts에 없음. VCCA·VCCB 바이패스 배치를 캡처로 확인"}
   - id: layout_short
     class: setting
     text: "과도한 부하를 피하려고 배선을 짧게"

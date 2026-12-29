@@ -65,6 +65,8 @@ guidelines:
     typ: 500
     unit: "Ω"
     source: {doc: ds, page: 10, quote: "about 500 ohms for R1 and R2"}
+    stage: [sch, place]
+    check: {kind: manual, part_role: [R1, R2], pin: [DIN, DOUT], why: "신호 입력·출력 끝에 두라고만 하고 거리 수치가 없음. 저항이 그 끝에 있는지 확인"}
   - id: code_period
     class: signal
     text: "코드(심볼) 주기 최소 1.2µs"

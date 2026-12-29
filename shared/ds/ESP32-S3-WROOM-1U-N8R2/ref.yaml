@@ -222,6 +222,8 @@ guidelines:
     class: startup
     text: "느린 전원 상승·하강(배터리 충전 등), 잦은 전원 on/off, 불안정 전원이면 RC만으로 부족할 수 있음 — 전원 감시(리셋) IC 자리를 두고 문턱은 약 3.0 V (hdg. 3.0은 맨 위 글자 주의로 수치 칸 없음)"
     source: {doc: hdg, page: 12, quote: "the threshold of the power monitor chip is recommended to be around 3.0 V"}
+    stage: [sch, place]
+    check: {kind: manual, why: "전원 감시 IC 자리를 둘지는 회로에서 정함. 자리가 있으면 위치는 문서에 없으므로 배치에서 캡처로 확인"}
   - id: dc_vih
     class: threshold
     text: "입력 High 문턱 VIH 최소 0.75 × VDD, 최대 VDD + 0.3 (VDD = 그 핀 전원 영역 전압; 상대 값이라 수치 칸 없음, 표 6-3)"

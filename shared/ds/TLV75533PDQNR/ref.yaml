@@ -150,6 +150,8 @@ guidelines:
     class: rail
     text: "저출력 임피던스 전원을 IN 핀에 직접 연결 (다음 문장은 cin_reactive_source)"
     source: {doc: ds, page: 20, quote: "Connect a low output impedance power supply directly to the IN pin"}
+    stage: [sch, route]
+    check: {kind: manual, pin: [IN], why: "배선 임피던스를 재는 종류가 없고 문서에 수치가 없음. 전원에서 IN 핀까지 바로 이어지는지 확인"}
   - id: cin_reactive_source
     class: rail
     text: "입력 전원이 반응성(인덕턴스 등)이면 1µF 입력 캐패시터와 병렬로 여러 입력 캐패시터를 더해 주파수 전체에서 입력 임피던스를 낮춤"
@@ -164,6 +166,8 @@ guidelines:
     class: protection
     text: "과한 인덕턴스는 전류 제한 동작을 발진시킨다 — 인덕턴스를 줄임"
     source: {doc: ds, page: 13, quote: "Excess inductance causes the current limit to oscillate."}
+    stage: [place, route]
+    check: {kind: manual, why: "문서가 어느 배선인지와 수치를 말하지 않음. 전원·부하 경로가 짧고 넓은지 확인"}
   - id: dropout_transient
     class: rail
     text: "드롭아웃 중 라인·부하 과도는 출력 편차가 크다"

@@ -305,6 +305,15 @@ class SchCheckEmi(unittest.TestCase):
 
 
 class SchCheckCli(unittest.TestCase):
+    def test_exit_2_overwrites_output(self):
+        with tempfile.TemporaryDirectory() as d:
+            o = Path(d) / "r.json"
+            o.write_text('{"pass": true}', encoding="utf-8")
+            with contextlib.redirect_stdout(io.TextIOWrapper(io.BytesIO())):
+                rc = sc.main(["x.kicad_sch", "--approved", d, "--plan", str(Path(d) / "no.yaml"), "-o", str(o)])
+            self.assertEqual(rc, 2)
+            self.assertFalse(json.loads(o.read_text(encoding="utf-8"))["pass"])
+
     def run_cli(self, plan=None, blocks=None):
         with tempfile.TemporaryDirectory() as d:
             args = [str(FIX / "root.kicad_sch"), "--approved", d, "-o", str(Path(d) / "r.json")]

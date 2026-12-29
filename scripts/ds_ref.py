@@ -1,9 +1,10 @@
 """근거 묶음(shared/ds/<mpn>/ref.yaml, extract.yaml)과 회로 쪽 계산 검사(calc.yaml) 도구.
-사용: python scripts/ds_ref.py lint <shared/ds/mpn> [--pdf 문서id=pdf경로]... [--strict]
+사용: python scripts/ds_ref.py lint <shared/ds/mpn> [--pdf 문서id=pdf경로]... [--strict] [--library]
       python scripts/ds_ref.py calc <calc.yaml> --ds <shared/ds 루트> [--json]
       python scripts/ds_ref.py diff <shared/ds/mpn> <mpn.codex_ref.yaml>
 lint: 형식 검사. --pdf를 주면 sha256과, 그 문서를 가리키는 quote가 그 쪽 글자에 있는지도 대조한다.
       --strict면 대조하지 못한 quote가 있는 것도 문제로 본다.
+      --library는 공개 라이브러리로 내보내기 전 검사(ref.yaml의 프로젝트 경로).
 calc: 식(R4)과 숫자로 적은 정격(R1)을 다시 판정해 적힌 값·판정과 대조하고, ref가 실제로 있는지,
       전형 회로 조건 밖의 R2 통과에 받침 항목이 있는지 본다. 쓰는 묶음마다 lint를 돌린다.
 diff: Codex가 같은 PDF에서 따로 읽은 값과 묶음의 수치·단위·핀 이름을 대조한다 (종료 1 = 불일치·미추출 있음).
@@ -37,7 +38,6 @@ QUOTE_MAX = 80
 STAGES = ("sch", "mech", "place", "route")
 CHECK_KINDS = ("near", "same_side", "order", "width", "plane", "via", "keepout", "area", "figure", "manual")
 # 공유 라이브러리 틀(설계 문서 5.6): 저작물·프로젝트 정보를 두지 않는다
-LIB_QUOTE_MAX = 300
 LIB_FORBIDDEN = (".pdf", ".png", ".jpg", ".step", ".stp", ".wrl")
 DATE = re.compile(r"\d{4}-\d{2}-\d{2}$")
 SHA = re.compile(r"[0-9a-fA-F]{64}$")
@@ -131,13 +131,13 @@ def _texts(v):
             yield from _texts(x)
 
 
-def lint(ds_dir, pdfs=None, stats=None, strict=False):
+def lint(ds_dir, pdfs=None, stats=None, strict=False, library=False):
     """문제 목록. pdfs = {문서 id: pdf 경로}. stats가 dict면 stats["unverified"]에 대조하지 못한 quote 수.
-    strict면 대조하지 못한 quote가 있는 것과 ref.yaml에 프로젝트 경로가 있는 것도 문제."""
+    strict면 대조하지 못한 quote가 있는 것도 문제. library면 ref.yaml의 프로젝트 경로도 문제."""
     d = Path(ds_dir)
     pdfs = pdfs or {}
     out = [f"라이브러리에 둘 수 없는 파일: {p.relative_to(d).as_posix()}"
-            for p in sorted(d.rglob("*")) if p.suffix.lower() in LIB_FORBIDDEN]
+           for p in sorted(d.rglob("*")) if p.suffix.lower() in LIB_FORBIDDEN]
     try:
         ex = _load(d / "extract.yaml")
     except (OSError, yaml.YAMLError, UnicodeDecodeError) as e:
@@ -277,8 +277,6 @@ def lint(ds_dir, pdfs=None, stats=None, strict=False):
             out.append(f"ref: {tag}.source가 없음")
             continue
         src(f"ref: {tag}.source", s.get("doc"), s.get("page"), s.get("quote"), vals)
-        if isinstance(s.get("quote"), str) and len(s["quote"]) > LIB_QUOTE_MAX:
-            out.append(f"ref: {tag}.source: 인용이 {LIB_QUOTE_MAX}자를 넘음")
 
     pm = ref.get("pinmap")
     if pm is not None and not isinstance(pm, list):
@@ -309,7 +307,7 @@ def lint(ds_dir, pdfs=None, stats=None, strict=False):
     unverified = sum(1 for q in quotes if q[1] not in pdfs)
     if strict and unverified:
         out.append(f"미확인 quote {unverified}개 (--strict)")
-    if strict and any("projects/" in t for t in _texts(ref)):  # 기존 묶음의 note 때문에 --strict에서만
+    if library and any("projects/" in t for t in _texts(ref)):  # 공개 라이브러리로 내보낼 때만
         out.append("ref: 프로젝트 경로가 들어 있음 (projects/)")
     if stats is not None:
         stats["unverified"] = unverified
@@ -749,6 +747,7 @@ def main(argv=None):
     s.add_argument("ds_dir", type=Path)
     s.add_argument("--pdf", action="append", default=[], metavar="ID=PDF")
     s.add_argument("--strict", action="store_true", help="대조하지 못한 quote가 있으면 문제")
+    s.add_argument("--library", action="store_true", help="공개 라이브러리로 내보내기 전 검사")
     s = sub.add_parser("calc", help="계산 검사 파일 대조")
     s.add_argument("calc_yaml", type=Path)
     s.add_argument("--ds", type=Path, required=True)
@@ -776,7 +775,7 @@ def main(argv=None):
             print(f"폴더가 아님: {a.ds_dir}")
             return 2
         st = {}
-        pr = lint(a.ds_dir, pdfs, st, a.strict)
+        pr = lint(a.ds_dir, pdfs, st, a.strict, a.library)
         print("\n".join(pr) if pr else "문제 없음")
         print(f"미확인 quote {st['unverified']}개")
         return 1 if pr else 0

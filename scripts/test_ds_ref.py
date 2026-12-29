@@ -147,18 +147,18 @@ class LintTest(Base):
         self.assertIn("check.max가 유한한 수가 아님", " ".join(self.lint_with(near(max="2mm"))))
         self.assertIn("check가 매핑이 아님", " ".join(self.lint_with({"check": "near"})))
 
-    def test_library_quote_limit(self):
-        src = {"doc": "ds", "page": 1, "quote": "a" * 301}
-        self.assertIn("인용이 300자를 넘음", " ".join(self.lint_with({"source": src})))
-
     def test_library_forbidden_file(self):
         (self.d / "fig.PNG").write_bytes(b"")
         self.has(ds_ref.lint(self.d), "라이브러리에 둘 수 없는 파일")
 
-    def test_library_project_path_strict_only(self):
+    def test_library_project_path(self):
         mut = lambda r: r["documents"][0].update(note="projects/p/x.pdf")
         self.assertEqual(self.lint_ref(mut), [])
-        self.has(self.lint_ref(mut, strict=True), "프로젝트 경로가 들어 있음")
+        self.assertNotIn("프로젝트 경로", " ".join(self.lint_ref(mut, strict=True)))
+        self.has(self.lint_ref(mut, library=True), "프로젝트 경로가 들어 있음")
+        run = lambda *a: subprocess.run([sys.executable, str(SCRIPT), "lint", str(self.d), *a],
+                                        capture_output=True, text=True, encoding="utf-8").returncode
+        self.assertEqual((run("--library"), run()), (1, 0))
 
     def test_lint_pinmap(self):
         pm = lambda r: r.update(pinmap=[{"num": "1", "name": "OUT", "page": 3}, {"num": "2", "name": "GND", "page": 3}])

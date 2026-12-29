@@ -1,4 +1,4 @@
-# PCB Layout Techniques of Buck Converter
+# PCB Layout Techniques of Buck Converter (60AN066E Rev.004)
 
 - 발행처: ROHM
 - URL: https://fscdn.rohm.com/en/products/databook/applinote/ic/power/switching_regulator/converter_pcb_layout_appli-e.pdf

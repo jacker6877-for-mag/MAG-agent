@@ -15,7 +15,7 @@
 
 | 절 | 쪽 | 뜻 |
 |---|---|---|
-| 5 Traces and Ground Plane | p.2 | 선폭 절대 최소 0.381 mm/A |
+| 5 Traces and Ground Plane | p.2 | 선폭 0.381 mm/A. 구리 두께·온도 상승·층 조건을 밝히지 않음(표준 PCB라고만 함) |
 | | | "make the traces an absolute minimum of 15 mils (0.381mm) per Ampere" |
 | 5 Traces and Ground Plane | p.2 | 비아 하나에 200 mA |
 | | | "It is good practice to use one standard via per 200 mA of current" |

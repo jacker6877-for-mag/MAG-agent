@@ -15,11 +15,15 @@
 
 | 절 | 쪽 | 뜻 |
 |---|---|---|
-| C1 표 4 | p.44 | 세라믹 캡 전압 계수 0.60 |
+| C1 표 4 (표의 칸을 이어 붙임) | p.44 | 세라믹 캡 전압 계수 0.60 |
 | | | "Ceramic CCR, CKS, CKR, CDR 2/ 0.60" |
-| C1 표 4 | p.44 | 고체 탄탈 0.50 (70 °C) |
-| | | "Tantalum, Solid (Note 4) CSR, CSS, CWR 0.50" |
-| M 표 4 | p.201 | IC 소비 전력 계수 (디지털 0.8, 선형 0.75) |
+| C1 표 4 (표의 칸을 이어 붙임) | p.44 | 고체 탄탈 70 °C에서 0.50, 110 °C에서 0.30 |
+| | | "Tantalum, Solid (Note 4) CSR, CSS, CWR 0.50 0.30" |
+| C1 표 4 각주 2 | p.44 | 10 V 미만에 쓰는 군용 규격 세라믹(CCR·CKR·CDR)은 정격 100 V 이상 |
+| | | "For low-voltage applications (<10 Vdc), parts shall be rated at least 100 Vdc for styles CCR, CKR, CDR." |
+| M 표 4 (표의 칸을 이어 붙임) | p.201 | IC 소비 전력 계수 (디지털 0.8, 선형 0.75) |
 | | | "Power Dissipation 0.8 0.75" |
-| M 표 4 | p.201 | IC 출력 전류 계수 0.8 |
+| M 표 4 (표의 칸을 이어 붙임) | p.201 | IC 출력 전류 계수 0.8 |
 | | | "Maximum Output Current 0.8 0.8 Clock Frequency" |
+| M 표 4 각주 1 | p.201 | 레귤레이터는 입출력 전압 차 계수 0.9 |
+| | | "For voltage regulators, derate VIN - VOUT to 0.9." |

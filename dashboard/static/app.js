@@ -359,7 +359,7 @@ function openArt(id, x) {
     const canvas = h('canvas', { class: 'artview', 'aria-label': x.path }), panel = h('div', { class: 'v3d-side small' });
     view = h('div', { class: 'v3d' }, panel, canvas);
     note = h('p', { class: 'muted small' }, '불러오는 중… (처음 여는 파일은 변환에 10초쯤 걸립니다)');
-    view3d(canvas, panel, src).then(() => { note.textContent = '돌리기: 가운데 단추 끌기(Shift+끌기) · 두 손가락 끌기 / 옮기기: 끌기 · 한 손가락 / 확대: 휠 · 두 손가락 벌리기'; },
+    view3d(canvas, panel, src).then(() => { note.textContent = 'PC: 왼쪽 끌기 옮기기 · 오른쪽 끌기 돌리기 · 휠 확대 / 휴대폰: 한 손가락 옮기기 · 두 손가락 확대 · 세 손가락 돌리기 / 파츠를 누르면 트리에 표시'; },
       e => { note.textContent = '3D로 열지 못했습니다: ' + e.message; });
   }
   if (x.view === 'eda') {  // KiCad 회로도·PCB: vieweda.js가 나란히 보여 준다

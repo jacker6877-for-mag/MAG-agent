@@ -1,6 +1,6 @@
 // 회로도·PCB 동시 보기 (보기 전용). 서버가 만든 시트별·층별 SVG와 부품 위치·넷 형상(data.py _kicad_view)을 쓴다.
 // 회로도나 PCB에서 부품이나 선(넷)을 누르면 양쪽에 강조되고 반대쪽이 그 자리로 옮겨 간다. PCB는 층마다 켜고 끈다.
-// 끌기 = 옮기기, 휠·두 손가락 벌리기 = 확대.
+// 끌기 = 옮기기, 휠·두 손가락 벌리기 = 확대(전체 크기보다 작게는 안 줄어든다). PCB 층은 층마다 켜고 끄고 투명도를 정한다.
 const SVGNS = 'http://www.w3.org/2000/svg';
 
 async function viewEda(root, src, path) {
@@ -19,7 +19,10 @@ async function viewEda(root, src, path) {
     inner.style.width = '1000px';
     inner.style.aspectRatio = box[2] + ' / ' + box[3];
     const apply = () => { inner.style.transform = `translate(${v.x}px,${v.y}px) scale(${v.k})`; };
-    const zoomAt = (cx, cy, f) => { const q = wrap.getBoundingClientRect(); cx -= q.left; cy -= q.top; v.x = cx - (cx - v.x) * f; v.y = cy - (cy - v.y) * f; v.k *= f; apply(); };
+    const kFor = (x0, y0, x1, y1) => { const s = 1000 / box[2]; return Math.min((wrap.clientWidth || 600) / ((x1 - x0) * s), (wrap.clientHeight || 400) / ((y1 - y0) * s)) * .92; };
+    const zoomAt = (cx, cy, f) => {
+      if (me.home && v.k * f <= kFor(...me.home)) return fit(...me.home);  // 전체(회로도 쪽·보드)보다 작게는 줄이지 않는다
+      const q = wrap.getBoundingClientRect(); cx -= q.left; cy -= q.top; v.x = cx - (cx - v.x) * f; v.y = cy - (cy - v.y) * f; v.k *= f; apply(); };
     const fit = (x0, y0, x1, y1) => {  // mm 상자가 칸에 꽉 차게
       const s = 1000 / box[2], w = wrap.clientWidth || 600, hgt = wrap.clientHeight || 400;
       v.k = Math.min(w / ((x1 - x0) * s), hgt / ((y1 - y0) * s)) * .92;
@@ -37,14 +40,19 @@ async function viewEda(root, src, path) {
       else if (pts.size === 1) { v.x += dx; v.y += dy; }
       apply();
     });
-    const me = { wrap, inner, over, fit, pick: null };
+    const me = { wrap, inner, over, fit, pick: null, home: null };
+    let wz = 0, wx = 0, wy = 0;
     wrap.addEventListener('pointerup', e => {  // 끌지 않고 뗐으면 누른 것. 포인터를 붙잡고 있어 click의 대상이 칸이 되므로 좌표로 찾는다
       const hit = pts.size === 1 && moved <= 6 ? document.elementFromPoint(e.clientX, e.clientY) : null;
       pts.delete(e.pointerId);
       if (hit && me.pick) me.pick(hit);
     });
     wrap.addEventListener('pointercancel', e => pts.delete(e.pointerId));
-    wrap.addEventListener('wheel', e => { e.preventDefault(); zoomAt(e.clientX, e.clientY, Math.exp(-e.deltaY * .0015)); }, { passive: false });
+    wrap.addEventListener('wheel', e => {  // 휠 여러 번을 한 화면 갱신에 모아서 한 번만 그린다
+      e.preventDefault();
+      if (!wz) requestAnimationFrame(() => { zoomAt(wx, wy, Math.exp(-wz * .004)); wz = 0; });
+      wz += e.deltaY || 1e-9; wx = e.clientX; wy = e.clientY;
+    }, { passive: false });
     return me;
   };
   const img = file => el('img', { src: src + '&part=' + file, alt: '', draggable: false });
@@ -63,7 +71,6 @@ async function viewEda(root, src, path) {
     paintSch();
     if (!pcb) return;
     hlG.replaceChildren();
-    P.inner.classList.toggle('dim', !!sel);
     let b = null;
     const grow = (x0, y0, x1, y1) => { b = b ? [Math.min(b[0], x0), Math.min(b[1], y0), Math.max(b[2], x1), Math.max(b[3], y1)] : [x0, y0, x1, y1]; };
     if (sel && kind === 'ref' && pcb.fps[name]) {
@@ -110,6 +117,7 @@ async function viewEda(root, src, path) {
     Sp.inner.append(img(s.file), Sp.over);
     schBox.replaceChildren(tabs, Sp.wrap);
     [...tabs.children].forEach((b, i) => b.classList.toggle('on', i === k));
+    Sp.home = [s.box[0], s.box[1], s.box[0] + s.box[2], s.box[1] + s.box[3]];
     requestAnimationFrame(() => { Sp.fit(s.box[0], s.box[1], s.box[0] + s.box[2], s.box[1] + s.box[3]); paintSch(); if (focus && sel) focusSch(); });
   };
   sheets.forEach((s, k) => tabs.append(el('button', { type: 'button', className: 'small', textContent: s.name, onclick: () => showSheet(k) })));
@@ -122,11 +130,13 @@ async function viewEda(root, src, path) {
     const layerRow = el('div', { className: 'eda-layers small' });
     const show = on => { boxes.forEach((b, i) => { b.checked = on(pcb.layers[i].name); imgs[i].hidden = !b.checked; }); };
     pcb.layers.forEach((l, i) => {
-      const first = !/^In|\.Fab$/.test(l.name);  // 처음에는 안쪽 층과 Fab 층을 끈다
+      const first = !/^In/.test(l.name);  // 처음에는 안쪽 층을 끈다
       const b = el('input', { type: 'checkbox', checked: first, onchange: () => { imgs[i].hidden = !b.checked; } });
       imgs[i].hidden = !first;
+      imgs[i].style.zIndex = l.name.endsWith('.Cu') ? pcb.layers.length - i : pcb.layers.length + i;  // 앞면 구리가 뒷면 구리 위, 실크·외곽은 그 위
       boxes.push(b);
-      layerRow.append(el('label', {}, b, ' ' + l.name));
+      layerRow.append(el('span', { className: 'eda-layer' }, el('label', {}, b, ' ' + l.name),
+        el('input', { type: 'range', min: 0, max: 1, step: .05, value: 1, title: l.name + ' 투명도', ariaLabel: l.name + ' 투명도', oninput: e => { imgs[i].style.opacity = e.target.value; } })));
     });
     const preset = (text, on) => el('button', { type: 'button', className: 'ghost small', textContent: text, onclick: () => show(on) });
     const flip = el('button', { type: 'button', className: 'ghost small', textContent: '뒷면에서 보기', onclick: () => { flip.classList.toggle('on', P.wrap.classList.toggle('flip')); } });
@@ -143,8 +153,9 @@ async function viewEda(root, src, path) {
     P.inner.append(...imgs, P.over);
     pcbBox.append(el('div', { className: 'eda-tabs' }, preset('전체', () => true), preset('앞면', n => !n.startsWith('B.') && !n.startsWith('In')),
       preset('뒷면', n => !n.startsWith('F.') && !n.startsWith('In')), preset('구리만', n => n.endsWith('.Cu') || n === 'Edge.Cuts'), flip,
-      el('button', { type: 'button', className: 'ghost small', textContent: '보드 전체', onclick: () => P.fit(...pcb.fit) })), layerRow, P.wrap);
-    requestAnimationFrame(() => P.fit(pcb.fit[0] - 3, pcb.fit[1] - 3, pcb.fit[2] + 3, pcb.fit[3] + 3));
+      el('button', { type: 'button', className: 'ghost small', textContent: '보드 전체', onclick: () => P.fit(...P.home) })), layerRow, P.wrap);
+    P.home = [pcb.fit[0] - 3, pcb.fit[1] - 3, pcb.fit[2] + 3, pcb.fit[3] + 3];
+    requestAnimationFrame(() => P.fit(...P.home));
   }
 
   /* 찾기: 부품 번호나 넷 이름 */

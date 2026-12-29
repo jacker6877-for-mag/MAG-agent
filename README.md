@@ -115,12 +115,12 @@ python scripts/test_bus.py
 python scripts/test_watch.py
 ```
 
-Two files hold paths from the author's PC. Change them before the first real run:
+Two settings depend on your PC:
 
-| File | What to change |
+| File | What it expects |
 |---|---|
-| `.claude/settings.json` | The three `graphify` hooks and `GRAPHIFY_OUT`. Delete them if you do not use [graphify](https://github.com/Graphify-Labs/graphify) |
-| `shared/bus/mcp/sch.json` | The path to your copy of KiCAD-MCP-Server |
+| `.claude/settings.json` | Three hooks that call [graphify](https://github.com/Graphify-Labs/graphify). Delete them if you do not use it |
+| `shared/bus/mcp/sch.json` | KiCAD-MCP-Server at `%USERPROFILE%\tools\KiCAD-MCP-Server`. Change the path if yours is elsewhere |
 
 If ngspice is not at `~/tools/ngspice-47`, set the `NGSPICE` environment variable to `ngspice_con.exe`.
 

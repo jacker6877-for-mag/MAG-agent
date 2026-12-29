@@ -76,3 +76,18 @@
 
 ## 확인하지 않은 것
 - `--axis x` 단면, 게시판 `mech` 에이전트 실행, 실제 자료의 겹침 부피, 회전이 든 `file.insert_step` 행렬.
+
+## 실제 케이스 재현 (2026-12-29 추가)
+**결론: 재현됨.** `interview-test` C2 케이스(12-16 Fusion 빌드, `case.py` 611줄)를 같은 `params.json`·`features.json`으로 SolidCraft 형상 스크립트(379줄)로 다시 만들었다. 컴포넌트 16개가 조립 STEP 비교에서 모두 같음(허용 0.01 mm), `mech_check` 판정도 같다(L1 0, L2 16건의 대상·값 같음, 1 mm 미만 틈 41건 같음).
+
+| 항목 | 값 |
+|---|---|
+| `CASE_TRAY` 부피 차 | −0.0012 mm³ (13538.52 가운데) |
+| `CASE_TOPCAP` 부피 차 | +0.000002 mm³ (7473.56 가운데), 겉넓이 차 −0.022 mm² |
+| 단면 선 거리 (y=0, x=−8.1) | 최대 0.025 mm |
+| 걸린 시간 | 전체 28분, 빌드 80초, 측정 263초 |
+
+- 근거와 자료: `2026-12-29_solidcraft-tool/repro/` (`report.md`, `case_sc.py`, `compare_table.json`, `compare_iso.png`, `section_usb_y0.png`, `check.json`). 제작 부품 2개와 다이얼은 `cad.py compare`로 따로 다시 돌려 같음을 확인했다.
+- **찾은 결함(고치지 않음)**: SolidCraft는 STEP을 읽을 때 몸체 10,000개에서 멈추고 나머지를 버린다. 부품 STEP의 랜드 면 때문에 첫 빌드가 11,919개가 됐고, `cad.py section`이 부품 7개 중 3개만 그리고도 종료 코드 0을 냈다. 형상 스크립트에서 랜드 면을 지워 피했다. `section`·`compare`·`measure`가 이 경고를 실패로 처리해야 한다.
+- 절차 문서만으로 막힌 곳 10곳은 `repro/report.md` 5절.
+- 범위: 완성된 Fusion 스크립트를 옮긴 것이다. SolidCraft로 처음부터 설계하는 것, 게시판에서 기구 에이전트를 돌리는 것, Codex 교차 검증은 하지 않았다. 비교 수치는 양쪽 STEP을 모두 SolidCraft로 잰 것이다.

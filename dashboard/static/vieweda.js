@@ -146,9 +146,21 @@ async function viewEda(root, src, path) {
     // 글자는 배선 폭·패드에 들어가는 크기로 쓰고, 확대해서 화면에서 읽을 만해진(7px) 것만 보인다
     const nameG = pcb.layers.map(() => sv('g', { class: 'eda-names' })), pinG = pcb.layers.map(() => sv('g', { class: 'eda-names' })), pinAll = sv('g', { class: 'eda-names' });
     const layerAt = Object.fromEntries(pcb.layers.map((l, i) => [l.name, i])), lod = [], mm = 1000 / pcb.box[2];
-    const label = (into, text, x, y, a, fs) => {
+    // 글자 상자 둘이 겹치나 (돌아간 사각형끼리: 두 상자의 축 넷에 비춰 틈이 있으면 안 겹친다)
+    const clash = (p, q) => {
+      for (const r of [p, q]) for (const [ux, uy] of [[r.c, r.s], [-r.s, r.c]]) {
+        const ext = o => o.hw * Math.abs(o.c * ux + o.s * uy) + o.hh * Math.abs(o.c * uy - o.s * ux);
+        if (Math.abs((q.x - p.x) * ux + (q.y - p.y) * uy) > ext(p) + ext(q)) return false;
+      }
+      return true;
+    };
+    const taken = pcb.layers.map(() => []);  // 층마다 이미 놓인 글자 상자
+    const label = (into, text, x, y, a, fs, where) => {
       if (fs < .03) return;  // 아무리 확대해도 못 읽는다
       a = ((a % 180) + 180) % 180; if (a > 90) a -= 180;  // 글자가 뒤집히지 않게
+      const me = { x, y, c: Math.cos(a * Math.PI / 180), s: Math.sin(a * Math.PI / 180), hw: text.length * .62 * fs / 2 + fs * .35, hh: fs * .6 };  // 둘레에 여유를 둬 바짝 붙지 않게
+      if (where.some(i => taken[i].some(o => clash(me, o)))) return;  // 먼저 놓인 글자와 겹치면 넣지 않는다
+      for (const i of where) taken[i].push(me);
       const t = sv('text', {}), g = sv('g', { transform: `translate(${x} ${y}) rotate(${a}) scale(${fs / 10})` });  // 글자는 10px로 그리고 줄인다: 1px 아래 글자 크기는 브라우저가 제대로 못 그린다
       // 글자 폭을 어림한 값(글자당 0.62)으로 못박는다 → 넓은 글자가 섞여도 계산한 길이를 넘지 않는다
       // 폭을 못박은 글자는 가운데 맞춤이 어긋난다(브라우저가 원래 폭으로 맞춘다) → 왼쪽 끝을 직접 정해 정중앙에 둔다
@@ -157,13 +169,6 @@ async function viewEda(root, src, path) {
       t.textContent = text; g.append(t); g.style.display = 'none'; into.append(g);
       lod.push({ g, k: 7 / (fs * mm) });
     };
-    for (const [name, g] of Object.entries(pcb.nets)) {
-      const short = name.slice(name.lastIndexOf('/') + 1);
-      for (const [x1, y1, x2, y2, w, layer] of g.l) {
-        if (layer in layerAt) label(nameG[layerAt[layer]], short, (x1 + x2) / 2, (y1 + y2) / 2, Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI,
-          Math.min(w * .7, .6, (Math.hypot(x2 - x1, y2 - y1) - w * .3) / (short.length * .62 + .4)));  // 높이는 배선 폭 안, 길이는 토막 안(양 끝 여유)
-      }
-    }
     for (const [ref, land] of Object.entries(pcb.pads || {})) {
       const fn = (meta.pinfn || {})[ref] || {}, seen = {};
       for (const p of land) if (p[6] && !(p[6] in seen && seen[p[6]] >= p[2] * p[3])) seen[p[6]] = p[2] * p[3];  // 같은 번호 패드가 여럿이면 가장 큰 것에만
@@ -175,9 +180,19 @@ async function viewEda(root, src, path) {
         if (name.endsWith('_' + num)) name = name.slice(0, -num.length - 1);
         name = name.replace(/~\{([^}]*)\}/g, '/$1');
         const text = name && name !== num && name !== '~' ? num + ' ' + name : num, long = Math.max(w, hh);
-        label(layer in layerAt ? pinG[layerAt[layer]] : pinAll, text, cx, cy, -ang + (hh > w ? 90 : 0), Math.min(Math.min(w, hh) * .6, long * .9 / (text.length * .62 + .3)));
+        label(layer in layerAt ? pinG[layerAt[layer]] : pinAll, text, cx, cy, -ang + (hh > w ? 90 : 0), Math.min(Math.min(w, hh) * .6, long * .9 / (text.length * .62 + .3)),
+          layer in layerAt ? [layerAt[layer]] : pcb.layers.map((_, i) => i));  // 관통 패드는 모든 층에서 자리를 차지한다
       }
     }
+    const cand = [];  // 넷 이름 후보. 큰 글자(굵고 긴 토막)부터 놓아 겹치는 작은 것을 뺀다
+    for (const [name, g] of Object.entries(pcb.nets)) {
+      const short = name.slice(name.lastIndexOf('/') + 1);
+      for (const [x1, y1, x2, y2, w, layer] of g.l) {
+        if (layer in layerAt) cand.push([Math.min(w * .7, .6, (Math.hypot(x2 - x1, y2 - y1) - w * .3) / (short.length * .62 + .4)),  // 높이는 배선 폭 안, 길이는 토막 안(양 끝 여유)
+          short, (x1 + x2) / 2, (y1 + y2) / 2, Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI, layerAt[layer]]);
+      }
+    }
+    for (const [fs, short, x, y, ang, i] of cand.sort((p, q) => q[0] - p[0])) label(nameG[i], short, x, y, ang, fs, [i]);
     lod.sort((p, q) => p.k - q.k);
     let upTo = 0;
     P.onView = k => {  // 배율이 바뀌면 넘어선 것만 켜고 끈다

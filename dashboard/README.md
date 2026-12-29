@@ -7,14 +7,14 @@
 ```powershell
 python dashboard/server.py --setup
 ```
-사용자 이름과 비밀번호(12자 이상)를 묻고 `dashboard/config.local.json`에 해시로 저장한다. `cert.pem`·`key.pem`(자체 서명, 10년)이 없으면 만든다. 이 세 파일과 `access.log`는 git에 들어가지 않는다.
+밖에서 접속할 주소가 있으면 `--host <DDNS 주소>`를 붙인다(인증서에 들어가는 주소, 기본값 `localhost`). 사용자 이름과 비밀번호(12자 이상)를 묻고 `dashboard/config.local.json`에 해시로 저장한다. `cert.pem`·`key.pem`(자체 서명, 10년)이 없으면 만든다. 이 세 파일과 `access.log`는 git에 들어가지 않는다.
 
 ## 실행
 ```powershell
 python dashboard/server.py
 ```
 - 같은 PC: `https://localhost:8443`
-- 밖에서: `https://jacker1418.iptime.org:8443` — 공유기에서 **외부 8443/TCP → 이 PC 8443/TCP** 포트포워딩, 윈도우 방화벽에서 8443 인바운드 허용이 필요하다.
+- 밖에서: `https://<DDNS 주소>:8443` — 공유기에서 **외부 8443/TCP → 이 PC 8443/TCP** 포트포워딩, 윈도우 방화벽에서 8443 인바운드 허용이 필요하다.
 - 자체 서명 인증서라 처음 접속할 때 브라우저 경고가 한 번 나온다("고급 → 계속").
 - 탐색기에서는 `dashboard\start.cmd`를 실행해도 된다.
 

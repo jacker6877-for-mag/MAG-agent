@@ -12,7 +12,7 @@
 
 ## 2. 목표 / 하지 않는 것
 목표
-- `https://jacker1418.iptime.org:8443`으로 접속, 로그인 뒤 열람. (사용자: DDNS 보유, 포트포워딩은 사용자가 직접 연다)
+- `https://<DDNS 주소>:8443`으로 접속, 로그인 뒤 열람. (사용자: DDNS 보유, 포트포워딩은 사용자가 직접 연다)
 - 읽기 전용. 게시판·프로젝트·git의 기존 파일만 읽는다. 에이전트 쪽 코드는 바꾸지 않는다.
 - 가독성 좋은 UI (구현 단계에서 `ui-ux-pro-max` 스킬로 색·글자·배치 결정. 사용자 지시).
 
@@ -52,7 +52,7 @@ dashboard/
   cert.pem, key.pem   (git 제외)
 ```
 - 데이터 루트: `projects/`는 git에서 빠져 있고 주 체크아웃에만 있다. 설정 `root`(기본값: `git rev-parse --git-common-dir`의 부모 = 주 체크아웃)에서 `projects/`를 읽는다. 나머지는 7장 "읽는 곳 두 군데".
-- 최초 설정: `python dashboard/server.py --setup` → 사용자 이름·비밀번호를 터미널에서 입력받아 해시 저장, 인증서가 없으면 `openssl`로 10년짜리 자체 서명 인증서 생성(이 PC에 `/ucrt64/bin/openssl` 있음, CN = `jacker1418.iptime.org`).
+- 최초 설정: `python dashboard/server.py --setup` → 사용자 이름·비밀번호를 터미널에서 입력받아 해시 저장, 인증서가 없으면 `openssl`로 10년짜리 자체 서명 인증서 생성(이 PC에 `/ucrt64/bin/openssl` 있음, CN = `<DDNS 주소>`).
 - 포트: 내부·외부 모두 **8443/TCP**. `0.0.0.0`에 바인드.
 
 ## 6. 보안

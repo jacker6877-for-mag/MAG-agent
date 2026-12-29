@@ -1,7 +1,7 @@
 import json, sys, base64
-sys.path.insert(0, r"C:/Users/Jacker_Desk/Desktop/Project/00. MAG-agent/scripts/fusion")
+sys.path.insert(0, r"C:/Users/<user>/Desktop/Project/00. MAG-agent/scripts/fusion")
 import fmcp
-D = r"C:/Users/Jacker_Desk/AppData/Local/Temp/claude/s/260717662112/scratchpad/fstyle"
+D = r"C:/Users/<user>/AppData/Local/Temp/claude/s/260717662112/scratchpad/fstyle"
 files = json.load(open(D + "/files.json", encoding="utf-8"))
 def ex(src, t=300):
     res, _ = fmcp.rpc("tools/call", {"name": "fusion_mcp_execute", "arguments": {"featureType": "script", "object": {"script": src}}}, sid=fmcp.session(), timeout=t)

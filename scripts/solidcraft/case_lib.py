@@ -23,7 +23,8 @@ def combine(target, tools, operation):
 
 
 def feature_commands(features, floor_z, body, wall=1.0):
-    """features를 몸체 body에 적용하는 명령 목록. 인자 뜻은 fusion/case_lib.apply_features와 같다."""
+    """features를 몸체 body에 적용하는 명령 목록. 인자 뜻은 fusion/case_lib.apply_features와 같다.
+    몸체당 한 번만 부른다(도구 몸체·pcb_rib 스케치 이름이 겹친다)."""
     order = {"boss": 0, "pcb_rib": 1, "opening": 2, "pocket": 3}
     out, count = [], itertools.count(1)
 

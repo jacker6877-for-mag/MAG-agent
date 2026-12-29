@@ -1,3 +1,5 @@
+import contextlib
+import io
 import json
 import math
 import subprocess
@@ -5,8 +7,9 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from unittest import mock
 
-from scripts.solidcraft import case_lib, sc
+from scripts.solidcraft import build, case_lib, measure, sc
 
 HERE = Path(__file__).resolve().parent
 BUILD, EXAMPLE = HERE / "build.py", HERE / "example_case.py"
@@ -21,7 +24,7 @@ POCKET = {"kind": "pocket", "box": [[30, 15, 1], [40, 25, 3]]}
 
 def volume(step):
     b = sc.run([{"command": "inspect.measure", "params": {}}], inp=step)[0]["bodies"]
-    return [x["name"] for x in b], sum(x["volume_mm3"] for x in b)
+    return [x["name"] for x in b], sum(x["volume_mm3"] or 0 for x in b)
 
 
 @unittest.skipUnless(sc.CLI, "solidcraft-cli 없음")
@@ -77,6 +80,45 @@ class BuildTest(unittest.TestCase):
             got = p["corner"] + [p["corner"][i] + p[k] for i, k in enumerate(("length", "width", "height"))]
             for g, w in zip(got, lo + hi):
                 self.assertAlmostEqual(g, w, msg=face)
+
+    def part(self):
+        """20x20x2 판 (원점 = 아랫면 모서리) + 두께 0 랜드 면"""
+        f, cmd = self.dir / "part.step", case_lib.cmd
+        sc.run([cmd("component.create", name="PART_U"), case_lib.box(0, 0, 0, 20, 20, 2, "U"),
+                cmd("component.activate", component="root"), cmd("component.create", name="LAND_U"),
+                cmd("sketch.create", plane="XY"), cmd("sketch.line", points=[[0, 0], [5, 0], [5, 5]], closed=True),
+                cmd("sketch.finish"), cmd("surface.patch", profiles=[0]), cmd("component.activate", component="root")], out=[f])
+        return {"part_step": str(f), "part_name": "PCB_B", "part_at": [10, 10, 1]}  # 바닥(0~2)과 1 mm 겹친다
+
+    def test_parts_export_finds_overlap(self):
+        r, out = self.build([], params=self.part())
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        parts = {p.stem: p for p in (self.dir / "case_parts").glob("*.step")}
+        self.assertEqual(sorted(parts), ["CASE_TRAY", "PCB_B"])
+        self.assertEqual(len(volume(out.with_suffix(".step"))[0]), 3)
+        self.assertEqual(len(volume(parts["PCB_B"])[0]), 1)  # 랜드 면은 빠진다
+        res = measure.measure([{"name": n, "step": str(p)} for n, p in parts.items()])
+        self.assertEqual(len(res["overlaps"]), 1)
+        self.assertAlmostEqual(res["overlaps"][0]["volume_mm3"], 20 * 20 * 1, delta=1)
+
+    def test_part_modes(self):
+        def top(mode):
+            r, out = self.build([], mode, mode=mode, params={**self.part(), "steps": [{}, {}]})
+            self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+            b = sc.run([{"command": "inspect.measure", "params": {}}], inp=out.with_suffix(".step"))[0]["bodies"]
+            return len(b), round(max(x["bbox"]["max"][2] for x in b), 3)
+
+        self.assertEqual([top(m) for m in ("build", "explode", "step1", "step2")], [(3, 20), (3, 43), (1, 20), (3, 20)])
+        self.assertFalse((self.dir / "explode_parts").exists())
+        self.assertEqual(self.build([], mode="explode")[0].returncode, 1)  # 띄울 부품이 없으면 조립된 그림을 내지 않는다
+
+    def test_tool_failure_exit2(self):
+        p = self.dir / "p.json"
+        p.write_text("{}", encoding="utf-8")
+        with mock.patch.object(sc.subprocess, "run", side_effect=[subprocess.TimeoutExpired("x", 1), OSError("x")]), \
+                contextlib.redirect_stderr(io.StringIO()):
+            for _ in range(2):
+                self.assertEqual(build.main(str(EXAMPLE), str(p), "A", "build", str(self.dir / "t.png")), 2)
 
     def test_views(self):
         r, out = self.build([], extra=["--views"])

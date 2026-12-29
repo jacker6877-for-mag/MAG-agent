@@ -7,7 +7,6 @@
 """
 import json
 import math
-import re
 import sys
 import tempfile
 from pathlib import Path
@@ -17,7 +16,7 @@ import sc  # noqa: E402
 
 NEAR_MM = 1.0      # fusion/mech_measure.py의 NEAR_MM
 THIN_MM = 1.0      # 이보다 얇은 곳은 전부 남긴다
-IN_MM = 0.001      # 면 위에서 출발한 광선은 단계 전체가 실패하므로 안쪽으로 옮기는 거리
+IN_MM = 0.001      # 면 위에서 출발한 광선은 그 몸체를 맞히지 못하므로 안쪽으로 옮기는 거리
 # 메시 현 오차(mm). 0.5는 작은 원통의 삼각형이 기울어 모서리로 투영돼 거짓 얇은 벽(0.001)이 났다(2026-12-29 실측).
 MESH_TOL = 0.2     # 삼각형 수 한도를 넘으면 두 배씩 키운다
 NEAR_OFF = 0.05    # 투영 광선을 처음 띄우는 거리(mm). 좁은 틈 건너편에서 출발하지 않게 작게 잡는다
@@ -44,11 +43,6 @@ def dot(a, b):
 
 def r4(v):
     return [round(c, 4) for c in v]
-
-
-def base_name(name):
-    """두 번째부터의 배치는 "pin (CASE_R:1/PIN:2)"처럼 배치 경로가 붙는다."""
-    return re.sub(r" \([^()]*:\d+\)$", "", name)
 
 
 def placements(components):
@@ -111,23 +105,14 @@ def capped_samples(mesh, chain):
 
 
 def pick(design, rays):
-    """광선마다 맞은 목록(몸체마다 가장 가까운 것). 실패한 광선은 None — 실패한 묶음만 반으로 나눠 다시 쏜다."""
+    """광선마다 맞은 목록(몸체마다 가장 가까운 것). 면 위에서 출발한 광선(status 1001)은 그 몸체만 목록에서 빠진다."""
     if not rays:
         return []
-    try:
-        res = sc.run([cmd("view.pick", rays=rays[i:i + MAX_RAYS], all=True) for i in range(0, len(rays), MAX_RAYS)],
-                     inp=design)
-    except sc.ScError as e:
-        failed = re.search(r"단계 (\d+) \(view\.pick\)", str(e))
-        if not failed or "1001" not in str(e):  # 1001 = 면 위에서 출발한 광선. 다른 오류는 올린다
-            raise
-        if len(rays) == 1:
-            return [None]
-        if len(rays) > MAX_RAYS:  # 실패한 묶음을 떼어 낸다
-            i = (int(failed[1]) - 1) * MAX_RAYS
-            return pick(design, rays[:i]) + pick(design, rays[i:i + MAX_RAYS]) + pick(design, rays[i + MAX_RAYS:])
-        half = len(rays) // 2
-        return pick(design, rays[:half]) + pick(design, rays[half:])
+    res = sc.run([cmd("view.pick", rays=rays[i:i + MAX_RAYS], all=True) for i in range(0, len(rays), MAX_RAYS)],
+                 inp=design)
+    failed = [w for r in res for w in r.get("warnings") or [] if "status 1001" not in w]
+    if failed:  # 다른 이유로 몸체를 건너뛰면 얇은 벽을 놓치고도 통과로 보인다
+        raise sc.ScError(f"view.pick이 몸체를 건너뜀: {failed[0]}")
     return [h for r in res for h in r["hits"]]
 
 
@@ -143,12 +128,12 @@ def meshes(design, names):
             tol *= 2
 
 
-def thickness(design, targets, tol):
-    """targets: [(몸체, 배치 경로, 표본)] → 표본마다 (두께, 위치) 또는 None."""
+def thickness(design, targets, tol, definition):
+    """definition: 배치된 몸체 이름 → 몸체. targets: [(몸체, 배치 경로, 표본)] → 표본마다 (두께, 위치) 또는 None."""
     flat = [(body, path, c, n) for body, path, pts in targets for c, n in pts]
 
     def own(hits, body, path):
-        return next((h for h in hits or [] if base_name(h["body"]) == body and h["occurrence"] == path), None)
+        return next((h for h in hits or [] if definition[h["body"]] == body and h["occurrence"] == path), None)
 
     # 1차: 바깥에서 되쏘아 실제 면의 점과 법선을 얻는다 (곡면에서는 삼각형 중심이 현 오차만큼 면에서 떠 있다).
     # 가까이서 쏴 보고, 볼록한 곡면이라 재료 안에서 출발한 것만 현 오차만큼 띄워 다시 쏜다.
@@ -160,7 +145,8 @@ def thickness(design, targets, tol):
         for i, got in zip(todo, hits):
             body, path, _, n = flat[i]
             h = own(got, body, path)
-            if h and h["depth"] <= off + tol + IN_MM and dot(h["normal"], n) > 0:
+            # 몸체 모서리 위의 표본(가는 메시 조각)은 두께가 없다: 뾰족한 모서리에서 거짓 얇은 벽(0.006)이 났다(0.76.0 실측)
+            if h and "edge" not in h and "vertex" not in h and h["depth"] <= off + tol + IN_MM and dot(h["normal"], n) > 0:
                 surf[i] = h
     # 2차: 면 안쪽으로 쏘아 반대쪽 면까지
     second = iter(pick(design, [{"origin": [h["point"][i] - IN_MM * h["normal"][i] for i in range(3)],
@@ -183,13 +169,14 @@ def thin_spots(hits):
 
 
 def load(steps, design):
-    """STEP들을 넣은 설계를 저장한다. → ([(steps 이름, 몸체, 배치 경로, 변환)], 배치된 몸체 이름표, LAND_ 컴포넌트의 몸체들)"""
+    """STEP들을 넣은 설계를 저장한다. → ([(steps 이름, 몸체, 배치 경로, 변환)], {배치된 몸체 이름: 몸체}, LAND_ 컴포넌트의 몸체들)"""
     res = sc.run([cmd("file.insert_step", path=s["step"], name=s["name"]) for s in steps]
                  + [cmd("component.list", bodies=True), cmd("inspect.measure", names_only=True)], save=design)
     names = {r["component"]: s["name"] for s, r in zip(steps, res)}  # 컴포넌트 id → steps의 이름
     components = res[-2]["components"]
     return ([(names[top], b, path, chain) for top, path, c, chain in placements(components) for b in c["bodies"]],
-            res[-1]["bodies"], {b for c in components if c["name"].startswith("LAND_") for b in c["bodies"]})
+            {b["name"]: b["definition"] for b in res[-1]["bodies"]},
+            {b for c in components if c["name"].startswith("LAND_") for b in c["bodies"]})
 
 
 def measure(steps):
@@ -204,7 +191,7 @@ def measure(steps):
         bodies, named, land = load(steps, design)
         comp = {b: c for c, b, _, _ in bodies}
         # 두께 0 랜드 면(LAND_)은 뺀다(section.py와 같은 규칙). 같은 부품 안의 쌍도 뺀다: 실제 PCB는 이 쌍만으로 결과가 잘린다
-        solids = [b["name"] for b in named if b["definition"] not in land]
+        solids = [name for name, body in named.items() if body not in land]
         clear = sc.run([cmd("inspect.clearance", bodies=solids, clearance=NEAR_MM, skip_within="component")],
                        inp=design)[0] if solids else {"overlaps": [], "near": []}
         if clear.get("unchecked") or clear.get("truncated"):
@@ -213,7 +200,7 @@ def measure(steps):
                "std_parts": sorted({c for c, _, _, _ in bodies if c.startswith("BOLT_")}), "wall_samples": {}}
 
         def pair(x):
-            a, b = comp[base_name(x["a"])], comp[base_name(x["b"])]
+            a, b = comp[named[x["a"]]], comp[named[x["b"]]]
             return None if a == b else {"a": a, "b": b}
 
         for o in clear["overlaps"]:
@@ -229,13 +216,13 @@ def measure(steps):
             if not s["name"].startswith("CASE_"):
                 continue
             design = Path(tmp) / f"case{i}.sc"
-            case, _, _ = load([s], design)
+            case, own_named, _ = load([s], design)
             if not case:
                 raise ValueError(f"{s['name']}: 몸체 없음 ({s['step']})")
             tol, mesh = meshes(design, sorted({b for _, b, _, _ in case}))
             for name, body, path, chain in case:  # 몸체마다 따로 쏴서 호출 하나가 시간 제한을 넘지 않게 한다
                 pts, edge = capped_samples(mesh[body], chain)
-                got = thickness(design, [(body, path, pts)], tol)
+                got = thickness(design, [(body, path, pts)], tol, own_named)
                 count = out["wall_samples"].setdefault(name, {"rays": 0, "skipped": 0, "edge_mm": edge, "mesh_tol": tol})
                 count["edge_mm"] = max(count["edge_mm"], edge)
                 count["mesh_tol"] = max(count["mesh_tol"], tol)

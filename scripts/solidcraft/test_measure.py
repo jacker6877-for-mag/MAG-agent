@@ -24,25 +24,24 @@ def cylinder(radius, body):
 
 
 class PickTest(unittest.TestCase):
-    def test_failed_ray_is_skipped(self):
-        def fake(commands, **kw):
-            rays = [r for c in commands for r in c["params"]["rays"]]
-            if "bad" in rays:
-                step = next(i for i, c in enumerate(commands, 1) if "bad" in c["params"]["rays"])
-                raise sc.ScError(f"단계 {step} (view.pick): status 1001")
-            return [{"hits": [[r] for r in c["params"]["rays"]]} for c in commands]
+    def fake(self, reason):
+        def run(commands, **kw):
+            return [{"hits": [[] if r == "bad" else [r] for r in c["params"]["rays"]],
+                     **({"warnings": [f"body B: the operation failed: ray: {reason}"]} if "bad" in c["params"]["rays"] else {})}
+                    for c in commands]
+        return mock.patch.object(sc, "run", side_effect=run)
 
-        with mock.patch.object(sc, "run", side_effect=fake):
-            self.assertEqual(measure.pick("d.sc", ["a", "b", "bad", "c"]), [["a"], ["b"], None, ["c"]])
+    def test_ray_on_face_is_skipped(self):
+        with self.fake("solidcore failed (status 1001)"):
+            self.assertEqual(measure.pick("d.sc", ["a", "b", "bad", "c"]), [["a"], ["b"], [], ["c"]])
             with mock.patch.object(measure, "MAX_RAYS", 2):
-                self.assertEqual(measure.pick("d.sc", ["a", "b", "c", "bad", "d"]), [["a"], ["b"], ["c"], None, ["d"]])
+                self.assertEqual(measure.pick("d.sc", ["a", "b", "c", "bad", "d"]), [["a"], ["b"], ["c"], [], ["d"]])
 
-    def test_other_error_not_split(self):
-        for message in ("시간 초과", "단계 1 (view.pick): out of memory"):
-            with self.subTest(message), mock.patch.object(sc, "run", side_effect=sc.ScError(message)) as run:
-                with self.assertRaises(sc.ScError):
-                    measure.pick("d.sc", ["a", "b"])
-                self.assertEqual(run.call_count, 1)
+    def test_other_failure_raises(self):  # 다른 이유로 몸체를 건너뛴 것은 "벽 없음"으로 넘기지 않는다
+        with self.fake("out of memory"), self.assertRaisesRegex(sc.ScError, "out of memory"):
+            measure.pick("d.sc", ["a", "bad"])
+        with mock.patch.object(sc, "run", side_effect=sc.ScError("시간 초과")), self.assertRaises(sc.ScError):
+            measure.pick("d.sc", ["a"])
 
     def test_edge_grows_to_cap(self):
         mesh = {"positions": [[0, 0, 0], [40, 0, 0], [0, 30, 0]], "triangles": [[0, 1, 2]]}
@@ -66,6 +65,7 @@ class MeasureTest(unittest.TestCase):
             "plate_x38": [box(x=38)],
             "plate_z109": [box(z=10.9)],
             "plate_z50": [box(z=50)],
+            "plate_z5": [box(z=5.5)],
             "shell": [box(), cmd("solid.shell", faces=[], thickness=2, body="B")],
             # 벽 0.8 원통 관: 곡면에서도 두께가 정확해야 한다
             "tube": [cylinder(10, "T"), cylinder(9.2, "H"), cmd("solid.combine", target="T", tools=["H"], operation="cut")],
@@ -90,6 +90,11 @@ class MeasureTest(unittest.TestCase):
         parts["land_near"] = [box(z=50), *parts["pcb"][4:]]
         for name, commands in parts.items():
             sc.run(commands, out=[cls.dir / f"{name}.step"])
+        # 배치 이름이 참조번호(R1, R2)인 PCB STEP
+        text = (cls.dir / "repeat.step").read_text(encoding="utf-8")
+        named = text.replace("'PIN:1','PIN:1'", "'R1','R1'").replace("'PIN:2','PIN:2'", "'R2 (alt)','R2 (alt)'")
+        assert named != text
+        (cls.dir / "refdes.step").write_text(named, encoding="utf-8")
 
     @classmethod
     def tearDownClass(cls):
@@ -131,7 +136,7 @@ class MeasureTest(unittest.TestCase):
     def test_case_without_body_exit2(self):
         steps, err = self.dir / "empty.json", io.TextIOWrapper(io.BytesIO(), encoding="utf-8")
         steps.write_text(json.dumps([{"name": "CASE_T", "step": str(self.dir / "plate.step")}]), encoding="utf-8")
-        with mock.patch.object(measure, "load", return_value=([], [], set())), contextlib.redirect_stderr(err):
+        with mock.patch.object(measure, "load", return_value=([], {}, set())), contextlib.redirect_stderr(err):
             self.assertEqual(measure.main(str(steps), str(self.dir / "o.json")), 2)
         err.seek(0)
         self.assertIn("CASE_T: 몸체 없음", err.read())
@@ -161,7 +166,7 @@ class MeasureTest(unittest.TestCase):
         steps = self.dir / "none.json"
         steps.write_text(json.dumps([{"name": "CASE_T", "step": str(self.dir / "shell.step")}]), encoding="utf-8")
         err = io.TextIOWrapper(io.BytesIO(), encoding="utf-8")
-        with mock.patch.object(measure, "pick", side_effect=lambda d, rays: [None] * len(rays)), \
+        with mock.patch.object(measure, "pick", side_effect=lambda d, rays: [[] for _ in rays]), \
                 contextlib.redirect_stderr(err):
             self.assertEqual(measure.main(str(steps), str(self.dir / "o.json")), 2)
         err.seek(0)
@@ -174,11 +179,31 @@ class MeasureTest(unittest.TestCase):
         self.assertEqual(res["wall_samples"]["CASE_R"]["skipped"], 0)
         self.assertEqual([w["min_mm"] for w in res["walls"]], [5.0, 5.0])
 
-    def test_ray_from_face_fails_alone(self):  # 실제 CLI: 면 위에서 출발한 광선만 None
+    def test_refdes_placements(self):  # 배치된 몸체 이름이 "pin (…/R2 (alt))"여도 배치마다 짝과 벽이 나온다
+        res = self.run_main(("CASE_R", "refdes"), ("PART_A", "plate_z109"), ("PART_B", "plate_z5"))
+        self.assertEqual([b["comp"] for b in res["bodies"]], ["CASE_R", "CASE_R", "PART_A", "PART_B"])
+        self.assertEqual([({g["a"], g["b"]}, g["d"]) for g in res["gaps"] if "CASE_R" in (g["a"], g["b"])],
+                         [({"CASE_R", "PART_B"}, 0.5)] * 2)
+        self.assertEqual([w["min_mm"] for w in res["walls"]], [5.0, 5.0])
+        self.assertEqual(res["wall_samples"]["CASE_R"]["skipped"], 0)
+
+    def test_sample_on_edge_is_no_wall(self):
+        """45도 쐐기의 뾰족한 모서리 위 표본은 두께가 없다(거짓 얇은 벽). 면 안의 표본은 잰다."""
+        step = self.dir / "wedge.step"
+        sc.run([cmd("sketch.create", plane="XY"), cmd("sketch.line", points=[[0, 0], [10, 0], [10, 10]], closed=True),
+                cmd("sketch.finish"), cmd("solid.extrude", distance=10, operation="new", body_name="W")], out=[step])
+        design = self.dir / "wedge.sc"
+        [(_, body, path, _)], named, _ = measure.load([{"name": "CASE_W", "step": str(step)}], design)
+        down = [0, -1, 0]
+        got = measure.thickness(design, [(body, path, [([0, 0, 5], down), ([5, 0, 5], down)])], 0.2, named)
+        self.assertIsNone(got[0])
+        self.assertAlmostEqual(got[1][0], 5, delta=0.01)
+
+    def test_ray_from_face_fails_alone(self):  # 실제 CLI: 면 위에서 출발한 광선만 몸체를 못 맞힌다
         design = self.dir / "plate.sc"
         sc.run([box()], save=design)
         hits = measure.pick(design, [{"origin": [20, 15, z], "dir": [0, 0, 1]} for z in (0, 0.001)])
-        self.assertIsNone(hits[0])
+        self.assertEqual(hits[0], [])
         self.assertAlmostEqual(hits[1][0]["depth"], 9.999, delta=0.001)
 
     def test_wall_only_case(self):

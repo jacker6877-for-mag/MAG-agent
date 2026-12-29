@@ -32,7 +32,7 @@ def bottom_camera(bodies):
 
 def export_parts(design, folder):
     """최상위 컴포넌트마다 그 자리의 STEP 하나 (루트에 바로 있는 몸체는 뺀다).
-    몸체를 골라 내보내면 하위 컴포넌트 이름이 없어져 measure가 랜드 면을 못 가리므로 LAND_는 여기서 뺀다."""
+    하위 컴포넌트 구조와 이름은 그대로 남는다. 두께 0 랜드 면(LAND_)은 측정에 쓰지 않으므로 뺀다."""
     res = sc.run([{"command": "component.list", "params": {"bodies": True}},
                   {"command": "inspect.measure", "params": {"names_only": True}}], inp=design)
     components = res[0]["components"]

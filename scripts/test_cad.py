@@ -96,6 +96,25 @@ class ScTest(unittest.TestCase):
         for part in ("2", "x.y", "boom"):
             self.assertIn(part, str(cm.exception))
 
+    def test_sc_run_timeout(self):
+        def fake(cmd, **kw):
+            raise subprocess.TimeoutExpired(cmd, kw["timeout"])
+
+        with mock.patch.object(sc, "CLI", "solidcraft-cli"), mock.patch.object(sc.subprocess, "run", side_effect=fake):
+            with self.assertRaisesRegex(sc.ScError, "시간 초과"):
+                sc.run([])
+
+    def test_sc_run_bad_result_or_exec(self):
+        def broken(cmd, **kw):
+            Path(cmd[cmd.index("--json-out") + 1]).write_text("[{", encoding="utf-8")
+            return subprocess.CompletedProcess(cmd, 0, stdout="", stderr="")
+
+        for fake in (broken, OSError("실행 불가")):
+            with self.subTest(fake), mock.patch.object(sc, "CLI", "solidcraft-cli"), \
+                    mock.patch.object(sc.subprocess, "run", side_effect=fake):
+                with self.assertRaises(sc.ScError):
+                    sc.run([])
+
     def test_cli_missing(self):
         with mock.patch.object(sc.shutil, "which", return_value=None), mock.patch.object(sc.os.path, "isfile", return_value=False):
             found = sc.find_cli()

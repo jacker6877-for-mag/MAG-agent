@@ -9,6 +9,7 @@ import tempfile
 from pathlib import Path
 
 DEFAULT = "C:/Program Files/SolidCraft/solidcraft-cli.exe"
+TIMEOUT_S = 600
 
 
 class ScError(Exception):
@@ -25,7 +26,13 @@ CLI = find_cli()  # 없으면 None
 def _exec(args):
     if not CLI:
         raise ScError("solidcraft-cli 없음")
-    return subprocess.run([CLI, *args], capture_output=True, text=True, encoding="utf-8", errors="replace")
+    try:
+        return subprocess.run([CLI, *args], capture_output=True, text=True, encoding="utf-8", errors="replace",
+                              timeout=TIMEOUT_S)
+    except subprocess.TimeoutExpired:
+        raise ScError(f"solidcraft-cli {args[0]} 시간 초과 ({TIMEOUT_S}초)")
+    except OSError as e:
+        raise ScError(f"solidcraft-cli 실행 실패: {e}")
 
 
 def run(commands, inp=None, out=(), save=None):
@@ -41,7 +48,10 @@ def run(commands, inp=None, out=(), save=None):
             args += ["--save", str(save)]
         p = _exec(args + ["--results", "--json-out", str(result), "--quiet"])
         # 타임라인 피처 실패는 결과 파일을 쓰지 않고 stderr에만 이유가 나온다
-        data = json.loads(result.read_text(encoding="utf-8")) if result.is_file() else None
+        try:
+            data = json.loads(result.read_text(encoding="utf-8")) if result.is_file() else None
+        except json.JSONDecodeError as e:
+            raise ScError(f"solidcraft-cli 결과 JSON이 깨짐 (종료 코드 {p.returncode}): {e}\n{p.stderr.strip()}")
     if p.returncode == 0 and isinstance(data, list):
         return data
     msg = [f"solidcraft-cli run 실패 (종료 코드 {p.returncode})", p.stderr.strip()]

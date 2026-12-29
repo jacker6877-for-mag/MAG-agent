@@ -41,8 +41,8 @@
 | **기구 설계 에이전트 (mech)** | 구현 완료, interview-test 케이스 C2 상세 설계 확정 (2026-12-14: 엔코더 EC21A1540401, PCB R31.45, USB 구멍 Dock 방식 MECH-S44, Codex 교차 검증) | `.claude/agents/mech.md`, `shared/mech/`, `scripts/fusion/` |
 | 데이터시트 근거 묶음 (`extract.yaml` 표 값, `ref.yaml` 전형 회로·지침·핀) | 승인 IC·모듈·마이크·LED 16개, `ds_ref.py lint --strict` 통과 | `shared/ds/`, `scripts/ds_ref.py` |
 | 공용 부품 라이브러리 (STEP·DXF·dims) | 20종 등록 (원본 STEP 우선, MECH-S23) | `shared/mech/parts/` |
-| **회로·PCB 에이전트 (sch)** | 1차-A 도구·정의·게시판 등록 완료, 실사용 시험 전 (블록 찍기·규칙 검사·ngspice·심볼 비교 그림, MCP는 `kicad` 하나) | `.claude/agents/sch.md`, `shared/contracts/sch.md`, `shared/kicad/` |
-| **회로 검증 에이전트 (sch-verify)** | 구현·실제 실행 확인 (2026-12-22: 풋프린트 랜드 패턴을 데이터시트와 대조 `kind: footprint`, 핀 항목은 넷마다 하나, erc·rule 항목은 `sch_check.json` 줄마다 하나, L1 정격 초과는 사용자 `waiver`만 예외, 필수 검사 조건 13개. 2026-12-26: 조건과 겹치는 블록 항목은 `see`로 참조만, 새 정의로 실제 실행 전) | `.claude/agents/sch-verify.md`, `scripts/sch_verdict.py`, `scripts/sch_fp.py`, `shared/contracts/sch_verify_conditions.yaml` |
+| **회로·PCB 에이전트 (sch)** | 도구·정의·게시판 등록 완료, `interview-test` 회로도·PCB에 실사용 (2026-12-27: 배터리 감지 로드 스위치 블록 추가) (블록 찍기·규칙 검사·ngspice·심볼 비교 그림, MCP는 `kicad` 하나) | `.claude/agents/sch.md`, `shared/contracts/sch.md`, `shared/kicad/` |
+| **회로 검증 에이전트 (sch-verify)** | 구현·실제 실행 확인 (2026-12-22: 풋프린트 랜드 패턴을 데이터시트와 대조 `kind: footprint`, 핀 항목은 넷마다 하나, erc·rule 항목은 `sch_check.json` 줄마다 하나, L1 정격 초과와 계산(`calc`) 항목은 사용자 `waiver`만 예외이고 `footprint`에는 적용하지 않음, 필수 검사 조건 13개. 2026-12-26: 조건과 겹치는 블록 항목은 `see`로 참조만. 2026-12-27: 새 정의로 `interview-test` 실행, fail 0·unknown 4) | `.claude/agents/sch-verify.md`, `scripts/sch_verdict.py`, `scripts/sch_fp.py`, `shared/contracts/sch_verify_conditions.yaml` |
 | BOM·펌웨어 에이전트 | 다음 | `.claude/agents/` (예정) |
 | 메인 감독 에이전트 (`main`: 계약 검사 → spec `functions[]`로 단계 계획 → 승인 카드 → 단계 시작·범위 확인·게이트 보고) | 구현 완료, `main.start`·`main.step` 실제 실행 확인. 하위 에이전트까지 넣은 전체 실행과 계약 v6 실제 실행은 확인 전 | `.claude/agents/main.md`, `scripts/bus_main.py`, `docs/evaluations/2026-12-23_main-agent-run.md` |
 

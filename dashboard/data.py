@@ -320,7 +320,7 @@ def _pcb_meta(tree):
         c = _one(node, "net")
         name = (table.get(c[1], "") if len(c) == 2 and c[1] in table else c[-1]) if c and len(c) > 1 else ""
         return name.replace("{slash}", "/")  # PCB 파일은 이름 속 /를 이렇게 적는다. 넷리스트와 맞춘다
-    nets = defaultdict(lambda: {"l": [], "c": []})
+    nets = defaultdict(lambda: {"l": [], "c": [], "p": []})  # 배선 토막, 비아, 패드([부품, 그 부품 패드 목록의 몇 번째])
     r3 = lambda v: round(v, 3)  # noqa: E731
     for seg in _kids(tree, "segment") + _kids(tree, "arc"):
         pts = [_xy(seg, k) for k in ("start", "mid", "end") if _one(seg, k)]
@@ -335,13 +335,16 @@ def _pcb_meta(tree):
         at = _one(fp, "at") or ["at", 0, 0]
         x, y, a = float(at[1]), float(at[2]), math.radians(float(at[3]) if len(at) > 3 else 0)
         box, land = [x - .5, y - .5, x + .5, y + .5], []
+        ref = _prop(fp, "Reference")
         for pad in _kids(fp, "pad"):
             px, py = _xy(pad)
             sx, sy = _xy(pad, "size")
             ax, ay = x + px * math.cos(a) + py * math.sin(a), y - px * math.sin(a) + py * math.cos(a)
             h = max(sx, sy) / 2
             box = [min(box[0], ax - h), min(box[1], ay - h), max(box[2], ax + h), max(box[3], ay + h)]
-            if net(pad):
+            if net(pad) and ref:
+                nets[net(pad)]["p"].append([ref, len(land)])  # 넷 강조가 패드 모양 그대로 그리도록
+            elif net(pad):
                 nets[net(pad)]["c"].append([r3(ax), r3(ay), min(sx, sy) / 2])
             # 패드 모양: 가운데, 크기, 각도(파일의 패드 각도는 풋프린트 회전이 이미 든 값), 모서리 반지름
             shape, pat = (pad[3] if len(pad) > 3 else ""), _one(pad, "at") or []
@@ -359,7 +362,6 @@ def _pcb_meta(tree):
                     elif prim[0] == "gr_circle" and _one(prim, "center") and _one(prim, "end"):
                         (qx, qy), (ex, ey) = _xy(prim, "center"), _xy(prim, "end")
                         land[-1].append(["c", *spot(qx, qy), r3(math.hypot(ex - qx, ey - qy)), float((_one(prim, "width") or [0, 0])[1])])
-        ref = _prop(fp, "Reference")
         if ref:
             fps[ref] = [r3(v) for v in box]
             pads[ref] = land
@@ -703,7 +705,7 @@ def _converted(f, part=""):
     # KiCad는 폴더의 회로도·PCB를 함께 보여 주므로 어느 파일을 눌러도 같은 보관본을 쓴다
     files = sorted(g for g in f.parent.iterdir() if g.suffix.lower() in KICAD) if f.suffix.lower() in KICAD else [f]
     sig = "|".join(f"{g}|{g.stat().st_mtime_ns}|{g.stat().st_size}" for g in files)
-    out = VIEW_CACHE / hashlib.sha1(f"10|{sig}".encode()).hexdigest()
+    out = VIEW_CACHE / hashlib.sha1(f"11|{sig}".encode()).hexdigest()
     if not out.is_dir():
         with tempfile.TemporaryDirectory() as tmp:
             try:

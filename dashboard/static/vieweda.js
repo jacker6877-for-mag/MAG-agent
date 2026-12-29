@@ -73,22 +73,28 @@ async function viewEda(root, src, path) {
     hlG.replaceChildren();
     let b = null;
     const grow = (x0, y0, x1, y1) => { b = b ? [Math.min(b[0], x0), Math.min(b[1], y0), Math.max(b[2], x1), Math.max(b[3], y1)] : [x0, y0, x1, y1]; };
+    const tone = lay => lay === 'F.Cu' ? ' top' : lay === 'B.Cu' ? ' bot' : '';  // 넷 강조: 앞면 연녹색, 뒷면 진한 녹색
+    const drawPad = ([cx, cy, w, hh, ang, rx, , , ...more], t) => {
+      hlG.append(sv('rect', { x: cx - w / 2, y: cy - hh / 2, width: w, height: hh, rx, transform: `rotate(${-ang} ${cx} ${cy})`, class: 'hl pad' + t }));
+      for (const [k, ...v] of more) {  // 도형으로 적힌 패드: 다각형, 고리
+        if (k === 'p') hlG.append(sv('polygon', { points: v.join(' '), class: 'hl pad' + t }));
+        else { const c = sv('circle', { cx: v[0], cy: v[1], r: v[2], class: 'hl' + (v[3] ? '' : ' pad') + t }); if (v[3]) c.style.strokeWidth = v[3]; hlG.append(c); }
+      }
+    };
     if (sel && kind === 'ref' && pcb.fps[name]) {
       const [x0, y0, x1, y1] = pcb.fps[name];
       const land = pcb.pads[name] || [];
-      for (const [cx, cy, w, hh, ang, rx, , , ...more] of land) {
-        hlG.append(sv('rect', { x: cx - w / 2, y: cy - hh / 2, width: w, height: hh, rx, transform: `rotate(${-ang} ${cx} ${cy})`, class: 'hl pad' }));
-        for (const [k, ...v] of more) {  // 도형으로 적힌 패드: 다각형, 고리
-          if (k === 'p') hlG.append(sv('polygon', { points: v.join(' '), class: 'hl pad' }));
-          else { const c = sv('circle', { cx: v[0], cy: v[1], r: v[2], class: 'hl' + (v[3] ? '' : ' pad') }); if (v[3]) c.style.strokeWidth = v[3]; hlG.append(c); }
-        }
-      }
+      for (const p of land) drawPad(p, '');
       if (!land.length) hlG.append(sv('rect', { x: x0, y: y0, width: x1 - x0, height: y1 - y0, class: 'hl box' }));  // 패드 없는 부품
       grow(x0, y0, x1, y1);
     }
     if (sel && kind === 'net' && pcb.nets[name]) {
-      for (const [x1, y1, x2, y2, w] of pcb.nets[name].l) { hlG.append(sv('line', { x1, y1, x2, y2, 'stroke-width': Math.max(w, .15), class: 'hl' })); grow(Math.min(x1, x2), Math.min(y1, y2), Math.max(x1, x2), Math.max(y1, y2)); }
+      for (const [x1, y1, x2, y2, w, lay] of [...pcb.nets[name].l].sort((p, q) => (p[5] === 'F.Cu') - (q[5] === 'F.Cu'))) { hlG.append(sv('line', { x1, y1, x2, y2, 'stroke-width': Math.max(w, .15), class: 'hl' + tone(lay) })); grow(Math.min(x1, x2), Math.min(y1, y2), Math.max(x1, x2), Math.max(y1, y2)); }
       for (const [x, y, rad] of pcb.nets[name].c) { hlG.append(sv('circle', { cx: x, cy: y, r: Math.max(rad, .2), class: 'hl dot' })); grow(x - rad, y - rad, x + rad, y + rad); }
+      for (const [ref, i] of pcb.nets[name].p || []) {  // 이 넷에 연결된 부품 패드
+        const p = (pcb.pads[ref] || [])[i]; if (!p) continue;
+        drawPad(p, tone(p[7])); const h = Math.max(p[2], p[3]) / 2; grow(p[0] - h, p[1] - h, p[0] + h, p[1] + h);
+      }
     }
     if (b && from !== 'pcb') {  // 선택한 것이 보이게 (PCB에서 눌렀으면 PCB는 그대로 둔다) 옮긴다. 너무 바짝 붙지 않게 둘레를 넉넉히
       const pad = Math.max(8, (b[2] - b[0]) * .3, (b[3] - b[1]) * .3);
@@ -142,6 +148,8 @@ async function viewEda(root, src, path) {
     P = pane(pcb.box);
     const imgs = pcb.layers.map(l => img(l.file)), boxes = [];
     const layerRow = el('div', { className: 'eda-layers small' });
+    // 층 조절은 접을 수 있게: 좁거나 낮은 화면(휴대폰)에서는 접힌 채로 열어 PCB 그림에 자리를 준다
+    const layerBox = el('details', { className: 'eda-layerbox', open: !matchMedia('(max-width: 900px), (max-height: 600px)').matches }, el('summary', { textContent: '층 조절' }), layerRow);
     // 배선 위 넷 이름과 패드 위 핀 번호·이름: 층마다 묶어 그 층이 보일 때만.
     // 글자는 배선 폭·패드에 들어가는 크기로 쓰고, 확대해서 화면에서 읽을 만해진(7px) 것만 보인다
     const nameG = pcb.layers.map(() => sv('g', { class: 'eda-names' })), pinG = pcb.layers.map(() => sv('g', { class: 'eda-names' })), pinAll = sv('g', { class: 'eda-names' });
@@ -234,7 +242,7 @@ async function viewEda(root, src, path) {
     P.inner.append(...imgs, ...nameS, P.over);
     pcbBox.append(el('div', { className: 'eda-tabs' }, seg('보이는 층', preset('전체', () => true), preset('앞면', n => !n.startsWith('B.') && !n.startsWith('In')),
       preset('뒷면', n => !n.startsWith('F.') && !n.startsWith('In')), preset('구리만', n => n.endsWith('.Cu'))), seg('표시', nameBtn, pinBtn, flip),
-      el('button', { type: 'button', className: 'ghost small', textContent: '보드 전체', onclick: () => P.fit(...P.home) })), P.wrap, layerRow);
+      el('button', { type: 'button', className: 'ghost small', textContent: '보드 전체', onclick: () => P.fit(...P.home) })), P.wrap, layerBox);
     P.home = [pcb.fit[0] - 3, pcb.fit[1] - 3, pcb.fit[2] + 3, pcb.fit[3] + 3];
     requestAnimationFrame(() => P.fit(...P.home));
   }

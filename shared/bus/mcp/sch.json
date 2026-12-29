@@ -3,7 +3,7 @@
     "kicad": {
       "type": "stdio",
       "command": "C:\\Program Files\\nodejs\\node.exe",
-      "args": ["C:\\Users\\Jacker_Desk\\tools\\KiCAD-MCP-Server"]
+      "args": ["${USERPROFILE}\\tools\\KiCAD-MCP-Server"]
     }
   }
 }

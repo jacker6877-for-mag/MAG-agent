@@ -115,12 +115,12 @@ python scripts/test_bus.py
 python scripts/test_watch.py
 ```
 
-파일 두 개에 작성자 PC의 경로가 들어 있습니다. 실제로 실행하기 전에 고칩니다.
+PC에 따라 달라지는 설정이 두 군데 있습니다.
 
-| 파일 | 고칠 것 |
+| 파일 | 전제 |
 |---|---|
-| `.claude/settings.json` | `graphify` 훅 3개와 `GRAPHIFY_OUT`. [graphify](https://github.com/Graphify-Labs/graphify)를 쓰지 않으면 지웁니다 |
-| `shared/bus/mcp/sch.json` | 내려받은 KiCAD-MCP-Server의 경로 |
+| `.claude/settings.json` | [graphify](https://github.com/Graphify-Labs/graphify)를 부르는 훅 3개. 쓰지 않으면 지웁니다 |
+| `shared/bus/mcp/sch.json` | KiCAD-MCP-Server가 `%USERPROFILE%\tools\KiCAD-MCP-Server`에 있다고 봅니다. 다른 곳이면 경로를 고칩니다 |
 
 ngspice가 `~/tools/ngspice-47`에 없으면 환경 변수 `NGSPICE`에 `ngspice_con.exe` 경로를 넣습니다.
 

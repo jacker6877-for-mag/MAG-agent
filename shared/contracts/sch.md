@@ -67,13 +67,16 @@ blocks:
 | `place_near` | PCB에서 붙여 놓을 쌍 `[{part, near, why}]`. `near`는 `<ref>` 또는 `<ref>.<핀 번호>`. PCB 에이전트에 넘기는 배치 의도 |
 | `deviations` | 규칙을 어긴 곳 `[{rule, target, reason}]`. L2 규칙 위반은 ID와 사유를 반드시 기록. `target`(ref 또는 넷 이름)은 EMI 규칙(SCH-S01)에서 필수. L1 정격 초과(`rule: RATING`)는 `reason`이 있어도 `sch-verify`가 `fail`로 본다. 사용자가 그 건만 이번 보드에 한해 통과시키면 `waiver: "<날짜> 사용자: <사용자의 말>"`을 더한다(사용자 결정 2026-12-22). `rating`·`calc`·`typical`(데이터시트 권장 지침) 항목에 적용하고 `footprint`에는 적용하지 않는다(2026-12-27, `typical`은 2026-12-28). `waiver`는 사용자 결정이 있을 때만 쓰고 에이전트가 스스로 쓰지 않는다 |
 | `constraints` | 근거 묶음 `shared/ds/<mpn>/ref.yaml`의 `stage: place·route` 지침을 이 보드의 부품에 묶은 것 `[{guideline, for, kind, part, near, max_mm, side, why, hash}]`. 아래 "지침 제약" |
-| `constraints_skip` | 이 회로에 해당하지 않는 지침 `[{guideline, for, why}]`. `why`(사유) 필수 |
+| `constraints_skip` | 이 회로에 해당하지 않는 지침(또는 회로에 없는 역할) `[{guideline, for, why}]`. `why`(사유) 필수 |
 
 **지침 제약** (`constraints`. 쓰는 쪽 `sch`, 읽는 쪽 `sch-verify`·`pcb`·`pcb-verify`. 검사: `python scripts/ds_ref.py constraints --blocks <blocks.yaml> --fp <footprints.json>` 종료 0):
 - `guideline`은 `"<mpn>/<지침 id>"`, `for`는 그 품번의 부품 번호, `kind`는 지침의 `check.kind` 그대로. 같은 품번이 여럿이면 부품마다 따로 묶는다. `for`가 `refs`에 있는 블록에 적는다.
-- `near`·`same_side`는 `part`(붙일 부품 번호)와 `near`(`<ref>.<핀 번호>`)가 언제나 있어야 하고, `near`는 숫자 `max_mm`도 있어야 한다. 다른 종류는 지침에 부품·핀 이름이 있을 때만 `part`·`near`를 적고, 이름이 없는 지침은 `for`만 적는다.
-- 역할과 핀이 여럿인 `near`(예: 역할 CIN·COUT, 핀 IN·OUT·GND)는 전형 회로에서 그 역할의 부품이 실제로 이어지는 핀마다 제약을 하나씩 쓴다(CIN은 IN과 GND 둘 다).
-- `max_mm`(패드 중심 사이 최소 거리 한계)은 지침의 `check.max`, 없으면 `shared/pcb/place_limits.yaml`의 `near_max`(지금 2.0). 다른 숫자는 쓰지 않는다.
+- `near`·`same_side`는 `part`(붙일 부품 번호)와 `near`(`<ref>.<핀 번호>`)가 언제나 있어야 하고, `near`는 숫자 `max_mm`도 있어야 한다. 다른 종류는 문서가 부품 이름을 댔을 때만 `part`, 핀 이름을 댔을 때만 `near`를 적고, 둘 다 없으면 `for`만 적는다.
+- 역할과 핀이 여럿인 `near`(예: 역할 CIN·COUT, 핀 IN·OUT·GND)는 지침의 `check.pin`에 있고 그 역할의 부품이 실제로 이어지는 핀마다 제약을 하나씩 쓴다(이 예에서 CIN은 IN과 GND 둘 다). `check.pin`에 없는 핀은 묶지 않고, 빠진 짝으로도 보지 않는다.
+- 한 역할에 부품이 여럿이면 부품마다 제약을 하나씩 쓴다.
+- 이름이 같은 핀이 여럿이면 핀마다, 전형 회로가 그 핀 옆에 두려는 부품을 묶는다. 정할 수 없으면 모두 묶는다.
+- 역할 가운데 일부만 회로에 있으면 있는 것은 묶고, 없는 역할은 `constraints_skip`에 역할 이름과 이유를 적는다(같은 `guideline`·`for`가 두 목록에 다 있을 수 있다).
+- `max_mm`(`part`의 패드 가운데 `near` 핀과 같은 넷인 패드와 그 핀 패드의 중심 사이 최소 거리 한계. 같은 넷 패드가 없으면 실패)은 지침의 `check.max`, 없으면 `shared/pcb/place_limits.yaml`의 `near_max`(지금 2.0). 다른 숫자는 쓰지 않는다.
 - `side: same`은 지침이 같은 면을 요구할 때만. 지침의 `check.why`가 있으면 `why`에 그대로 옮긴다(거리만으로 닫히지 않는 요구가 있다는 표시).
 - `hash`는 `ds_ref.py constraints --json` 출력의 `hashes` 값을 따옴표로 감싸 적는다(숫자로만 된 값이 수로 읽히지 않게). 지침이 바뀌면 값이 달라져 낡은 제약으로 나온다.
 

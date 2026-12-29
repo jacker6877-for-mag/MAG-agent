@@ -343,7 +343,7 @@ def _check_result(project, reg, req, owner):
             err = _check_parts_artifact(project, a["path"], st, req["req_id"], req)
             if err:
                 return None, f"parts_verified 오류: {err}"
-    if owner == "sch" and st == "done" and any(a.get("type") == "netlist" for a in arts):  # 검증을 통과한 넷리스트만 sch를 떠난다 (설계 9장)
+    if owner == "sch" and st == "done" and any(a.get("type") in ("netlist", "constraints") for a in arts):  # 검증을 통과한 넷리스트·지침 제약만 sch를 떠난다 (설계 9장)
         err = _check_sch_verdict(project, arts)
         if err:
             return None, f"결과 JSON 오류: {err}"
@@ -351,10 +351,10 @@ def _check_result(project, reg, req, owner):
 
 
 def _check_sch_verdict(project, arts):
-    """netlist를 싣는 sch done의 sch_verdict_yaml 검사. 오류 문구 또는 None."""
+    """netlist·constraints를 싣는 sch done의 sch_verdict_yaml 검사. 오류 문구 또는 None."""
     art = next((a for a in arts if a.get("type") == "sch_verdict_yaml"), None)
     if art is None:
-        return "netlist를 싣는데 sch_verdict_yaml 없음"
+        return "netlist·constraints를 싣는데 sch_verdict_yaml 없음"
     rel = art["path"]
     f = _inside(project, rel)
     if f is None:

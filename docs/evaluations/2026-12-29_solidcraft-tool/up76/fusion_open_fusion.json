@@ -1,0 +1,324 @@
+{
+ "top": [
+  {
+   "name": "CASE_TRAY",
+   "occ": "CASE_TRAY:1",
+   "bodies": 1,
+   "volume_mm3": 13538.5131,
+   "area_mm2": 15423.8821,
+   "bbox_mm": [
+    -34.01,
+    -34.01,
+    -0.21,
+    34.01,
+    34.01,
+    17.06
+   ],
+   "children": []
+  },
+  {
+   "name": "CASE_TOPCAP",
+   "occ": "CASE_TOPCAP:1",
+   "bodies": 1,
+   "volume_mm3": 7473.1624,
+   "area_mm2": 9055.4218,
+   "bbox_mm": [
+    -34.01,
+    -34.01,
+    10.49,
+    34.01,
+    34.01,
+    25.01
+   ],
+   "children": []
+  },
+  {
+   "name": "PCB_MAIN",
+   "occ": "PCB_MAIN:1",
+   "bodies": 59,
+   "volume_mm3": 7111.8821,
+   "area_mm2": 10293.6098,
+   "bbox_mm": [
+    -32.48,
+    -31.46,
+    6.98,
+    31.46,
+    31.46,
+    19.52
+   ],
+   "children": [
+    "(저장되지 않음) (1)",
+    "PART_ESP32-S3-MINI-1U-N4R2",
+    "(저장되지 않음) (2)",
+    "PART_USB4105-GF-A",
+    "USB_C_Receptacle_16P_TopMnt_Horizontal_GCT_USB4105-xx-A",
+    "(저장되지 않음) (3)",
+    "PART_530470210",
+    "0530470210_kicad",
+    "(저장되지 않음) (4)",
+    "PART_BM02B-GHS-TBT(LF)(SN)",
+    "JST_BM02B_GHS_TBT",
+    "EC21A1540401",
+    "(저장되지 않음) (5)",
+    "PART_SKRPACE010",
+    "(저장되지 않음) (6)",
+    "PART_IM73A135V01XTSA1",
+    "(저장되지 않음) (7)",
+    "PART_ES8311",
+    "(저장되지 않음) (8)",
+    "PART_MAX98357AETE+T",
+    "(저장되지 않음) (9)",
+    "PART_BQ25185DLHR",
+    "(저장되지 않음) (10)",
+    "PART_TLV75533PDQNR",
+    "(저장되지 않음) (11)",
+    "PART_TPS26621DRCR",
+    "VSON_10_1EP_3x3mm_Pitch05mm_ThermalPad",
+    "(저장되지 않음) (12)",
+    "PART_TPS26621DRCR (1)",
+    "VSON_10_1EP_3x3mm_Pitch05mm_ThermalPad (1)",
+    "(저장되지 않음) (13)",
+    "PART_TPD4E05U06DQAR",
+    "USON_10_25x10mm_Pitch05mm",
+    "(저장되지 않음) (14)",
+    "PART_TPD4E05U06DQAR (1)",
+    "USON_10_25x10mm_Pitch05mm (1)",
+    "(저장되지 않음) (15)",
+    "PART_FH19C-6S-0.5SH(10)",
+    "(저장되지 않음) (16)",
+    "PART_SK6812MINIRGBW-WS-P6-A",
+    "(저장되지 않음) (17)",
+    "PART_SK6812MINIRGBW-WS-P6-A (1)",
+    "(저장되지 않음) (18)",
+    "PART_SK6812MINIRGBW-WS-P6-A (2)",
+    "(저장되지 않음) (19)",
+    "PART_SK6812MINIRGBW-WS-P6-A (3)",
+    "(저장되지 않음) (20)",
+    "PART_SK6812MINIRGBW-WS-P6-A (4)",
+    "(저장되지 않음) (21)",
+    "PART_SK6812MINIRGBW-WS-P6-A (5)",
+    "(저장되지 않음) (22)",
+    "PART_SK6812MINIRGBW-WS-P6-A (6)"
+   ]
+  },
+  {
+   "name": "PCB_POGO",
+   "occ": "PCB_POGO:1",
+   "bodies": 5,
+   "volume_mm3": 233.6153,
+   "area_mm2": 438.4611,
+   "bbox_mm": [
+    -8.01,
+    -26.01,
+    -1.12,
+    8.01,
+    -17.99,
+    4.72
+   ],
+   "children": [
+    "(저장되지 않음) (23)",
+    "PART_FH19C-6S-0.5SH(10) (1)",
+    "(저장되지 않음) (24)",
+    "PART_CPG-03-SMT-TR",
+    "(저장되지 않음) (25)",
+    "PART_CPG-03-SMT-TR (1)",
+    "(저장되지 않음) (26)",
+    "PART_CPG-03-SMT-TR (2)"
+   ]
+  },
+  {
+   "name": "PART_LEDRING",
+   "occ": "PART_LEDRING:1",
+   "bodies": 1,
+   "volume_mm3": 1553.5337,
+   "area_mm2": 2494.5471,
+   "bbox_mm": [
+    -19.01,
+    -17.2437,
+    14.69,
+    19.01,
+    19.01,
+    25.31
+   ],
+   "children": []
+  },
+  {
+   "name": "PART_SPEAKER",
+   "occ": "PART_SPEAKER:1",
+   "bodies": 1,
+   "volume_mm3": 412.5,
+   "area_mm2": 460.0,
+   "bbox_mm": [
+    -7.51,
+    -26.81,
+    19.89,
+    7.51,
+    -15.79,
+    22.41
+   ],
+   "children": []
+  },
+  {
+   "name": "PART_MAGNET",
+   "occ": "PART_MAGNET:1",
+   "bodies": 2,
+   "volume_mm3": 201.0619,
+   "area_mm2": 301.5929,
+   "bbox_mm": [
+    -24.8,
+    -16.02,
+    1.78,
+    -16.76,
+    16.01,
+    3.82
+   ],
+   "children": []
+  },
+  {
+   "name": "PART_BATTERY",
+   "occ": "PART_BATTERY:1",
+   "bodies": 1,
+   "volume_mm3": 5400.0,
+   "area_mm2": 2520.0,
+   "bbox_mm": [
+    -15.01,
+    -15.01,
+    0.79,
+    15.01,
+    15.01,
+    6.81
+   ],
+   "children": []
+  },
+  {
+   "name": "PART_WIRE",
+   "occ": "PART_WIRE:1",
+   "bodies": 2,
+   "volume_mm3": 11.6239,
+   "area_mm2": 49.6372,
+   "bbox_mm": [
+    -9.1176,
+    30.4633,
+    5.08,
+    -7.1005,
+    31.7504,
+    12.52
+   ],
+   "children": []
+  },
+  {
+   "name": "PART_J4_PLUG",
+   "occ": "PART_J4_PLUG:1",
+   "bodies": 1,
+   "volume_mm3": 13.6,
+   "area_mm2": 42.1,
+   "bbox_mm": [
+    -10.135,
+    23.84,
+    14.69,
+    -5.865,
+    27.06,
+    15.71
+   ],
+   "children": []
+  },
+  {
+   "name": "PART_ANT_RESERVE",
+   "occ": "PART_ANT_RESERVE:1",
+   "bodies": 1,
+   "volume_mm3": 361.2832,
+   "area_mm2": 477.5683,
+   "bbox_mm": [
+    3.2025,
+    9.24,
+    19.99,
+    23.8257,
+    27.0922,
+    22.01
+   ],
+   "children": []
+  },
+  {
+   "name": "PART_CABLE_RESERVE",
+   "occ": "PART_CABLE_RESERVE:1",
+   "bodies": 1,
+   "volume_mm3": 1694.418,
+   "area_mm2": 1002.9338,
+   "bbox_mm": [
+    3.2025,
+    3.2025,
+    13.09,
+    27.0922,
+    27.0922,
+    19.81
+   ],
+   "children": []
+  },
+  {
+   "name": "MOVE_DIAL",
+   "occ": "MOVE_DIAL:1",
+   "bodies": 1,
+   "volume_mm3": 4094.4072,
+   "area_mm2": 2843.3766,
+   "bbox_mm": [
+    -15.01,
+    -15.01,
+    16.39,
+    15.01,
+    15.01,
+    30.01
+   ],
+   "children": []
+  },
+  {
+   "name": "MOVE_BUTTON",
+   "occ": "MOVE_BUTTON:1",
+   "bodies": 1,
+   "volume_mm3": 779.8941,
+   "area_mm2": 897.553,
+   "bbox_mm": [
+    -7.11,
+    -7.11,
+    13.19,
+    7.11,
+    7.11,
+    30.01
+   ],
+   "children": []
+  },
+  {
+   "name": "BOLT_M2x12_ISO10642",
+   "occ": "BOLT_M2x12_ISO10642:1",
+   "bodies": 3,
+   "volume_mm3": 103.3421,
+   "area_mm2": 272.0859,
+   "bbox_mm": [
+    -16.636,
+    -22.898,
+    2.58,
+    25.972,
+    22.888,
+    14.62
+   ],
+   "children": []
+  },
+  {
+   "name": "PART_BUMPON",
+   "occ": "PART_BUMPON:1",
+   "bodies": 3,
+   "volume_mm3": 313.6755,
+   "area_mm2": 494.4239,
+   "bbox_mm": [
+    -18.946,
+    -25.208,
+    -0.52,
+    28.282,
+    25.198,
+    1.32
+   ],
+   "children": []
+  }
+ ],
+ "all_occ": 77,
+ "wrapper": "(저장되지 않음) (27)"
+}

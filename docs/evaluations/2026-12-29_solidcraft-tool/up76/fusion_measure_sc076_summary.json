@@ -1,0 +1,43 @@
+{
+ "what": "SolidCraft 0.76.0이 낸 case_parts STEP 16개를 scripts/fusion/measure.py로 잰 결과 (Fusion 기록 R-20261216-0031.1/model/measure.json과 대조)",
+ "bodies": 84,
+ "overlaps": 0,
+ "gaps": 181,
+ "pairs": 45,
+ "max_gap_diff_mm": 0.0,
+ "walls_min_mm": {
+  "CASE_TRAY": 1.0,
+  "CASE_TOPCAP": 1.0
+ },
+ "check": {
+  "L2": 16,
+  "ok": 145
+ },
+ "fusion_record": {
+  "bodies": 84,
+  "overlaps": 0,
+  "gaps": 181,
+  "check": {
+   "ok": 145,
+   "L2": 16
+  }
+ },
+ "names": [
+  "BOLT_M2x12_ISO10642",
+  "CASE_TOPCAP",
+  "CASE_TRAY",
+  "MOVE_BUTTON",
+  "MOVE_DIAL",
+  "PART_ANT_RESERVE",
+  "PART_BATTERY",
+  "PART_BUMPON",
+  "PART_CABLE_RESERVE",
+  "PART_J4_PLUG",
+  "PART_LEDRING",
+  "PART_MAGNET",
+  "PART_SPEAKER",
+  "PART_WIRE",
+  "PCB_MAIN",
+  "PCB_POGO"
+ ]
+}

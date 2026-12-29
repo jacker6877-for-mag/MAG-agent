@@ -25,3 +25,6 @@ dashboard/access.log*
 
 # 감시 알림 웹훅 주소 (사용자 데이터)
 shared/bus/watch.local.json
+
+# 제조사 원본(데이터시트 PDF·STEP·압축 파일): 재배포할 수 없어 공개 저장소에 올리지 않는다. 로컬에만 둔다 (사용자 결정 2026-12-29)
+shared/mech/parts/*/_vendor/

@@ -156,6 +156,8 @@ class LintTest(Base):
         self.assertEqual(self.lint_ref(mut), [])
         self.assertNotIn("프로젝트 경로", " ".join(self.lint_ref(mut, strict=True)))
         self.has(self.lint_ref(mut, library=True), "프로젝트 경로가 들어 있음")
+        self.has(self.lint_ref(lambda r: r["documents"][0].update(note="projects\\p\\x.pdf"), library=True), "프로젝트 경로가 들어 있음")
+        self.lint_ref(mut)  # 아래 CLI 시험은 슬래시 경로로
         run = lambda *a: subprocess.run([sys.executable, str(SCRIPT), "lint", str(self.d), *a],
                                         capture_output=True, text=True, encoding="utf-8").returncode
         self.assertEqual((run("--library"), run()), (1, 0))

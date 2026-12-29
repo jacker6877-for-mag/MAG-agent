@@ -6,16 +6,15 @@
 - `extract.yaml` — 표 값(`rows`, `curves`). 형식은 `shared/spice/README.md`와 같다.
 - `ref.yaml`·`extract.yaml`의 `mpn`은 묶음 폴더 이름과 같아야 한다. 다르면 문제.
 - `ref.yaml` — `mpn`, `documents`(근거 문서, 데이터시트 하나 이상), `searched`(응용 노트를 찾은 방법과 결과), `typical`(전형 회로. 없으면 `[]`와 `typical_none` 사유), `guidelines`(설계 지침: `id`, `class`, `text`, `min|typ|max`+`unit`, `source{doc,page,quote}`).
-  - 지침의 `stage`(선택): 지침을 쓰는 단계 목록 `sch|mech|place|route`. `mech`·`place`·`route`가 있으면 `check`가 필수다.
-  - 지침의 `check`(선택): 확인 방법 `{kind, part_role?: [..], pin?: [..], max?: 수, unit?: mm, why?: 글}`. `kind`는 `near|same_side|order|width|plane|via|keepout|area|figure|manual`. `near`·`same_side`는 `part_role`·`pin`(비어 있지 않은 목록)이, `manual`은 `why`가 필수다.
-  - 공유 라이브러리 규칙: 묶음 폴더에 `.pdf`·`.png`·`.jpg`·`.step`·`.stp`·`.wrl` 파일을 두지 않고. `ref.yaml`의 글 값에 프로젝트 경로(`projects/`)를 넣지 않는다(`--library`에서만 문제).
-  - `--library`: 공개 라이브러리로 내보내기 전 검사.
   - `quote`는 근거를 짚는 짧은 문구(80자 이하). 수치가 있는 항목은 그 숫자가 `quote`에 들어 있어야 한다. 정수 값은 뒤에 `.0`이 붙은 표기에도 맞는다(값 3 ↔ `3.0`). 양수 값은 숫자 경계를 본다(앞이 숫자·소수점이 아니고 뒤가 숫자·`.숫자`가 아님). 단 바로 앞에 `-`가 붙어 있고 그 `-` 앞이 글자·숫자가 아니면(문자열 시작, 공백, `(` 등) 부호로 보고 불일치다(`-5 V`, `(-5 V`, `to -5 V`에 값 5는 안 맞고, `3.3V-5V`, `4.3-5.5`, `2.5 – 5.5 V`의 5·5.5는 맞는다). 음수 값 `-v`는 `-` 다음 공백 0~1개 뒤에 v가 숫자 경계로 있어야 한다(`-5 V`, `(-5 V`, `to -5 V`, `(− 5 V`).
   - `pinmap`(선택): 데이터시트 핀 표 `[{num: "1", name: OUT, page: 3}]`. `num`은 따옴표로 감싼 글자, `num` 중복 금지, `page`는 1 이상 정수(`--pdf`가 있으면 그 PDF 안의 쪽). 패키지 열은 심볼의 패키지와 맞는 것만 옮긴다. `name`에 `/`가 있으면 별칭(`EN/UVLO`)으로 보고 그 가운데 하나와 같으면 일치. 심볼 대조: `python scripts/sch_pin_check.py --symlib <lib.kicad_sym> --symbol <이름> --ref <ref.yaml>` (핀 번호 집합이 같고 번호마다 이름이 같아야 통과).
   - 전형 회로마다 `conditions`(비어 있지 않은 매핑 `{이름: {min?, max?, unit}}`, 숫자, min·max 중 하나 이상) 또는 `conditions_none`(조건이 없는 사유, 글) 중 하나가 필수다. 둘 다 없거나 `conditions: {}`, 글자인 `conditions`는 문제. 조건을 글로 남길 곳은 `conditions_note`(선택).
   - 전형 회로 `pins[]` 항목의 `conditions_apply`(bool, 선택, 기본 `true`). `false`면 조건과 무관한 핀(접지 등)이라 그 핀을 가리키는 R2 항목에 `at`을 요구하지 않고 `outside`도 내지 않는다. bool이 아니면 문제.
   - 전형 회로 `parts[]`의 `derive`(선택): 설정 저항처럼 값을 식·설정 표에서 도출하는 부품에 `{guideline: <지침 id>, expr?}`. 값의 근거는 그 지침(식·표)이고 본문 설계 예·그림 값은 대조용이다. 그림 값이 도출값과 다르면 `value`를 비운다(lint는 `derive`를 검사하지 않는다).
   - `codex`(선택): Codex 독립 대조 기록 `{status: done|failed, date, kept: [{key, note}], note}`. `kept`는 다시 읽어 내 값이 맞다고 확인한 불일치(키는 `ref_diff.json`의 `key`, `note`에 쪽과 근거).
+  - 지침의 `stage`(선택): 지침을 쓰는 단계 목록 `sch|mech|place|route`. `mech`·`place`·`route`가 있으면 `check`가 필수다.
+  - 지침의 `check`(선택): 확인 방법 `{kind, part_role?: [..], pin?: [..], max?: 수, unit?: mm, why?: 글}`. `kind`는 `near|same_side|order|width|plane|via|keepout|area|figure|manual`. `near`·`same_side`는 `part_role`·`pin`(비어 있지 않은 목록)이, `manual`은 `why`가 필수다.
+  - 공유 라이브러리 규칙: 묶음 폴더에 `.pdf`·`.png`·`.jpg`·`.step`·`.stp`·`.wrl` 파일을 두지 않는다(항상 문제). `ref.yaml`의 글 값에 프로젝트 경로(`projects/`)를 넣지 않는다(`--library`에서만 문제).
 - 회로 쪽 `calc.yaml` — 항목마다 `basis`(`R1` 정격, `R2` 전형 회로, `R3` 설계 지침, `R4` 계산, `R5` 참고 설계)와 `verdict`(`pass|violation|no_basis|info`). `no_basis`(근거 없음)와 `info`(사실 기록)는 통과가 아니며 `note`가 필요하다.
   - `R4`: `names`, `expr`, `compare`(`ge|le`), `limit`, `value`, `limit_value`. `scale`은 10의 거듭제곱(1, 0.001, 1e-9, 1000 …, `log10(scale)`이 정수에 1e-9 안).
     - 이름 없는 식: `expr`·`limit` 각각, 이름마다 값을 1% 키워(0이면 +1) 다시 계산해도 그 식의 결과가 한 번도 안 바뀌면 `unchecked`(문제는 아님). 숫자만 적은 한계(`"10 - 1 - 1 - 1"`, `"1"`, `"0"`), `X*0`, `X - X`가 여기에 걸린다. `max()`·`min()`에서 지는 쪽 이름이나 식에 안 쓴 이름은 걸리지 않는다(2026-12-26, 이름마다 문제를 내던 규칙을 대신함).

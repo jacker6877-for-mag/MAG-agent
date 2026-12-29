@@ -61,7 +61,7 @@ blocks:
 | `verify` | `sch-verify` 판정 파일 경로(`<P>` 기준, 5절). `sch`는 검증 결과를 직접 쓰지 않고 `verdict: pass`인 판정 파일 경로만 적는다. `sch-verify`는 이 값을 믿지 않는다 |
 | `parts` | 블록의 부품마다 `[{ref, value, role, why, source}]`. `role` 하는 일, `why` 그 값·품번을 고른 이유, `source` 근거(문서와 쪽, 규칙 ID, 근거 묶음 항목). 설계 사유 보고서(나중 개발)의 원천 |
 | `place_near` | PCB에서 붙여 놓을 쌍 `[{part, near, why}]`. `near`는 `<ref>` 또는 `<ref>.<핀 번호>`. PCB 에이전트에 넘기는 배치 의도 |
-| `deviations` | 규칙을 어긴 곳 `[{rule, target, reason}]`. L2 규칙 위반은 ID와 사유를 반드시 기록. `target`(ref 또는 넷 이름)은 EMI 규칙(SCH-S01)에서 필수. L1 정격 초과(`rule: RATING`)는 `reason`이 있어도 `sch-verify`가 `fail`로 본다. 사용자가 그 건만 이번 보드에 한해 통과시키면 `waiver: "<날짜> 사용자: <사용자의 말>"`을 더한다(사용자 결정 2026-12-22). `rating`과 `calc` 항목에 적용하고 `footprint`에는 적용하지 않는다(2026-12-27). `waiver`는 사용자 결정이 있을 때만 쓰고 에이전트가 스스로 쓰지 않는다 |
+| `deviations` | 규칙을 어긴 곳 `[{rule, target, reason}]`. L2 규칙 위반은 ID와 사유를 반드시 기록. `target`(ref 또는 넷 이름)은 EMI 규칙(SCH-S01)에서 필수. L1 정격 초과(`rule: RATING`)는 `reason`이 있어도 `sch-verify`가 `fail`로 본다. 사용자가 그 건만 이번 보드에 한해 통과시키면 `waiver: "<날짜> 사용자: <사용자의 말>"`을 더한다(사용자 결정 2026-12-22). `rating`·`calc`·`typical`(데이터시트 권장 지침) 항목에 적용하고 `footprint`에는 적용하지 않는다(2026-12-27, `typical`은 2026-12-28). `waiver`는 사용자 결정이 있을 때만 쓰고 에이전트가 스스로 쓰지 않는다 |
 
 `sch_check.py`는 `deviations`의 `rule`과 `target`이 모두 맞고 `reason`이 비어 있지 않은 항목만 `info`로 내린다(`EMI-*`·`REPORT`에만). `target`이 넷이면 넷 이름 전체 또는 `/` 뒤 짧은 이름이 같을 때, `EMI-ESD`에서 커넥터 ref면 그 커넥터의 항목 전부.
 `EMI-DEC`는 이름이 `GND`로 끝나는 넷을 검사하지 않는다. `EMI-DEC`·`EMI-FILT`도 `--plan` 또는 `--blocks`가 있을 때만 돈다(`EMI-ESD`·`EMI-SER`는 `--plan`, `REPORT`는 `--blocks`).
@@ -126,7 +126,7 @@ signals:
 
 ## 5. `sch_verdict.yaml` — 회로 검증 판정 (`sch-verify`가 쓰고 `sch_verdict.py`가 검사)
 
-`sch-verify`는 KiCad 파일을 읽기만 하고 이 파일을 쓴다. 판정 값은 데이터시트 PDF의 그 쪽에서 직접 읽는다. `specs/<mpn>.yaml`은 데이터시트를 찾는 데만 쓰고 판정 근거로 쓰지 않는다. 데이터시트가 없으면 `pass`가 아니라 `unknown`이다.
+`sch-verify`는 KiCad 파일을 읽기만 하고 이 파일을 쓴다. 판정 값은 근거 묶음 `shared/ds/<mpn>/`이 있는 부품이면 그 값을 쓰고(5.3절), 없으면 데이터시트 PDF의 그 쪽에서 직접 읽는다. `specs/<mpn>.yaml`은 데이터시트를 찾는 데만 쓰고 판정 근거로 쓰지 않는다. 데이터시트가 없으면 `pass`가 아니라 `unknown`이다.
 
 ```yaml
 req_id: R-20261215-0009
@@ -146,6 +146,7 @@ items:
     result: pass        # pass | fail | unknown
     basis:
       - {doc: SLUSF65B, page: 12, file: 02-PCB/05-Datasheet/BQ25185DLHR/Charger_TexasInstruments_BQ25185DLHR.pdf}
+    calc: [u4_r4_ichg]  # 이 판정의 근거 id (calc.yaml, 5.3절)
     files: []           # spice: deck·결과 파일(+ basis에 기대값의 데이터시트 쪽), erc/rule: sch_check.json
     note: ""
     need: ""            # unknown일 때 필요한 자료
@@ -181,15 +182,16 @@ notes: []               # 선택. 문자열 목록(예: "TPS26621: 공식 SPICE 
 | `items[].net` | `pin` 항목의 넷 이름(`pin_candidates.yaml`의 `net` 그대로). 핀 항목은 넷마다 하나 |
 | `items[].cond` | 필수 검사 조건 항목의 조건 id(5.2절). 조건의 단위(레일·부품·넷)마다 항목 하나 |
 | `items[].see` | 참조 항목. 같은 계산을 조건 항목이 판정한 블록 항목(`typical`·`rating`·`calc`)에 그 조건 항목의 `id`를 적는다. `result`를 쓰지 않고 `summary`·`verdict`에 세지 않는다(5.2절) |
+| `items[].calc` | 이 판정의 근거 id 목록. 같은 폴더 `calc.yaml`의 `checks[].id`(5.3절). `kind: calc`의 `pass`·`fail`에는 필수 |
 | `conds_na` | 선택(최상위). 이 보드에 해당하는 단위가 없는 조건 `[{id, why}]` |
 | `items[].fp` | `footprint` 부품 항목의 `{mpn, footprint, sha256}`(`footprints.json` 묶음의 값). 수동 소자 묶음 항목에는 없다 |
 | `items[].need` | `result: unknown`일 때 필요한 자료 |
 | `notes` | 선택 항목. 판정에 영향 없는 메모 목록. 최상위·항목의 알 수 없는 추가 키는 모두 무시한다 |
 
-실행: `python scripts/sch_verdict.py check <sch_verdict.yaml> --base <projects/<p>> [--project-dir <KiCad 프로젝트 폴더>] [--sent <hashes_sent.json>] [--scope all|nets] [--blocks <blocks.yaml>] [--fp <footprints.json>] [--pins <pin_candidates.yaml>] [--rules <sch_check.json>] [--conds <sch_verify_conditions.yaml>]` — 문제를 한 줄씩 출력. 종료 0 = 정상, 1 = 문제 있음, 2 = 파일(판정·`--sent`·`--blocks`·`--fp`)을 못 읽거나 YAML 오류.
+실행: `python scripts/sch_verdict.py check <sch_verdict.yaml> --base <projects/<p>> [--project-dir <KiCad 프로젝트 폴더>] [--sent <hashes_sent.json>] [--scope all|nets] [--blocks <blocks.yaml>] [--fp <footprints.json>] [--pins <pin_candidates.yaml>] [--rules <sch_check.json>] [--conds <sch_verify_conditions.yaml>] [--calc <calc.yaml>]` — 문제를 한 줄씩 출력. 종료 0 = 정상, 1 = 문제 있음, 2 = 파일(판정·`--sent`·`--blocks`·`--fp`·`--calc`)을 못 읽거나 YAML 오류.
 `--sent`는 요청 쪽이 검증 요청 전에 `python scripts/sch_verdict.py hash <KiCad 프로젝트 폴더> -o <hashes_sent.json>`으로 남긴 해시다(설계 9장).
 
-`check`가 문제로 잡는 것 (18가지):
+`check`가 문제로 잡는 것 (19가지):
 
 1. 최상위 필수 키(`req_id, root, scope, hashes, items, summary, verdict`) 누락, `items`가 비었음.
 2. `result`·`kind`·`scope`·`verdict`가 위 값이 아님, `id` 중복.
@@ -209,6 +211,7 @@ notes: []               # 선택. 문자열 목록(예: "TPS26621: 공식 SPICE 
 16. `--rules`를 주면: `kind: erc` 항목 수가 `sch_check.json`의 `rule: ERC` 줄 수와, `kind: rule` 항목 수가 나머지 줄 수와 다름(줄마다 항목 하나. 줄이 0개인 쪽은 `pass` 항목 하나).
 17. `--conds`를 주면: 항목의 `cond`나 `conds_na`의 `id`가 목록에 없는 id, `conds_na`의 `why`가 비었음, 한 조건이 항목과 `conds_na` 양쪽에 있음, `scope: all`인데 항목도 `conds_na`도 없는 조건.
 18. `see`가 있는 항목(참조 항목): `see`가 `cond`가 있는 항목의 `id`가 아님, 그 항목이 `cond` 없는 `typical|rating|calc` 항목이 아님, `result`가 있음. 참조 항목에는 2~6을 적용하지 않고 7·10의 개수에 세지 않는다(11의 블록 항목으로는 센다).
+19. `--calc`를 주면: 5.3절의 검사.
 
 형식이 어긋난 입력(`items`가 목록이 아님 등)은 예외 없이 문제 문장으로 보고한다.
 
@@ -240,3 +243,27 @@ notes: []               # 선택. 문자열 목록(예: "TPS26621: 공식 SPICE 
 - `check --conds`는 조건마다 항목 또는 `conds_na`가 있는지만 본다. 단위를 빠짐없이 골랐는지는 검사하지 못한다(에이전트가 `notes`에 조건별 단위 수와 ref를 적는다).
 - 같은 계산이 블록 항목과 조건 항목 양쪽에 걸리면 판정은 조건 항목만 한다(사용자 결정 2026-12-22). 블록 항목은 `see: <조건 항목 id>`를 적은 참조 항목으로 남기고 `result`·`expected`·`actual`·`basis`를 쓰지 않는다.
 - 조건을 더하거나 고칠 때 id를 다시 쓰지 않는다.
+
+### 5.3 근거 판정 `calc.yaml` (추가 2026-12-27, 설계 `2026-12-15-sch-verify-proof-design.md` 11.4)
+
+`sch-verify`가 판정 파일과 같은 폴더에 쓴다. 근거 하나에 항목 하나: `R1` 정격, `R2` 전형 회로, `R3` 설계 지침, `R4` 계산, `R5` 참고 설계. 형식과 판정 규칙은 `shared/ds/README.md`의 `calc.yaml`이 기준이고, 여기에 최상위 `skip`을 더한다.
+
+```yaml
+checks:
+  - {id: u5_r4_dropout, part: U5, what: "드롭아웃 여유", class: rail, basis: R4, verdict: pass, names: {…}, expr: …, compare: ge, limit: …, value: …, limit_value: …}
+skip:                     # 회로도로 판정할 수 없거나 이 회로에 해당하지 않는 근거
+  - {mpn: TLV75733PDRVR, ids: [guidelines.layout_caps_close, guidelines.layout_thermal], why: "배치·배선 지침 (PCB 검증)"}
+  - {mpn: MAX98357AETE+T, ids: [typical.fig16, typical.fig17], why: "이 보드가 쓰지 않는 구성"}
+```
+
+- 근거 키: `rows.<줄 id>`(`extract.yaml`의 `abs_max`·`recommended` 줄), `typical.<전형 회로 id>.<부품·핀>`(`typical.<id>`는 그 회로 전체), `guidelines.<지침 id>`.
+- 판정 항목은 `calc: [id…]`로 근거를 잇는다. 여러 근거를 한 항목이 이어도 된다.
+
+`check --calc`가 잡는 것:
+- `ds_ref.py calc`가 내는 문제(식을 다시 계산한 값·판정이 적힌 것과 다름, 없는 줄·지침을 가리킴, 묶음 자체의 형식 문제 등).
+- `kind: calc`의 `pass`·`fail`에 `calc`가 없음, 이은 id가 `calc.yaml`에 없음.
+- 항목의 `result`가 이은 근거보다 좋음: `violation`이 있으면 `fail`, `no_basis`가 있으면 `unknown` 또는 `fail`이어야 한다. `note`가 `사용자 예외(이번 보드만):`로 시작하는 `pass`만 `violation`을 이을 수 있다.
+- `violation`·`no_basis`인 근거를 이은 항목이 없음.
+- `--fp`도 주고 `scope: all`이면: 보드에 있고 묶음이 있는 품번마다, 판정도 `skip`도 없는 근거. `skip`의 `why`가 비었거나 묶음에 없는 키.
+
+도구가 못 보는 것: `skip` 사유가 맞는지, 같은 품번이 여러 개일 때 ref마다 판정했는지(품번 단위로만 센다), 고른 코너가 최악인지. 나머지는 `shared/ds/README.md` "도구가 확인하지 못하는 것".

@@ -140,7 +140,7 @@ class RegistryTest(unittest.TestCase):
         self.assertEqual(ag["tools"], ["Read", "Write", "Grep", "Glob", "Bash"])
         self.assertEqual(ag["allowed_tools"], [
             "Bash(python scripts/sch_check.py:*)", "Bash(python scripts/spice_run.py:*)", "Bash(python scripts/sch_verdict.py:*)",
-            "Bash(python scripts/ds_figure.py:*)", "Bash(python scripts/sch_plan.py:*)",
+            "Bash(python scripts/ds_figure.py:*)", "Bash(python scripts/ds_ref.py:*)", "Bash(python scripts/sch_plan.py:*)",
             "Bash(python scripts/sch_text_overlap.py:*)", "Bash(python scripts/sch_pin_check.py:*)",
             "Bash(kicad-cli:*)", "Bash(agent-browser:*)", "Bash(python scripts/bus.py stage:*)"])
         self.assertIn("Bash(python scripts/sch_verdict.py:*)", self.reg["agents"]["sch"]["allowed_tools"])

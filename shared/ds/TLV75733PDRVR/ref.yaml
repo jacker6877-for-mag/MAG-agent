@@ -156,6 +156,8 @@ guidelines:
     class: rail
     text: "크고 빠른 부하 과도가 예상되거나 전원에서 몇 인치 떨어지면 더 큰 입력 캐패시터"
     source: {doc: ds, page: 15, quote: "higher-value capacitor if large, fast, rise-time load transients are expected"}
+    stage: [sch, place]
+    check: {kind: manual, part_role: [CIN], pin: [IN], why: "입력 전원에서 먼 정도에 따라 캐패시터 값이 달라지는 지침이라 부품-핀 거리로 잴 수 없음. 전원까지 거리와 고른 값을 배치에서 확인"}
   - id: dropout_line_overshoot
     class: rail
     text: "드롭아웃 중 라인 과도는 루프가 응답할 때까지 출력 오버슈트 (그림 7-2). 받아들일 수 없으면 입력 캐패시턴스를 늘려 과도를 느리게"
@@ -168,10 +170,14 @@ guidelines:
     class: power
     text: "열 패드를 소자 아래 구리 패드에 납땜하고, 그 패드에 도금 비아 배열로 내층·뒷면 구리 면에 열 전달"
     source: {doc: ds, page: 18, quote: "solder the thermal pad to a copper pad area under the device"}
+    stage: [route]
+    check: {kind: via, pin: [PAD], why: "문서에 비아 수·간격이 없음. 소자 아래 구리 패드와 도금 비아 배열을 확인"}
   - id: pcb_heat_free
     class: power
     text: "레귤레이터 주변에 다른 발열 소자를 두지 않음"
     source: {doc: ds, page: 18, quote: "as free of other heat-generating devices as possible"}
+    stage: [mech, place]
+    check: {kind: keepout, why: "문서에 거리 수치가 없음. 레귤레이터 둘레의 다른 발열 소자를 캡처로 확인"}
   - id: supply_direct
     class: rail
     text: "저출력 임피던스 전원을 IN 핀에 직접 연결"
@@ -184,22 +190,32 @@ guidelines:
     class: rail
     text: "입력·출력 캐패시터를 소자에 최대한 가깝게"
     source: {doc: ds, page: 21, quote: "Place input and output capacitors as close as possible to the device."}
+    stage: [place]
+    check: {kind: near, part_role: [CIN, COUT], pin: [IN, OUT]}
   - id: layout_copper
     class: power
     text: "열 성능을 위해 소자 연결에 구리 면 사용"
     source: {doc: ds, page: 21, quote: "Use copper planes for device connections to optimize thermal performance."}
+    stage: [route]
+    check: {kind: plane, pin: [IN, OUT, GND], why: "소자 핀에 이어진 구리 면을 캡처로 확인 (면적 수치 없음)"}
   - id: layout_thermal_vias
     class: power
     text: "소자 둘레에 열 비아"
     source: {doc: ds, page: 21, quote: "Place thermal vias around the device to distribute the heat."}
+    stage: [route]
+    check: {kind: via, why: "문서에 비아 수·간격이 없음. 소자 둘레 열 비아를 캡처로 확인"}
   - id: layout_pad_solder
     class: power
     text: "열 패드는 반드시 구리에 납땜 — 납땜하지 않으면 열 저항이 크게 증가"
     source: {doc: ds, page: 21, quote: "Thermal resistance increases significantly when the thermal pad is not soldered."}
+    stage: [route]
+    check: {kind: plane, pin: [PAD]}
   - id: thermal_pad_gnd
     class: power
     text: "열 패드를 넓은 GND 면에 연결 (내부에서 GND 연결)"
     source: {doc: ds, page: 3, quote: "Connect the thermal pad to a large-area ground plane."}
+    stage: [route]
+    check: {kind: plane, pin: [PAD]}
 # 핀 표(DRV 6핀 WSON). SBVS322C p3 Table 4-1 Pin Functions의 DRV 열(OUT 1, NC 2·5, GND 3, EN 4, IN 6)과 Figure 4-3 DRV 상면도.
 # 열 패드는 표에 'Pad'로만 있고 그림 4-3에도 번호가 없어 넣지 않았다(내부에서 GND 연결). 심볼에 7번 패드가 있으면 sch_pin_check에서 차이가 나온다.
 pinmap:

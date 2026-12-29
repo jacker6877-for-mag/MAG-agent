@@ -32,6 +32,8 @@ guidelines:
     class: protection
     text: "올바른 사용(배치)은 TI ESD Packaging and Layout Guide를 따름"
     source: {doc: ds, page: 13, quote: "refer to the ESD Packaging and Layout Guide"}
+    stage: [place, route]
+    check: {kind: manual, why: "요구 내용이 다른 문서(ESD Packaging and Layout Guide)에 있고 이 묶음에 없음. 그 문서를 받아 확인"}
   - id: pin_orientation
     class: setting
     text: "양방향 — 1번을 보호선에 쓰면 2번을 GND에, 2번을 보호선에 쓰면 1번을 GND에 (극성 무관)"

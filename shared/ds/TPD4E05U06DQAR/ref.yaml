@@ -89,18 +89,26 @@ guidelines:
     class: protection
     text: "커넥터에 최대한 가깝게 배치 (핀 표 각주 2, 레이아웃 지침)"
     source: {doc: ds, page: 16, quote: "The optimum placement is as close to the connector as possible."}
+    stage: [place]
+    check: {kind: manual, pin: ["D1+", "D1–", "D2+", "D2–"], why: "대상이 커넥터인데 커넥터가 전형 회로 parts·핀에 없음. 커넥터 핀 패드까지 거리를 확인"}
   - id: separate_unprotected
     class: protection
     text: "TVS–커넥터 사이 보호된 배선 가까이에 보호되지 않은 배선을 두지 않음 (ESD 때 EMI 결합)"
     source: {doc: ds, page: 16, quote: "keeping any unprotected traces away from the protected traces"}
+    stage: [route]
+    check: {kind: manual, pin: ["D1+", "D1–", "D2+", "D2–"], why: "배선 사이 간격을 재는 종류가 없고 문서에 수치가 없음"}
   - id: straight_traces
     class: protection
     text: "보호 배선은 최대한 곧게"
     source: {doc: ds, page: 16, quote: "Route the protected traces as straight as possible."}
+    stage: [route]
+    check: {kind: manual, pin: ["D1+", "D1–", "D2+", "D2–"], why: "배선 모양(곧은 정도)을 재는 종류가 없음"}
   - id: rounded_corners
     class: protection
     text: "TVS–커넥터 사이 보호 배선의 날카로운 모서리를 없애고 가능한 큰 반경으로 둥글게"
     source: {doc: ds, page: 16, quote: "using rounded corners with the largest radii possible"}
+    stage: [route]
+    check: {kind: manual, pin: ["D1+", "D1–", "D2+", "D2–"], why: "배선 모서리 반경을 재는 종류가 없고 문서에 수치가 없음"}
   - id: no_power
     class: rail
     text: "수동 ESD 소자라 전원이 필요 없음. 각 선의 최대 전압 사양을 넘지 않게"
@@ -113,6 +121,8 @@ guidelines:
     class: setting
     text: "NC 핀(6, 7, 9, 10)은 흐름 배선용 — 띄우거나 접지해도 됨"
     source: {doc: ds, page: 4, quote: "Can be left floating or grounded"}
+    stage: [sch, route]
+    check: {kind: manual, pin: [NC], why: "NC 핀을 지나는 흐름 배선인지 재는 종류가 없음"}
   - id: gnd_pins
     class: rail
     text: "GND 핀(3, 8)은 접지에 연결"

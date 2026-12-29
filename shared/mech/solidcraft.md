@@ -1,7 +1,7 @@
 # SolidCraft 형상 스크립트 쓰기
 
 `mechanical.cad_tool: solidcraft`일 때 `commands()`를 쓰는 데 필요한 명령 사실. 절차·규칙은 `shared/mech/detail.md`, 본보기는 `scripts/solidcraft/example_case.py`.
-출처: SolidCraft 0.48.1 명령줄을 직접 돌려 확인(2026-12-29). 여기 없는 명령은 `solidcraft-cli commands <낱말>`로 찾는다(예: `solidcraft-cli commands solid.extrude`. 낱말 없이 부르면 전체 목록이 나와 너무 길다). 그 설명에만 있고 돌려 보지 않은 것은 작은 형상으로 먼저 확인한다.
+출처: SolidCraft 0.48.1 명령줄을 직접 돌려 확인(2026-12-29), 0.76.0에서 아래 예와 실제 C2 케이스를 다시 돌려 확인(2026-12-30). 여기 없는 명령은 `solidcraft-cli commands <낱말>`로 찾는다(예: `solidcraft-cli commands solid.extrude`. 낱말 없이 부르면 전체 목록이 나와 너무 길다). 그 설명에만 있고 돌려 보지 않은 것은 작은 형상으로 먼저 확인한다.
 
 ## 형식
 - `def commands(P, concept, mode) -> list[dict]`가 `[{"command": "...", "params": {...}}, ...]`를 돌려준다. `case_lib.cmd("solid.box", length=..., ...)`가 한 항목을 만든다. 단위 mm, Z 위.
@@ -20,7 +20,7 @@
   s = -1 if side == "bottom" else 1
   matrix = [[s * ca, -sa, 0, x], [s * sa, ca, 0, y], [0, 0, s, z]]
   ```
-- 부품 STEP의 랜드 면을 지우려면 → `file.insert_step` 바로 뒤에 `*case_lib.drop_land(<STEP 경로>)`(`component.delete {"component": "LAND_<mpn>"}` 목록, 랜드 면이 없으면 빈 목록). **반드시 넣는다.** 두께 0 면마다 몸체가 되어 조립 몸체가 10,000개를 넘으면 그 STEP을 다시 읽을 수 없다(SolidCraft가 나머지를 버려서 `build`·`section`·`compare`·`measure`가 코드 2).
+- 부품 STEP의 랜드 면을 지우려면 → `file.insert_step` 바로 뒤에 `*case_lib.drop_land(<STEP 경로>)`(`component.delete {"component": "LAND_<mpn>"}` 목록, 랜드 면이 없으면 빈 목록). **반드시 넣는다.** 두께 0 면마다 몸체가 되어 빌드와 읽기가 느려진다. 조립 몸체가 100,000개를 넘으면 그 STEP을 다시 읽을 수 없다(SolidCraft가 나머지를 버려서 `build`·`section`·`compare`·`measure`가 코드 2).
   ```python
   path = P["part_step"]
   part = [cmd("file.insert_step", path=path, name="PCB_MAIN", matrix=matrix), *case_lib.drop_land(path)]
@@ -61,6 +61,8 @@
 - 보스·PCB 리브·개구부·포켓은 직접 그리지 않고 `case_lib.feature_commands(features, floor_z, body, wall)`를 케이스 컴포넌트가 활성인 상태에서 몸체당 한 번만 부른다.
 
 ## 결과 파일
-`cad.py build`는 `<out>.png`·`.step`·`.sc`를 내고, `build` 모드면 `<out>_parts/<최상위 컴포넌트 이름>.step`도 하나씩 낸다. 좌표는 조립 위치 그대로다. `_parts`의 STEP에는 하위 컴포넌트 이름과 두께 0 랜드 면(`LAND_`)이 없다(전체 구조는 조립 STEP에 있다). 측정(`steps.json`)에는 `_parts`의 파일을 넣는다.
-- 다른 빌드와 비교하려면 → **조립 STEP끼리** `python scripts/cad.py compare <이전 조립 STEP> <out>.step`. 부품이 여럿인 컴포넌트(PCB)는 `_parts`에 하위 이름이 없어 `_parts`끼리(또는 `_parts`와) 비교하면 늘 "다름"이다.
+`cad.py build`는 `<out>.png`·`.step`·`.sc`를 내고, `build` 모드면 `<out>_parts/<최상위 컴포넌트 이름>.step`도 하나씩 낸다. 좌표는 조립 위치 그대로다. `_parts`의 STEP도 하위 컴포넌트 구조와 이름을 유지하고(0.76.0부터), 두께 0 랜드 면(`LAND_`)만 뺀다. 측정(`steps.json`)에는 `_parts`의 파일을 넣는다.
+- 다른 빌드와 비교하려면 → **조립 STEP끼리** `python scripts/cad.py compare <이전 조립 STEP> <out>.step`. 부품이 여럿인 컴포넌트(PCB)의 `_parts` 하나를 Fusion이나 0.48.1이 낸 STEP과 비교하면 하위 이름이 달라 "다름"이 나온다(0.76.0 `_parts`끼리는 비교된다).
+- stderr의 `STEP 경고 …` 줄 읽는 법 → 형상을 잃은 경고(`left out: face #…`, `not imported: …`, `the rest are left out`)는 실행기가 코드 2로 멈춘다. 계속 진행하는 줄은 정리 알림이다. 예: `N faces not imported: its coincident boundary edges were collapsed within tolerance`는 STEP이 적은 공차 안에서 겹친 모서리 사이의 조각 면을 없앤 것이다(실제 다이얼에서 부피·겉넓이·경계 상자가 허용 0.01 mm 안에서 같았다).
+  한계: 실행기는 경고 문구로 구분한다. 처음 보는 문구는 멈추지 않고 알리기만 하므로, `not imported`·`left out`이 든 낯선 줄이 있으면 `compare`로 확인한다.
 - 옛 `params.json`의 절대 경로가 없는 폴더를 가리키면 → 실제 폴더를 확인하고 사본에서 경로만 바꿔 쓴다(원본은 그대로).

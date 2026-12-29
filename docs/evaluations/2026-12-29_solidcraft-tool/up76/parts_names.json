@@ -1,0 +1,222 @@
+{
+ "530470210": {
+  "PART": [
+   "PART_530470210"
+  ],
+  "몸체가 든 컴포넌트": [
+   "PART_530470210"
+  ],
+  "compare_0481": 0,
+  "compare_076": 0
+ },
+ "530480210": {
+  "PART": [
+   "PART_530480210"
+  ],
+  "몸체가 든 컴포넌트": [
+   "PART_530480210"
+  ],
+  "compare_0481": 0,
+  "compare_076": 0
+ },
+ "B2B-PH-K-S(LF)(SN)": {
+  "PART": [
+   "PART_B2B-PH-K-S(LF)(SN)"
+  ],
+  "몸체가 든 컴포넌트": [
+   "PART_B2B-PH-K-S(LF)(SN)"
+  ],
+  "compare_0481": 0,
+  "compare_076": 0
+ },
+ "BM02B-GHS-TBT(LF)(SN)": {
+  "PART": [
+   "PART_BM02B-GHS-TBT(LF)(SN)"
+  ],
+  "몸체가 든 컴포넌트": [
+   "PART_BM02B-GHS-TBT(LF)(SN)"
+  ],
+  "compare_0481": 0,
+  "compare_076": 0
+ },
+ "BQ25185DLHR": {
+  "PART": [
+   "PART_BQ25185DLHR"
+  ],
+  "몸체가 든 컴포넌트": [
+   "PART_BQ25185DLHR"
+  ],
+  "compare_0481": 0,
+  "compare_076": 0
+ },
+ "CPG-03-SMT-TR": {
+  "PART": [
+   "PART_CPG-03-SMT-TR"
+  ],
+  "몸체가 든 컴포넌트": [
+   "PART_CPG-03-SMT-TR"
+  ],
+  "compare_0481": 0,
+  "compare_076": 0
+ },
+ "EC21A1540401": {
+  "PART": [
+   "PART_EC21A1540401"
+  ],
+  "몸체가 든 컴포넌트": [
+   "PART_EC21A1540401"
+  ],
+  "compare_0481": 1,
+  "compare_076": 1
+ },
+ "EC28A1520401": {
+  "PART": [
+   "PART_EC28A1520401"
+  ],
+  "몸체가 든 컴포넌트": [
+   "PART_EC28A1520401"
+  ],
+  "compare_0481": 1,
+  "compare_076": 1
+ },
+ "ES8311": {
+  "PART": [
+   "PART_ES8311"
+  ],
+  "몸체가 든 컴포넌트": [
+   "PART_ES8311"
+  ],
+  "compare_0481": 0,
+  "compare_076": 0
+ },
+ "ESP32-S3-MINI-1U-N4R2": {
+  "PART": [
+   "PART_ESP32-S3-MINI-1U-N4R2"
+  ],
+  "몸체가 든 컴포넌트": [
+   "PART_ESP32-S3-MINI-1U-N4R2"
+  ],
+  "compare_0481": 0,
+  "compare_076": 0
+ },
+ "FH19C-6S-0.5SH(10)": {
+  "PART": [
+   "PART_FH19C-6S-0.5SH(10)"
+  ],
+  "몸체가 든 컴포넌트": [
+   "PART_FH19C-6S-0.5SH(10)"
+  ],
+  "compare_0481": 0,
+  "compare_076": 0
+ },
+ "IM73A135V01XTSA1": {
+  "PART": [
+   "PART_IM73A135V01XTSA1"
+  ],
+  "몸체가 든 컴포넌트": [
+   "PART_IM73A135V01XTSA1"
+  ],
+  "compare_0481": 0,
+  "compare_076": 0
+ },
+ "MAX98357AETE+T": {
+  "PART": [
+   "PART_MAX98357AETE+T"
+  ],
+  "몸체가 든 컴포넌트": [
+   "PART_MAX98357AETE+T"
+  ],
+  "compare_0481": 0,
+  "compare_076": 0
+ },
+ "SK6812MINIRGBW-WS-P6-A": {
+  "PART": [
+   "PART_SK6812MINIRGBW-WS-P6-A"
+  ],
+  "몸체가 든 컴포넌트": [
+   "PART_SK6812MINIRGBW-WS-P6-A"
+  ],
+  "compare_0481": 0,
+  "compare_076": 0
+ },
+ "SKRPACE010": {
+  "PART": [
+   "PART_SKRPACE010"
+  ],
+  "몸체가 든 컴포넌트": [
+   "PART_SKRPACE010"
+  ],
+  "compare_0481": 0,
+  "compare_076": 0
+ },
+ "SM02B-GHS-TB(LF)(SN)": {
+  "PART": [
+   "PART_SM02B-GHS-TB(LF)(SN)"
+  ],
+  "몸체가 든 컴포넌트": [
+   "PART_SM02B-GHS-TB(LF)(SN)"
+  ],
+  "compare_0481": 0,
+  "compare_076": 0
+ },
+ "TLV75533PDQNR": {
+  "PART": [
+   "PART_TLV75533PDQNR"
+  ],
+  "몸체가 든 컴포넌트": [
+   "PART_TLV75533PDQNR"
+  ],
+  "compare_0481": 0,
+  "compare_076": 0
+ },
+ "TLV75733PDRVR": {
+  "PART": [
+   "PART_TLV75733PDRVR"
+  ],
+  "몸체가 든 컴포넌트": [
+   "PART_TLV75733PDRVR"
+  ],
+  "compare_0481": 0,
+  "compare_076": 0
+ },
+ "TPD4E05U06DQAR": {
+  "PART": [
+   "PART_TPD4E05U06DQAR"
+  ],
+  "몸체가 든 컴포넌트": [
+   "PART_TPD4E05U06DQAR"
+  ],
+  "compare_0481": 0,
+  "compare_076": 0
+ },
+ "TPS26621DRCR": {
+  "PART": [
+   "PART_TPS26621DRCR"
+  ],
+  "몸체가 든 컴포넌트": [
+   "PART_TPS26621DRCR"
+  ],
+  "compare_0481": 0,
+  "compare_076": 0
+ },
+ "TPS7A8101DRBR": {
+  "PART": [
+   "PART_TPS7A8101DRBR"
+  ],
+  "몸체가 든 컴포넌트": [
+   "PART_TPS7A8101DRBR"
+  ],
+  "compare_0481": 0,
+  "compare_076": 0
+ },
+ "USB4105-GF-A": {
+  "PART": [
+   "PART_USB4105-GF-A"
+  ],
+  "몸체가 든 컴포넌트": [
+   "PART_USB4105-GF-A"
+  ],
+  "compare_0481": 0,
+  "compare_076": 0
+ }
+}

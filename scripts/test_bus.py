@@ -100,6 +100,7 @@ class RegistryTest(unittest.TestCase):
         self.assertEqual(t["sch.revise"], {"owner": "sch", "needs": ["netlist"]})
         self.assertEqual(t["sch.sheet"], {"owner": "sch", "needs": ["sch_plan"]})
         self.assertEqual(t["sch.constraints"], {"owner": "sch", "needs": ["netlist"]})
+        self.assertIn("verify", [s["id"] for s in self.reg["topic_stages"]["sch.constraints"]])   # 묶은 뒤 sch.verify를 기다린다
         for tool in ("sch_plan", "sch_text_overlap", "sch_pin_check"):
             self.assertIn(f"Bash(python scripts/{tool}.py:*)", ag["allowed_tools"])
         st = self.reg["stages"]
@@ -2182,6 +2183,34 @@ class SchVerdictResultTest(BusTestBase):
         self.put_verdict(self.verdict)
         got = self.run_one([{"status": "done", "artifacts": [self.NET, {"type": "sch_verdict_yaml", "path": self.V}]}])
         self.assertEqual(got["status"], "done")
+
+    def test_constraints_need_passing_verdict(self):
+        """sch.constraints도 묶은 뒤 sch.verify 판정을 받아야 끝난다 (사용자 결정 2026-12-29)"""
+        con, art = {"type": "constraints", "path": "02-PCB/_temp/R-0/blocks.yaml"}, {"type": "sch_verdict_yaml", "path": self.V}
+        (self.p / con["path"]).write_text("blocks: []", encoding="utf-8")
+        self.assertIn("sch_verdict_yaml", self.rejected([con], "sch.constraints"))
+        self.put_verdict({**self.verdict, "verdict": "fail"})
+        self.rejected([con, art], "sch.constraints")
+
+    def test_constraints_verify_failure_returns_to_sch(self):
+        """판정이 fail이면 sch가 재개되어 고치고 다시 요청한다. pcb.route 아래에서 불려도 깊이 한도 안이다"""
+        (self.agents_dir / "sch-verify.md").write_text("시험", encoding="utf-8")
+        (self.agents_dir / "pcb.md").write_text("시험", encoding="utf-8")
+        self.put_verdict(self.verdict)
+        net = {"kind": "netlist", "path": self.NET["path"]}
+        art = {"type": "sch_verdict_yaml", "path": self.V}
+        con = {"type": "constraints", "path": "02-PCB/_temp/R-0/blocks.yaml"}
+        self.script({"pcb.place": [self.waiting_on("pcb.route", [net, self.IFACE]), {"status": "done"}],
+                     "pcb.route": [self.waiting_on("sch.constraints", [net]), {"status": "done"}],
+                     "sch.constraints": [self.waiting_on("sch.verify", [net]), self.waiting_on("sch.verify", [net]),
+                                         {"status": "done", "artifacts": [con, art]}],
+                     "sch.verify": [{"status": "done", "artifacts": [art]}] * 2})
+        top = self.post("pcb.place", [net, self.IFACE])
+        self.run_idle()
+        self.assertEqual(self.get(top)["status"], "done")
+        got = {r["topic"]: r for r in bus_core.list_requests(self.p)}
+        self.assertEqual((got["sch.constraints"]["status"], got["sch.constraints"]["resumes"], got["sch.constraints"]["depth"]), ("done", 2, 2))
+        self.assertEqual([r["status"] for r in self.children(got["sch.constraints"])], ["done", "done"])
 
     def test_other_statuses_unaffected(self):
         got = self.run_one([{"status": "done", "artifacts": []}], "sch.revise")  # netlist 없는 done

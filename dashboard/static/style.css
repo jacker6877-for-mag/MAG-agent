@@ -270,7 +270,7 @@ dialog:has(.eda) .db { flex: 1; min-height: 0; display: flex; flex-direction: co
 @media (pointer: coarse) { .tabs a, .eda-sheets button, .eda-seg button { min-height: 44px; } }
 .eda-pane { position: relative; overflow: hidden; flex: 1; min-height: 200px; background: var(--pane); border-radius: 12px; box-shadow: inset 0 0 0 1px var(--sep); touch-action: none; cursor: grab; }
 .eda-pane:active { cursor: grabbing; }
-.eda-pane:has(> .eda-focus) { background: var(--desk); }  /* 회로도: 책상 위에 놓인 도면 한 장 */
+.eda-col.sch .eda-pane { background: var(--desk); }  /* 회로도: 책상 위에 놓인 도면 한 장 */
 .eda-inner { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
 .eda-inner img, .eda-over { position: absolute; inset: 0; width: 100%; height: 100%; user-select: none; }
 .eda-inner img { pointer-events: none; }

@@ -19,6 +19,10 @@
 - 대시보드: 로컬 PC를 서버로 사용, 외부 접속은 DDNS + **포트 8443 하나 개방, HTTPS(자체 서명) + 로그인**(사용자 결정 2026-12-17, 이전의 'VPN 경유·포트 개방 금지'를 바꿈). 읽기 전용, 자유 입력 명령창 없음.
 - 승인: Task 경계에서 `needs_approval`로 종료 → 사용자 선택 → `--resume`으로 재개.
 
+- **제조사 원본은 git에 올리지 않는다 (2026-12-29, 사용자 결정)**: 저장소가 공개라 재배포할 수 없는 파일을 뺀다. `shared/mech/parts/*/_vendor/`(10개 파일)를 `master`에서 추적 해제하고 `.gitignore`에 넣었다(478d5a0). 파일은 주 체크아웃에 그대로 있다. **다른 워크트리·브랜치가 `master`를 병합하면 그 폴더의 `_vendor/`가 지워지니**, 필요하면 주 체크아웃에서 복사한다. 과거 커밋에는 남아 있다(기록에서 지우기는 강제 push가 필요해 하지 않음). 남은 확인: `_vendor` 밖 부품 STEP 22개와 `shared/mech/reference` 그림 4장의 출처.
+
+- **공개용 README·라이선스·개인정보 (2026-12-29, 사용자 요청)**: `README.md`(영어)·`README.ko.md`(한국어) 두 판, 바꾸면 함께 고친다. 상세는 `docs/reference.ko.md`. 라이선스 MIT(`LICENSE`·`NOTICE.md`). 추적 파일에서 DDNS 주소·PC 계정 이름을 뺐다. 근거·경과: 보관 파일 끝 "2026-12-29 공개 준비"
+
 ## 3. 미정 항목
 - 부품 자동 대체 허용 범위 (결정 전까지 모든 대체는 승인 필요)
 - 형상관리: 에이전트 vs 하네스 (추천: 기본 하네스 자동 커밋, 판단 필요 시에만 에이전트)
@@ -47,7 +51,7 @@
 6. **PCB 풋프린트·검증 잔여** — 사용자 결정 필요. ①U4 BQ25185가 KiCad 표준 풋프린트라 TI 권장보다 0.175mm 길다 → `hw` 풋프린트로 교체할지 ②CC1 비아 0.5/0.3 유지 여부 ③J5 Codex 재대조 ④`pcb-verify` 랜드 대조 제거 여부(sch-verify와 중복, 상태 불확실) ⑤`hw` 풋프린트 3D 모델: 12-27 끝. 원본 보드 D3·D4·U402·U403·U501에 반영(모델 줄만 바뀜, DRC 전후 같음, 백업 `01-Backup/261227_PCB_3d.zip`), 풋프린트 4종은 `sch-pcb-core` 9b0b642, `master` 병합 02816ee(push 안 함). 보드 해시가 바뀌어 R-20261227-0037 판정 파일의 해시와 다르다(구리·패드는 같음) ⑥디버그 패드(TP-M1~M4: EN·BOOT·TXD0·RXD0) 옆에 3.3V·GND 패드 추가, 지그 배열 확정(spec `mcu.debug_connector`). 파일: `shared/kicad/hw.pretty`, `.claude/agents/pcb-verify.md`, `scripts/footprint.py`. 완료: `pcb_verify.py footprint` 불일치 0. (L480, L408, L409, L455, L352)
 7. **`pcb.route` 게시판 실제 실행** — 사용자 결정 필요(유료). 지금 배선은 손 수정 1~44로 끝났고, `pcb.md` 절차 자체는 무인 실행으로 확인한 적 없음. 파일: `.claude/agents/pcb.md`, `shared/bus/topics.yaml`. 선행: 6 이후 권장. 완료: 사본 보드에서 L1 0건. (L334)
 8. **시제품 확인 목록** — 사용자 작업. 제작·주문 때 적층 7628/7628A를 두께 값으로 확인. 측정: I2S_MCLK 잡음, 마이크 잡음·직렬 22K 필요 여부(감도·THD), C409·C416 사이 GND 비아 납 흐름, ESP32 꺼지는 전압, 3.0~3.7V LED 색·밝기, 전원 끌 때 MIC1P/N 파형, LED 켤 때 +BAT·VDD_SYS 파형, 배터리 플러그 실물, ES8311 납땜(랜드 자료 없음, V029), B401+11uF 공진(V085), U5 발열(75℃ 이하면 만족, V255), LED 켤 때 돌입(V264), 배터리 감지 정확도(C304가 핀에서 19mm). 선행: 주문 결정. 완료: 결과를 5-1에 적음. (L407, L467, L131, L259)
-9. **대시보드 외부 개방** — 사용자 작업. `python dashboard/server.py --setup`, 공유기 8443 포트포워딩·방화벽, 인증서 기기별 설치(`dashboard/README.md`), 휴대폰·폴드 확인. 남은 소항목: 요금제 한도 표시 없음, 안 쓰는 `/api/agent`. 선행: 없음. 완료: `https://<DDNS 주소>:8443` 접속. (L423~431) 뷰어(12-29): STEP 3D, 회로도·PCB 나란히 보기(`dashboard/README.md`). 화면 디자인은 스킬별 시안 비교에서 고른 C안(시스템 밝은/어두운 화면)으로 교체, 넷 이름·핀 글자·넷 강조(패드 포함, 앞면 연녹색·뒷면 진한 녹색)·접는 층 조절까지 `dashboard-core`(병합 전). 구조를 바꾼 시안 3개+아이콘은 사용자 선택 대기. 남은 것: 폴드 실물 확인, 구리 면 강조.
+9. **대시보드 외부 개방** — 사용자 작업. `python dashboard/server.py --setup`, 공유기 8443 포트포워딩·방화벽, 인증서 기기별 설치(`dashboard/README.md`), 휴대폰·폴드 확인. 남은 소항목: 요금제 한도 표시 없음, 안 쓰는 `/api/agent`. 선행: 없음. 완료: `https://<DDNS 주소>:8443` 접속. (L423~431) 뷰어(12-29, `master` 병합): STEP 3D(파츠 트리·숨기기·회전·X/Y/Z 단면), 회로도·PCB 나란히 보기(양쪽에서 부품·넷을 눌러 강조, 층별 보이기, 찾기). 배치 기준은 폴드 5 펼침 690×829. 남은 것: 폴드 실물에서 두 손가락 조작 확인, 구리 면(zone) 강조, 맨 위 시트의 시트 사이 선.
 10. **감시 설정 확인** — 사용자 결정 필요. `shared/bus/stages.yaml` 단계 목록(초안, `pcb.*` 포함) 확인, 디스코드 웹훅 주소를 `shared/bus/watch.local.json`(`discord_webhook`)에 사용자가 직접 넣기(에이전트는 안 만듦). 선행: 없음. 완료: 알림 1건 수신. (L441, L471)
 11. **설계 사유 보고서·시트 병렬 실행 결정** — 사용자 결정 필요. ①보고서(`scripts/sch_report.py`) 위치, 그림·계산표 추가 여부, `basis[].refs`를 `sch.md`에 적을지 ②시트 병렬 실행(부품 번호 잠금, 장부, 공용 라이브러리 쓰기, MCP 동시 사용 시험). 파일: `scripts/sch_report.py`, `scripts/bus_flow.py`, `scripts/sch_block.py`. 선행: 없음(`sch.md`를 같이 건드리던 4는 12-26 완료). 완료: 결정이 기록됨. (L136~142, L207)
 12. **회로 잔여 소항목 (12-29 확인)** — 사용자 결정 필요. ①`codex.sch_review` 미구현(계획 1차-B): `sch_report.py`로 대신할지 ②`parts_needed` 일괄 승인 미구현(`sch.md:56` 범위 밖) ③연습 폴더 정리: `projects/sch-smoke`(35개), `projects/interview-test/02-PCB/_temp/SPIKE-sch-ldo`(11개, `shared/contracts/sch.md:17`·`ldo_rail/block.yaml:11`이 출처로 참조) ④기밀 표기가 있는 ES8311 사용 설명서(Waveshare 배포본)를 근거로 쓸지(`claude/awesome-feistel-b6f218` 597b1e8). 끝난 것: 커넥터 도형·장부 위치 `<K>/agent/`·TLV75533 5번 핀은 반영 확인.
@@ -57,16 +61,18 @@
 16. **통합 개발환경(탭 프로그램) 설계** — 창 넣기 시험 끝(12-28), 다음은 설계 문서. 경과·결정: `docs/research/2026-12-28_embed-spike/README.md`
 17. **기구 도구에 SolidCraft 추가·Fusion과 설계 이동** — 결정 12-29: 히스토리는 중립 원본에서 재생성, 옵션은 spec `mechanical.cad_tool`. 형식 확인 끝(히스토리 파일 직접 호환 안 됨, STEP 양방향 확인). 계획 `docs/superpowers/plans/2026-12-29-mech-solidcraft-tool.md`(7개 작업), 사용자 검토 뒤 구현. 경과: 보관 파일 끝 "2026-12-29 SolidCraft 형식 확인"
 
+18. **공개 준비 잔여 (12-29)** — 사용자 결정 필요. ①**과거 커밋 다시 쓰기 적용**: 사본에서 다시 쓰고 검증까지 끝냄(619개 커밋, 패턴 0건, `master` 트리 동일). 남은 것은 로컬 브랜치 45개 교체·강제 push·작성자 메일 설정이고, 다른 세션을 모두 멈춘 뒤에 한다. GitHub PR 17개의 참조에는 옛 커밋이 남는다(지우려면 GitHub 지원 요청 또는 저장소 재생성) ②GitHub 설명·주제 ③README 첫 화면의 실제 결과 그림 ④`CONTRIBUTING.md`·`SECURITY.md` ⑤push. 절차·규칙: 보관 파일 끝 "2026-12-29 기록 다시 쓰기 준비"
+
 ## 5-1. 완료 이력
 - 11-28~12-21 요구사항 1단계, 게시판, parts 실측 5차, mech C2 확정(PR #1~#4), 회로·PCB 4분할(PR #5), 대시보드(PR #7·#8), 배선 수정 1~38, 감시(PR #9). 줄마다의 이력은 보관 파일 끝 "5-1에서 줄인 이력 원문" (L28~L441)
-- 12-22 PR #10 sch-verify 풋프린트·항목 고정·조건 13개, 수정 38~44, pcb.verify R-20261222-0039 pass 48 (L442~L464, L395~L407)
-- 12-23 전체 브랜치 master 병합·push 44f1cb1, 기구 dims 랜드 갱신 bde9e43, J5 대조 실패 원인 수정, 프롬프트 감사 반영 (L469~L480, L508)
-- 12-23~24 메인 감독 설계·구현·실행 2~5차, `watch` 제거 (L483~L501)
-- 12-25 spec 계약 v6, 메인 PR #11·#12 병합(236fa65, 5b237db) (L502~L503)
-- 12-26~27 spec v2·v3(PR #13·#14), 디버그 커넥터 필수, 기구 잔여 확인, 회로 정의 소정리, 부품 근거 묶음 16개, PR #16, interview-test 배터리 감지·마감, `sch-verify` 근거 묶음 개정. 줄마다의 이력은 보관 파일 끝 "5-1에서 줄인 이력 원문 (12-26~27)"
+- 12-22~27 PR #10~#16: sch-verify 항목 고정, 전체 병합·push, 메인 감독, spec 계약 v6·spec v2~v3, 근거 묶음 16개. 줄마다의 이력은 보관 파일 끝 "5-1에서 줄인 이력 원문 (12-22~27)"
 - 12-29 PR #17(`main-core` → `master`, interview-test 회로·PCB 마감·풋프린트 3D 모델) 병합 3688b56. 저장소 이름 `MAG-agent`, 폴더 `00. MAG-agent`로 변경(경로 수정·시험 30개 통과·`master` push). 경과: 보관 파일 끝 "2026-12-29 이름 변경"
 - 12-29 `sch-verify-core`(근거 묶음 판정 개정) `master` 병합 5fd5435. 12번 소항목 상태 확인, `sch_check`가 멈출 때 옛 결과 파일이 남던 것 수정 83a04ae(`sch-pcb-core` → `master`)
 - 12-29 대시보드 결과물 뷰어: STEP 3D(`view3d.js`, `solidcraft-cli`), 회로도·PCB 나란히 보기(`vieweda.js`, `kicad-cli` SVG·넷리스트). 시험 34개, interview-test 실물로 화면 확인. `dashboard-core` → `master` 병합
+- 12-30 대시보드 화면·뷰어: 화면 디자인을 스킬별 시안 비교에서 고른 C안으로 교체, `회로|나란히|PCB` 전환, PCB 넷 이름·핀 글자, 넷 강조(패드 포함, 앞면 주황빛 노랑·뒷면 하늘색, 회로도는 선·심볼·라벨 글자 자체), 접는 층 조절. 시험 34개. `dashboard-core` → `master` 병합. 구조를 바꾼 시안 3개+대표 아이콘은 사용자 선택 대기, 폴드 실물 확인 남음
+
+- 12-29 공개용 README 두 판·MIT 라이선스·개인정보 치환(23개 파일), 관련 시험 통과
+- 12-29 Codex 라이선스 교차 검증(MIT 일치, `NOTICE.md` 4곳 보완), PC 전용 설정 정리(`GRAPHIFY_OUT`은 `.claude/settings.local.json`+`.worktreeinclude`, `sch.json`은 `${USERPROFILE}`), Autodesk 문서 ID 140곳·사진 EXIF 3장 제거
 
 ## 6. 참고: 사용자 환경
 - Windows PC, KiCad 10.0, Fusion 360, ESP-IDF, VS Code, GitHub, Notion, Synology NAS(Git 활용 검토), DDNS 보유

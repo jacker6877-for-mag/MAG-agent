@@ -78,6 +78,9 @@ class SectionTest(unittest.TestCase):
                                 cmd("solid.cylinder", radius=4, height=10, base=[20, 0, 10], axis="Y",
                                     operation="new", body_name="H"),
                                 cmd("solid.combine", target="N", tools=["H"], operation="cut")),
+            # y=0에 내부 계단 면: y -5..0은 10×10, y 0..5는 4×4인 한 몸체
+            "step": component("S", box(10, 5, 10, (0, -5, 0)),
+                              cmd("solid.box", length=4, width=5, height=4, corner=[3, 0, 3], operation="join")),
         }
         for name, commands in parts.items():
             sc.run(commands, out=[cls.dir / f"{name}.step"])
@@ -140,6 +143,18 @@ class SectionTest(unittest.TestCase):
             self.assertEqual([len(line) for line in lines], [2] * len(points), part)  # 호·원이 되면 점이 많다
             got = {tuple(p) for line in lines for p in line}
             self.assertEqual(got, {(round(x, 3) + 0, round(-y, 3) + 0) for x, y in points}, part)
+
+    def test_step_face_keeps_both_outlines(self):
+        sec, _ = self.run_main("step", "--offset", "0")
+        got = sorted(sorted(map(tuple, line)) for line in sec["S"]["lines"])
+        want = [sorted([corners[i], corners[(i + 1) % 4]])
+                for corners in ([(a, a), (b, a), (b, b), (a, b)] for a, b in ((0, 10), (3, 7))) for i in range(4)]
+        self.assertEqual(got, sorted(want))
+
+    def test_same_line_is_kept_once(self):
+        a, b = [[0, 0], [10, 0]], [[10, 0.004], [0, 0]]
+        arc, other = [[0, 0], [5, 5], [10, 0]], [[0, 0], [5, -5], [10, 0]]
+        self.assertEqual(section.unique([a, b, arc, other, arc]), [a, arc, other])
 
     def test_major_and_concave_arcs(self):
         sec, _ = self.run_main("arcs", "--offset", "5")

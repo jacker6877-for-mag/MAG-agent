@@ -33,7 +33,7 @@
 - 출처: `python scripts/cad.py section --tool fusion|solidcraft <STEP> sec_<도구>.svg --axis y --offset 0`, STEP은 주 체크아웃 `projects/interview-test/01-Case/02-STEP/C2_ASSEMBLY.step`. 결과 JSON과 그림 합성 `compose.py`: `2026-12-29_solidcraft-tool/section/`(`compose.py`는 위 명령이 함께 낸 `sec_<도구>.png`를 읽는다).
 - 두 도구 모두 부품 7개. 걸린 시간 Fusion 10초, SolidCraft 13초.
 - ① 두 도구 모두 x = -32.1의 직선(12.08~12.38)과 양 끝 0.2 mm 모따기를 같은 좌표로 그린다.
-- 고친 결함의 원인 둘: 평면이 몸체의 면(y = 0의 대칭 분할면)과 겹치면 ⓐ SolidCraft `sketch.intersect`가 한 원 위에 놓인 꼭짓점의 꺾은선(모따기 셋)을 호 하나로 돌려주고, ⓑ `classify_points`는 그 면 위의 모든 점을 경계로 판정해 방향이 거꾸로 골라졌다. 이제 겹치는 몸체만 0.005 mm 비켜 자르고, 호는 `sketch.inspect`의 start→end 반시계를 그대로 쓴다(점 판정 없음).
+- 고친 결함의 원인 둘: 평면이 몸체의 면(y = 0의 대칭 분할면)과 겹치면 ⓐ SolidCraft `sketch.intersect`가 한 원 위에 놓인 꼭짓점의 꺾은선(모따기 셋)을 호 하나로 돌려주고, ⓑ `classify_points`는 그 면 위의 모든 점을 경계로 판정해 방향이 거꾸로 골라졌다. 이제 겹치는 몸체만 면 양쪽 ±0.005 mm를 잘라 합치고(같은 선은 하나만), 호는 `sketch.inspect`의 start→end 반시계를 그대로 쓴다(점 판정 없음).
 - 남은 한계: 변이 아주 많은 다각형(32각형, 반지름 5 mm)은 면과 겹치지 않아도 원 하나로 나온다(차이 0.024 mm).
 
 ## 3. 케이스 빌드 (`example_case.py` ↔ Fusion `case_lib`)

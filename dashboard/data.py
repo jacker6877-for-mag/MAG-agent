@@ -346,7 +346,8 @@ def _pcb_meta(tree):
             # 패드 모양: 가운데, 크기, 각도(파일의 패드 각도는 풋프린트 회전이 이미 든 값), 모서리 반지름
             shape, pat = (pad[3] if len(pad) > 3 else ""), _one(pad, "at") or []
             rr = min(sx, sy) * (.5 if shape in ("circle", "oval") else float((_one(pad, "roundrect_rratio") or [0, .25])[1]) if shape == "roundrect" else 0)
-            land.append([r3(ax), r3(ay), sx, sy, float(pat[3]) if len(pat) > 3 else 0, r3(rr)])
+            lay = (_one(pad, "layers") or [0, ""])[1]  # 끝 둘: 핀 번호, 층(F.Cu·B.Cu, 관통은 *)
+            land.append([r3(ax), r3(ay), sx, sy, float(pat[3]) if len(pat) > 3 else 0, r3(rr), pad[1], lay if lay in ("F.Cu", "B.Cu") else "*"])
             if shape == "custom":  # 모양이 도형으로 따로 적힌 패드(모서리 깎은 패드, 고리 패드): 도형을 패드 각도로 돌려 보드 좌표로
                 pa = math.radians(float(pat[3]) if len(pat) > 3 else 0)
                 spot = lambda qx, qy: (r3(ax + qx * math.cos(pa) + qy * math.sin(pa)), r3(ay - qx * math.sin(pa) + qy * math.cos(pa)))  # noqa: E731
@@ -563,6 +564,10 @@ def _kicad_view(f, tmp):
         meta["parts"] = {c.get("ref"): [c.findtext("value") or "", c.findtext("footprint") or ""] for c in xml.iter("comp")}
         pin_net = {(n.get("ref"), n.get("pin")): net.get("name") for net in xml.iter("net") for n in net.iter("node")}
         meta["pins"] = {net.get("name"): len(list(net.iter("node"))) for net in xml.iter("net")}
+        meta["pinfn"] = {}  # 부품 번호 → 핀 번호 → 핀 이름 (PCB 패드에 쓴다)
+        for n in xml.iter("node"):
+            if n.get("pinfunction"):
+                meta["pinfn"].setdefault(n.get("ref"), {})[n.get("pin")] = n.get("pinfunction")
 
         def sheets(path, title, stem):  # 시트를 위에서부터. SVG 이름은 <루트>-<시트 이름>-<하위 시트 이름>.svg
             tree = _sexp(path.read_text("utf-8", errors="replace"))
@@ -698,7 +703,7 @@ def _converted(f, part=""):
     # KiCad는 폴더의 회로도·PCB를 함께 보여 주므로 어느 파일을 눌러도 같은 보관본을 쓴다
     files = sorted(g for g in f.parent.iterdir() if g.suffix.lower() in KICAD) if f.suffix.lower() in KICAD else [f]
     sig = "|".join(f"{g}|{g.stat().st_mtime_ns}|{g.stat().st_size}" for g in files)
-    out = VIEW_CACHE / hashlib.sha1(f"9|{sig}".encode()).hexdigest()
+    out = VIEW_CACHE / hashlib.sha1(f"10|{sig}".encode()).hexdigest()
     if not out.is_dir():
         with tempfile.TemporaryDirectory() as tmp:
             try:

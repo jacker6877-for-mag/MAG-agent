@@ -134,6 +134,14 @@ class ScTest(unittest.TestCase):
         self.assertTrue(step.is_file())
 
 
+def holed(path, x, y):
+    """40x30x3 판에 지름 6 구멍 하나."""
+    sc.run([{"command": "solid.box", "params": {"length": 40, "width": 30, "height": 3, "corner": [0, 0, 0]}},
+            {"command": "solid.cylinder", "params": {"radius": 3, "height": 3, "base": [x, y, 0], "axis": "Z",
+                                                     "operation": "cut"}}], out=[str(path)])
+    return str(path)
+
+
 def plates(path, comps):
     """comps: [(컴포넌트, 몸체 이름, x)] 10x5x2 판을 만들어 STEP으로 낸다. 컴포넌트가 None이면 루트에 몸체만."""
     cmds = []
@@ -162,6 +170,10 @@ class CompareTest(unittest.TestCase):
         cls.renamed = plates(d / "renamed.step", [("A", "본체1", 0), ("B", "본체2", 20), ("C", "본체3", 40)])
         cls.one = plates(d / "one.step", [(None, "CASE_TRAY", 0)])
         cls.other = plates(d / "other.step", [(None, "본체1", 0)])
+        cls.hole1 = holed(d / "hole1.step", 10, 10)
+        cls.hole2 = holed(d / "hole2.step", 30, 20)
+        cls.rooted1 = plates(d / "rooted1.step", [(None, "r", 60), ("A", "a", 0), ("B", "b", 20)])
+        cls.rooted2 = plates(d / "rooted2.step", [(None, "본체9", 60), ("A", "a", 0), ("B", "b", 20)])
 
     @classmethod
     def tearDownClass(cls):
@@ -194,6 +206,27 @@ class CompareTest(unittest.TestCase):
 
     def test_single_parts_pair_despite_file_name(self):
         self.assertEqual(self.compare(self.one, self.other)[0], 0)
+
+    def test_moved_hole(self):
+        code, r = self.compare(self.hole1, self.hole2)
+        self.assertEqual(code, 1)
+        d = r["diff"][0]
+        self.assertGreater(abs(d["com_a"][0] - d["com_b"][0]), 0.01)
+
+    def test_root_bodies_beside_components(self):
+        code, r = self.compare(self.rooted1, self.rooted2)
+        self.assertEqual((code, r["only_a"], r["only_b"]), (0, [], []))
+
+    def test_failure_is_2_and_clears_old_json(self):
+        out = Path(self.tmp.name) / "old.json"
+        for argv in ([str(Path(self.tmp.name) / "none.step"), self.a], *(
+                [self.a, self.a, "--tol", bad] for bad in ("nan", "inf", "0", "-1"))):
+            with self.subTest(argv[1:]):
+                out.write_text("{}", encoding="utf-8")
+                with contextlib.redirect_stderr(io.StringIO()):
+                    code = cad.main(["compare", *argv, "--json", str(out)])
+                self.assertEqual(code, 2)
+                self.assertFalse(out.exists())
 
 
 if __name__ == "__main__":

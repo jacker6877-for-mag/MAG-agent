@@ -150,6 +150,8 @@ async function viewEda(root, src, path) {
       if (fs < .03) return;  // 아무리 확대해도 못 읽는다
       a = ((a % 180) + 180) % 180; if (a > 90) a -= 180;  // 글자가 뒤집히지 않게
       const t = sv('text', {}), g = sv('g', { transform: `translate(${x} ${y}) rotate(${a}) scale(${fs / 10})` });  // 글자는 10px로 그리고 줄인다: 1px 아래 글자 크기는 브라우저가 제대로 못 그린다
+      // 글자 폭을 어림한 값(글자당 0.62)으로 못박는다 → 넓은 글자가 섞여도 계산한 길이를 넘지 않는다
+      if (text.length > 2) { t.setAttribute('textLength', text.length * 6.2); t.setAttribute('lengthAdjust', 'spacingAndGlyphs'); }
       t.textContent = text; g.append(t); g.style.display = 'none'; into.append(g);
       lod.push({ g, k: 7 / (fs * mm) });
     };
@@ -157,7 +159,7 @@ async function viewEda(root, src, path) {
       const short = name.slice(name.lastIndexOf('/') + 1);
       for (const [x1, y1, x2, y2, w, layer] of g.l) {
         if (layer in layerAt) label(nameG[layerAt[layer]], short, (x1 + x2) / 2, (y1 + y2) / 2, Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI,
-          Math.min(w * .75, .6, Math.hypot(x2 - x1, y2 - y1) / (short.length * .62 + 1)));
+          Math.min(w * .7, .6, (Math.hypot(x2 - x1, y2 - y1) - w * .3) / (short.length * .62 + .4)));  // 높이는 배선 폭 안, 길이는 토막 안(양 끝 여유)
       }
     }
     for (const [ref, land] of Object.entries(pcb.pads || {})) {
@@ -171,7 +173,7 @@ async function viewEda(root, src, path) {
         if (name.endsWith('_' + num)) name = name.slice(0, -num.length - 1);
         name = name.replace(/~\{([^}]*)\}/g, '/$1');
         const text = name && name !== num && name !== '~' ? num + ' ' + name : num, long = Math.max(w, hh);
-        label(layer in layerAt ? pinG[layerAt[layer]] : pinAll, text, cx, cy, -ang + (hh > w ? 90 : 0), Math.min(Math.min(w, hh) * .6, long / (text.length * .62 + .6)));
+        label(layer in layerAt ? pinG[layerAt[layer]] : pinAll, text, cx, cy, -ang + (hh > w ? 90 : 0), Math.min(Math.min(w, hh) * .6, long * .9 / (text.length * .62 + .3)));
       }
     }
     lod.sort((p, q) => p.k - q.k);
@@ -203,12 +205,14 @@ async function viewEda(root, src, path) {
       for (const [x, y, rad] of g.c) tag(sv('circle', { cx: x, cy: y, r: Math.max(rad, .2), class: 'hit p' }), 'net', name);
     }
     hlG = sv('g', {});
-    P.over.append(...nameG, hitG, hlG, ...pinG, pinAll);  // 핀 글자는 강조 위에
+    P.over.append(hitG, hlG, ...pinG, pinAll);  // 핀 글자는 강조 위에
+    // 넷 이름은 그 층 그림 바로 위에 둔다 → 위층 구리에 가려진 배선의 이름이 위층 위에 떠 보이지 않는다
+    const nameS = nameG.map((g, i) => { const o = sv('svg', { viewBox: pcb.box.join(' '), class: 'eda-over' }); o.style.zIndex = imgs[i].style.zIndex; o.style.pointerEvents = 'none'; o.append(g); return o; });
     sync();
     const nameBtn = el('button', { type: 'button', className: 'ghost small on', textContent: '넷 이름', title: '배선 위에 넷 이름 표시', onclick: () => { namesOn = !namesOn; nameBtn.classList.toggle('on', namesOn); nameBtn.ariaPressed = namesOn; sync(); } });
     const pinBtn = el('button', { type: 'button', className: 'ghost small on', textContent: '핀 이름', title: '패드 위에 핀 번호와 핀 이름 표시', onclick: () => { pinsOn = !pinsOn; pinBtn.classList.toggle('on', pinsOn); pinBtn.ariaPressed = pinsOn; sync(); } });
     P.pick = hit => { select(hit.dataset.kind || null, hit.dataset.name, 'pcb'); if (sel && sheets.length) gotoSch(); };
-    P.inner.append(...imgs, P.over);
+    P.inner.append(...imgs, ...nameS, P.over);
     pcbBox.append(el('div', { className: 'eda-tabs' }, preset('전체', () => true), preset('앞면', n => !n.startsWith('B.') && !n.startsWith('In')),
       preset('뒷면', n => !n.startsWith('F.') && !n.startsWith('In')), preset('구리만', n => n.endsWith('.Cu')), flip, nameBtn, pinBtn,
       el('button', { type: 'button', className: 'ghost small', textContent: '보드 전체', onclick: () => P.fit(...P.home) })), layerRow, P.wrap);

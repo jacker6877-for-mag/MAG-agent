@@ -61,7 +61,7 @@ async function viewEda(root, src, path) {
   let sel = null, sheet = Math.max(0, sheets.findIndex(s => path.endsWith('/' + s.name + '.kicad_sch') || path === s.name + '.kicad_sch'));
   if (sheet === 0 && sheets.length > 1 && !sheets[0].syms.length) sheet = 1;  // 맨 위 장이 시트 상자뿐이면 첫 하위 시트부터
   const info = el('span', { className: 'muted small' }, '회로도나 PCB에서 부품·선을 누르면 양쪽에 표시됩니다.');
-  let P = null, Sp = null, hlG = null;
+  let P = null, Sp = null, hlG = null, pcbShow = null;
 
   const select = (kind, name, from) => {
     sel = kind ? { kind, name } : null;
@@ -223,7 +223,6 @@ async function viewEda(root, src, path) {
     });
     const seg = (label, ...btns) => { const g = el('div', { className: 'eda-seg', ariaLabel: label }, ...btns); g.setAttribute('role', 'group'); return g; };
     const preset = (text, on) => el('button', { type: 'button', className: 'ghost small', textContent: text, onclick: () => show(on) });
-    const flip = el('button', { type: 'button', className: 'ghost small', textContent: '뒷면에서 보기', ariaPressed: 'false', onclick: () => { flip.ariaPressed = flip.classList.toggle('on', P.wrap.classList.toggle('flip')); } });
     // 누를 곳: 풋프린트 상자 위에 배선·비아·패드를 얹는다 → 패드·배선을 누르면 넷, 부품 몸통을 누르면 부품
     const hitG = sv('g', {}), tag = (n, kind, name) => { n.dataset.kind = kind; n.dataset.name = name; hitG.append(n); };
     for (const [ref, [x0, y0, x1, y1]] of Object.entries(pcb.fps)) tag(sv('rect', { x: x0, y: y0, width: x1 - x0, height: y1 - y0, class: 'hit p' }), 'ref', ref);
@@ -241,8 +240,9 @@ async function viewEda(root, src, path) {
     P.pick = hit => { select(hit.dataset.kind || null, hit.dataset.name, 'pcb'); if (sel && sheets.length) gotoSch(); };
     P.inner.append(...imgs, ...nameS, P.over);
     pcbBox.append(el('div', { className: 'eda-tabs' }, seg('보이는 층', preset('전체', () => true), preset('앞면', n => !n.startsWith('B.') && !n.startsWith('In')),
-      preset('뒷면', n => !n.startsWith('F.') && !n.startsWith('In')), preset('구리만', n => n.endsWith('.Cu'))), seg('표시', nameBtn, pinBtn, flip),
-      el('button', { type: 'button', className: 'ghost small', textContent: '보드 전체', onclick: () => P.fit(...P.home) })), P.wrap, layerBox);
+      preset('뒷면', n => !n.startsWith('F.') && !n.startsWith('In')), preset('구리만', n => n.endsWith('.Cu'))),
+      el('button', { type: 'button', className: 'ghost small eda-end', textContent: '보드 전체', onclick: () => P.fit(...P.home) })), P.wrap, layerBox);
+    pcbShow = seg('표시', nameBtn, pinBtn); pcbShow.classList.add('eda-end');  // 맨 위 막대의 오른쪽에 둔다 → PCB 단추 줄이 한 줄로 준다
     P.home = [pcb.fit[0] - 3, pcb.fit[1] - 3, pcb.fit[2] + 3, pcb.fit[3] + 3];
     requestAnimationFrame(() => P.fit(...P.home));
   }
@@ -265,8 +265,8 @@ async function viewEda(root, src, path) {
     requestAnimationFrame(() => { if (m !== 'pcb' && Sp) Sp.fit(...Sp.home); if (m !== 'sch' && P) P.fit(...P.home); });  // 칸 크기가 바뀌었으니 다시 맞춘다
   };
   const modeBtns = [['sch', '회로'], ['both', '나란히'], ['pcb', 'PCB']].map(([m, t]) => { const b = el('button', { type: 'button', textContent: t, onclick: () => show(m) }); b.dataset.m = m; b.classList.toggle('on', m === 'both'); return b; });
-  const modeSeg = sheets.length && pcb ? el('div', { className: 'eda-seg', ariaLabel: '보기' }, ...modeBtns) : null;
-  root.replaceChildren(el('div', { className: 'eda-bar' }, find, names, el('button', { type: 'button', className: 'ghost small', textContent: '선택 풀기', onclick: () => { find.value = ''; select(null); } }), modeSeg, info),
+  const modeSeg = sheets.length && pcb ? el('div', { className: 'eda-seg eda-end', ariaLabel: '보기' }, ...modeBtns) : null;
+  root.replaceChildren(el('div', { className: 'eda-bar' }, find, names, el('button', { type: 'button', className: 'ghost small', textContent: '선택 풀기', onclick: () => { find.value = ''; select(null); } }), modeSeg, el('i', { className: 'eda-break' }), info, pcbShow),
     el('div', { className: 'eda-split' }, sheets.length ? schBox : null, pcb ? pcbBox : null));
   if (sheets.length) showSheet(sheet);
 }

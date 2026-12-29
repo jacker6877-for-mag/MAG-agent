@@ -1,0 +1,18 @@
+[
+ {"name": "PCB_MAIN", "step": "C:/Users/<user>/Desktop/Project/00. MAG-agent/projects/interview-test/01-Case/_temp/R-20261221-0002.1/PCB_MAIN_fit.step"},
+ {"name": "CASE_TRAY", "step": "C:/Users/<user>/Desktop/Project/00. MAG-agent/projects/interview-test/01-Case/05-Assembly/CASE_TRAY.step"},
+ {"name": "CASE_TOPCAP", "step": "C:/Users/<user>/Desktop/Project/00. MAG-agent/projects/interview-test/01-Case/05-Assembly/CASE_TOPCAP.step"},
+ {"name": "MOVE_DIAL", "step": "C:/Users/<user>/Desktop/Project/00. MAG-agent/projects/interview-test/01-Case/05-Assembly/MOVE_DIAL.step"},
+ {"name": "MOVE_BUTTON", "step": "C:/Users/<user>/Desktop/Project/00. MAG-agent/projects/interview-test/01-Case/05-Assembly/MOVE_BUTTON.step"},
+ {"name": "PART_LEDRING", "step": "C:/Users/<user>/Desktop/Project/00. MAG-agent/projects/interview-test/01-Case/05-Assembly/PART_LEDRING.step"},
+ {"name": "PART_ANT_RESERVE", "step": "C:/Users/<user>/Desktop/Project/00. MAG-agent/projects/interview-test/01-Case/02-STEP/PART_ANT_RESERVE.step"},
+ {"name": "PART_BATTERY", "step": "C:/Users/<user>/Desktop/Project/00. MAG-agent/projects/interview-test/01-Case/02-STEP/PART_BATTERY.step"},
+ {"name": "PART_BUMPON", "step": "C:/Users/<user>/Desktop/Project/00. MAG-agent/projects/interview-test/01-Case/02-STEP/PART_BUMPON.step"},
+ {"name": "PART_CABLE_RESERVE", "step": "C:/Users/<user>/Desktop/Project/00. MAG-agent/projects/interview-test/01-Case/02-STEP/PART_CABLE_RESERVE.step"},
+ {"name": "PART_J4_PLUG", "step": "C:/Users/<user>/Desktop/Project/00. MAG-agent/projects/interview-test/01-Case/02-STEP/PART_J4_PLUG.step"},
+ {"name": "PART_MAGNET", "step": "C:/Users/<user>/Desktop/Project/00. MAG-agent/projects/interview-test/01-Case/02-STEP/PART_MAGNET.step"},
+ {"name": "PART_SPEAKER", "step": "C:/Users/<user>/Desktop/Project/00. MAG-agent/projects/interview-test/01-Case/02-STEP/PART_SPEAKER.step"},
+ {"name": "PART_WIRE", "step": "C:/Users/<user>/Desktop/Project/00. MAG-agent/projects/interview-test/01-Case/02-STEP/PART_WIRE.step"},
+ {"name": "PCB_POGO", "step": "C:/Users/<user>/Desktop/Project/00. MAG-agent/projects/interview-test/01-Case/02-STEP/PCB_POGO.step"},
+ {"name": "BOLT_M2x12", "step": "C:/Users/<user>/Desktop/Project/00. MAG-agent/projects/interview-test/01-Case/02-STEP/BOLT_M2x12_ISO10642.step"}
+]

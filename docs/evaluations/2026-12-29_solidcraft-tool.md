@@ -3,7 +3,9 @@
 ## 결론
 - 측정 판정과 케이스 빌드는 두 도구가 같다. `interview-test` STEP 3개의 `mech_check.py` 결과가 같고(L1 없음, L2 2건), 같은 형상 목록으로 만든 케이스는 `cad.py compare`가 0(같음)이다.
 - 단면은 같다(선 사이 거리 0.028 mm 이하). 처음 실측에서 SolidCraft가 USB-C 혀 끝을 반대쪽(오목) 호로 그린 결함은 고쳤다(그림 ①은 고친 뒤).
-- SolidCraft 측정은 느리다. 이번 446초(다른 작업과 동시에 실행), 앞선 단독 실측 327초. Fusion은 10초(이미 실행 중인 상태)였다.
+- 실제 PCB가 든 전체 조립(STEP 16개, 몸체 6558개)도 끝까지 잰다: 4분 37초, 겹침 0건, `mech_check.py` 통과(L1 없음). `PCB_MAIN`과 기구 사이 1 mm 미만 틈 21건이 앞선 Fusion 측정과 0.0005 mm 안에서 같다(4절).
+- 부품 STEP은 dims 22개가 모두 만들어지고, 공용 라이브러리의 Fusion산 STEP과 20개가 같다. 다른 2개는 비교한 입력이 달랐다(5절).
+- SolidCraft 측정은 Fusion보다 느리다. STEP 3개에서 Fusion 10초(이미 실행 중인 상태), SolidCraft는 고치기 전 327~446초.
 
 ## 1. 측정 (`CASE_TRAY`, `CASE_TOPCAP`, `PART_BATTERY`)
 
@@ -13,7 +15,7 @@
 | 겹침 | 0건 | 0건 | 부피 차이는 이 자료로 미확인 |
 | 간극 `CASE_TRAY`↔`CASE_TOPCAP` / ↔`PART_BATTERY` | 0.000 / 0.000 mm | 0.000 / 0.000 mm | 0 |
 | 벽 두께 최솟값 `CASE_TRAY` / `CASE_TOPCAP` | 1.000 / 1.000 mm | 1.000 / 1.000 mm | 0 |
-| 걸린 시간 | 10초 | 446초 | |
+| 걸린 시간 | 10초 | 446초(벽 두께 광선을 케이스 STEP만 열고 쏘도록 고치기 전) | |
 
 - 출처: `python scripts/cad.py measure --tool fusion|solidcraft steps.json <measure.json>` → `python scripts/mech_check.py <measure.json> <check.json>`. 입력은 주 체크아웃 `projects/interview-test/01-Case/02-STEP/`의 `CASE_TRAY.step`, `CASE_TOPCAP.step`, `PART_BATTERY.step`(`steps.json`). 파일: `2026-12-29_solidcraft-tool/measure/`.
 - 단독 실측 327초는 작업 3에서 `python scripts/cad.py measure --tool solidcraft`로 잰 값이다.
@@ -46,5 +48,31 @@
 - Fusion 형상 스크립트는 `case_lib.apply_features`를 쓰고 외형·안쪽 공간만 돌출과 필렛으로 만들었다(`case/fu_case.py`). STEP·`.sc`·뷰 PNG는 커서 보관하지 않았다.
 - `compare`가 보는 값이 모두 같은 다른 형상은 잡지 못한다.
 
+## 4. 실제 PCB가 든 전체 조립 측정 (`mech.fit` 자료, STEP 16개)
+
+| 항목 | 결과 |
+|---|---|
+| 종료 코드 / 시간 | 0 / 277초(4분 37초). 간섭 검사 11초, 벽 두께 광선 248초, 나머지는 STEP 넣기와 메시 |
+| 겹침 | 0건 |
+| `mech_check.py` | 종료 코드 0, L1 없음, L2 18건 |
+| `PCB_MAIN` ↔ 기구 1 mm 미만 틈 | 21건, Fusion 측정과 짝이 모두 같고 거리 차이 최대 0.0005 mm |
+| 벽 두께 최솟값 `CASE_TRAY` / `CASE_TOPCAP` | 1.000 / 1.000 mm (1절과 같음) |
+
+- 출처: `python scripts/solidcraft/measure.py steps.json <measure.json>`(단계별 시간을 적으려고 `sc.run`을 감싸 실행) → `python scripts/mech_check.py`. 입력 `fit/steps.json`(주 체크아웃 `projects/interview-test/01-Case/_temp/R-20261221-0002.1/steps.json`), 결과 `fit/sc_measure_summary.json`(몸체 목록은 개수로 줄임)·`fit/sc_check.json`.
+- Fusion 값은 같은 폴더의 `m_board.json`·`m_high.json`·`m_rest.json`(2026-12-21 `mech.fit`, 두께 0 몸체를 빼고 구간을 나눠 잰 것). 짝지은 표: `fit/sc_measure_summary.json`의 `pcb_main_gaps_vs_fusion`. 겹침 부피는 이 자료에도 없어 비교하지 못했다.
+- 고친 것 ①: 간섭 검사에서 같은 부품 안의 쌍과 두께 0 랜드 면(`LAND_`)을 뺐다. `PCB_MAIN_fit.step`은 몸체 6533개의 대부분이 랜드 면이라 전에는 결과가 잘려 종료 코드 2였다. `PCB_MAIN`·`MOVE_DIAL`·`PART_BATTERY` 3개로 15초, 종료 코드 0.
+- 고친 것 ②: 벽 두께 광선은 그 케이스 STEP만 열고 쏜다. `view.pick` 시간은 설계에 든 몸체 수에 따라 늘어난다: 같은 광선 1024개에 케이스 2개만 열면 37.6초, 16개 조립(몸체 84개)이면 242.6초. `all`을 끄면 30.9 / 212.2초로 차이가 작다(`fit/pick_time.py`, 다른 작업과 동시에 실행).
+
+## 5. 부품 STEP (`cad.py part`, 공용 부품 22개)
+
+| 비교 | 결과 |
+|---|---|
+| dims 22개를 `make_part.py`로 생성 | 22개 모두 종료 코드 0 (고치기 전 18개, 4개는 길이 0 실크 선 때문에 실패) |
+| Fusion산 STEP과 `cad.py compare` | 20개 같음(허용 0.01 mm), 2개 다름 |
+
+- 다른 2개 `EC21A1540401`·`EC28A1520401`은 라이브러리의 STEP이 제조사 원본이고, SolidCraft 쪽은 원본 파일(`_vendor/`)이 저장소에 없어 dims의 외곽으로 만든 것이다. 경계 상자는 같고 부피·겉넓이가 다르다. 원본 STEP을 입력으로 한 비교는 미확인.
+- 비교는 두께 0 랜드 면(`LAND_`)을 뺀다. SolidCraft 부품 STEP에는 이 면이 없다.
+- 출처: `parts/parts_all.py`(생성), `parts/cmp_all.py`(비교), 결과 `parts/compare_parts.json`. Fusion 쪽은 주 체크아웃 `shared/mech/parts/<품번>/<품번>.step`.
+
 ## 확인하지 않은 것
-- `cad.py part`(부품 STEP)의 도구 간 비교, `--axis x` 단면, 게시판 `mech` 에이전트 실행.
+- `--axis x` 단면, 게시판 `mech` 에이전트 실행, 실제 자료의 겹침 부피, 회전이 든 `file.insert_step` 행렬.

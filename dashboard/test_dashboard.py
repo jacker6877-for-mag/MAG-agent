@@ -213,6 +213,8 @@ class DataTest(unittest.TestCase):
         self.assertEqual(layers, [("F.Cu", "F.Cu"), ("F.SilkS", "F.Silkscreen")])
         self.assertEqual(fps, {"R1": [9.5, 8.5, 10.5, 11.5]})  # 90도 돌아 패드가 위아래로
         self.assertEqual(nets, {"A/B": {"l": [[0, 0, 1, 0, 0.2, "F.Cu"]], "c": [[1, 0, 0.3], [10, 11, 0.4]]}})
+        self.assertEqual(data._pcb_meta(data._sexp('(kicad_pcb (footprint "M" (at 0 0) (property "Reference" "M1") (pad "1" smd custom (at 1 0 90) (size 0.1 0.1) (primitives (gr_poly (pts (xy 0 0) (xy 1 0) (xy 1 1)))))))'))[3]["M1"][0][6],
+                         ["p", 1, 0, 1, -1, 2, -1])  # 도형으로 적힌 패드는 패드 각도로 돌려서
         self.assertEqual(pads, {"R1": [[10, 11, 0.8, 1, 0, 0], [10, 9, 0.8, 1, 0, 0]]})  # 부품 강조는 패드 모양으로
 
     def test_sheet_meta(self):
@@ -231,6 +233,12 @@ class DataTest(unittest.TestCase):
         hull = got["syms"][0][5]  # 윤곽: 핀 끝 둘 + 몸통 네 모서리 = 육각형
         self.assertEqual(len(hull), 12)
         self.assertIn(46.2, hull)
+        shapes = got["syms"][0][6]  # 강조는 심벌 그림 그대로: 닫힌 몸통 + 핀 둘
+        self.assertEqual([s[0] for s in shapes], [1, 0, 0])
+        self.assertEqual(shapes[1][1:], [46.2, 50.0, 47.5, 50.0])
+        mid = data._arc((1, 0), (0, 1), (-1, 0), 2)[1]  # 반원의 가운데
+        self.assertAlmostEqual(mid[0], 0)
+        self.assertAlmostEqual(mid[1], 1)
         self.assertEqual([w[0] for w in got["wires"]], ["VIN", "VIN", "OUT", "/UI/LED"])
         self.assertEqual([t[0] for t in got["tags"]], ["/UI/LED"])  # 라벨도 누를 수 있다
         x0, y0, x1, y1 = got["tags"][0][1:]

@@ -228,7 +228,11 @@ dialog:has(.eda) { width: 98vw; max-width: none; }
 .eda-names text { font-size: 10px; letter-spacing: 0; stroke-width: 1.2px; fill: #fff; stroke: rgba(0, 0, 0, .55); paint-order: stroke; text-anchor: middle; dominant-baseline: central; font-family: sans-serif; pointer-events: none; }
 .eda-pane.flip .eda-names text { transform-box: fill-box; transform-origin: center; transform: scaleX(-1); }  /* 뒷면에서 볼 때 글자는 바로 */
 .eda-focus { position: absolute; top: 8px; right: 8px; z-index: 200; background: var(--accent); color: var(--on-accent); box-shadow: 0 1px 4px rgba(0, 0, 0, .35); }
-.eda-over polygon.hit.sym { stroke-linejoin: round; }
+.eda-over polygon.hit.sym.on { stroke: transparent; fill: transparent; }  /* 부품 강조는 윤곽 대신 심벌 그림(.symhl) */
+.eda-over .symhl { display: none; pointer-events: none; }
+.eda-over .symhl.on { display: inline; }
+.eda-over .symhl * { fill: none; stroke: #ff3b00; stroke-width: .55; stroke-linejoin: round; stroke-linecap: round; }
+.eda-over .symhl .f { fill: rgba(255, 90, 0, .28); }
 /* 좁은 세로 화면(갤럭시 폴드 5 펼침 690×829 기준): 위아래로 쌓고 두 칸이 한 화면에 다 들어오게. 가로(829×690)는 나란히 */
 @media (max-width: 900px) and (orientation: portrait) { .eda-split { flex-direction: column; } .eda-pane { height: max(180px, calc((100dvh - 345px) / 2)); } }
 @media (pointer: coarse) { .eda-layers label, .v3d-side label { min-height: 36px; } .eda-layers { gap: 2px 14px; } }

@@ -76,7 +76,13 @@ async function viewEda(root, src, path) {
     if (sel && kind === 'ref' && pcb.fps[name]) {
       const [x0, y0, x1, y1] = pcb.fps[name];
       const land = pcb.pads[name] || [];
-      for (const [cx, cy, w, hh, ang, rx] of land) hlG.append(sv('rect', { x: cx - w / 2, y: cy - hh / 2, width: w, height: hh, rx, transform: `rotate(${-ang} ${cx} ${cy})`, class: 'hl pad' }));
+      for (const [cx, cy, w, hh, ang, rx, ...more] of land) {
+        hlG.append(sv('rect', { x: cx - w / 2, y: cy - hh / 2, width: w, height: hh, rx, transform: `rotate(${-ang} ${cx} ${cy})`, class: 'hl pad' }));
+        for (const [k, ...v] of more) {  // 도형으로 적힌 패드: 다각형, 고리
+          if (k === 'p') hlG.append(sv('polygon', { points: v.join(' '), class: 'hl pad' }));
+          else { const c = sv('circle', { cx: v[0], cy: v[1], r: v[2], class: 'hl' + (v[3] ? '' : ' pad') }); if (v[3]) c.style.strokeWidth = v[3]; hlG.append(c); }
+        }
+      }
       if (!land.length) hlG.append(sv('rect', { x: x0, y: y0, width: x1 - x0, height: y1 - y0, class: 'hl box' }));  // 패드 없는 부품
       grow(x0, y0, x1, y1);
     }
@@ -114,7 +120,11 @@ async function viewEda(root, src, path) {
     const s = sheets[k];
     Sp = pane(s.box);
     for (const [name, x1, y1, x2, y2] of s.wires) { if (!name) continue; const n = sv('line', { x1, y1, x2, y2, class: 'hit' }); n.dataset.kind = 'net'; n.dataset.name = name; Sp.over.append(n); }
-    for (const [ref, x0, y0, x1, y1, hull] of s.syms) { const n = hull && hull.length >= 6 ? sv('polygon', { points: hull.join(' '), class: 'hit sym' }) : sv('rect', { x: x0, y: y0, width: x1 - x0, height: y1 - y0, class: 'hit' }); n.dataset.kind = 'ref'; n.dataset.name = ref; Sp.over.append(n); }
+    for (const [ref, x0, y0, x1, y1, hull, shapes] of s.syms) {
+      const g = sv('g', { class: 'symhl' });  // 선택하면 심벌 그림 그대로 강조
+      for (const [k, ...v] of shapes || []) g.append(k === 'c' ? sv('circle', { cx: v[0], cy: v[1], r: v[2], class: 'f' }) : sv(k ? 'polygon' : 'polyline', { points: v.join(' '), class: k ? 'f' : '' }));
+      g.dataset.kind = 'ref'; g.dataset.name = ref; Sp.over.append(g);
+      const n = hull && hull.length >= 6 ? sv('polygon', { points: hull.join(' '), class: 'hit sym' }) : sv('rect', { x: x0, y: y0, width: x1 - x0, height: y1 - y0, class: 'hit' }); n.dataset.kind = 'ref'; n.dataset.name = ref; Sp.over.append(n); }
     for (const [name, x0, y0, x1, y1] of s.tags) { const n = sv('rect', { x: x0, y: y0, width: x1 - x0, height: y1 - y0, class: 'hit' }); n.dataset.kind = 'net'; n.dataset.name = name; Sp.over.append(n); }  // 라벨·전원 심벌
     Sp.pick = hit => select(hit.dataset.kind || null, hit.dataset.name);  // 빈 곳을 누르면 선택이 풀린다
     Sp.inner.append(img(s.file), Sp.over);

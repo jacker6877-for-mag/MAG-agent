@@ -151,7 +151,9 @@ async function viewEda(root, src, path) {
       a = ((a % 180) + 180) % 180; if (a > 90) a -= 180;  // 글자가 뒤집히지 않게
       const t = sv('text', {}), g = sv('g', { transform: `translate(${x} ${y}) rotate(${a}) scale(${fs / 10})` });  // 글자는 10px로 그리고 줄인다: 1px 아래 글자 크기는 브라우저가 제대로 못 그린다
       // 글자 폭을 어림한 값(글자당 0.62)으로 못박는다 → 넓은 글자가 섞여도 계산한 길이를 넘지 않는다
-      if (text.length > 2) { t.setAttribute('textLength', text.length * 6.2); t.setAttribute('lengthAdjust', 'spacingAndGlyphs'); }
+      // 폭을 못박은 글자는 가운데 맞춤이 어긋난다(브라우저가 원래 폭으로 맞춘다) → 왼쪽 끝을 직접 정해 정중앙에 둔다
+      if (text.length > 2) { t.setAttribute('textLength', text.length * 6.2); t.setAttribute('lengthAdjust', 'spacingAndGlyphs'); t.setAttribute('x', -text.length * 3.1); t.style.textAnchor = 'start'; }
+      t.setAttribute('y', 3.6);  // 세로 가운데: 10px 글자의 대문자 높이(약 7.2)의 절반만큼 기준선을 내린다
       t.textContent = text; g.append(t); g.style.display = 'none'; into.append(g);
       lod.push({ g, k: 7 / (fs * mm) });
     };

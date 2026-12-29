@@ -297,6 +297,10 @@ dialog:has(.eda) .db { flex: 1; min-height: 0; display: flex; flex-direction: co
 .eda-over .hl.pad.bot { fill: #2ff3ff; stroke: #003a40; }
 .eda-names text { font-size: 10px; letter-spacing: 0; stroke-width: 1.2px; fill: #fff; stroke: rgba(0, 0, 0, .55); paint-order: stroke; text-anchor: middle; font-family: sans-serif; pointer-events: none; }
 .eda-over .hit.sym.on { stroke: transparent; fill: transparent; }  /* 부품 강조는 윤곽 대신 심벌 그림(.symhl) */
+.eda-blend { z-index: 50; pointer-events: none; mix-blend-mode: lighten; }
+.eda-blend rect { fill: none; }
+.eda-blend rect.on { fill: #ff3b00; }
+.eda-names.top text { fill: #111; stroke: rgba(255, 255, 255, .7); }  /* 밝은 강조 색 위의 넷 이름 */
 .eda-over .symhl { display: none; pointer-events: none; }
 .eda-over .symhl.on { display: inline; }
 .eda-over .symhl * { fill: none; stroke: #ff3b00; stroke-width: .55; stroke-linejoin: round; stroke-linecap: round; }

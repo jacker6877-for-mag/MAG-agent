@@ -145,7 +145,8 @@ def thickness(design, targets, tol, definition):
         for i, got in zip(todo, hits):
             body, path, _, n = flat[i]
             h = own(got, body, path)
-            # 몸체 모서리 위의 표본(가는 메시 조각)은 두께가 없다: 뾰족한 모서리에서 거짓 얇은 벽(0.006)이 났다(0.76.0 실측)
+            # 몸체 모서리 위의 표본(가는 메시 조각)은 두께가 없다: 뾰족한 모서리에서 거짓 얇은 벽(0.006)이 났다(0.76.0 실측).
+            # edge가 붙는 것은 모서리에서 STEP 공차 안(sc.STEP_TOL이면 0.0001 mm 미만)이라 실제 얇은 리브의 표본은 빠지지 않는다
             if h and "edge" not in h and "vertex" not in h and h["depth"] <= off + tol + IN_MM and dot(h["normal"], n) > 0:
                 surf[i] = h
     # 2차: 면 안쪽으로 쏘아 반대쪽 면까지

@@ -2,6 +2,7 @@
 import contextlib
 import io
 import json
+import re
 import sys
 import tempfile
 import unittest
@@ -114,6 +115,20 @@ class MeasureTest(unittest.TestCase):
         self.assertEqual({res["overlaps"][0]["a"], res["overlaps"][0]["b"]}, {"CASE_A", "PCB_B"})
         self.assertAlmostEqual(res["overlaps"][0]["volume_mm3"], 600, delta=6)
         self.assertEqual([g["d"] for g in res["gaps"]], [0])
+
+    def test_coarse_step_shallow_overlap(self):
+        """공차를 0.01로 적은 STEP(Fusion이 내는 값): 깊이 0.005 mm 겹침은 간섭, 0.005 mm 틈은 0.005로 나온다."""
+        paths = []
+        for name, z in (("base", 0), ("in", 9.995), ("out", 10.005)):
+            paths.append(self.dir / f"coarse_{name}.step")
+            sc.run([box(z=z)], out=[paths[-1]])
+            paths[-1].write_text(re.sub(r"LENGTH_MEASURE\([^)]*\)", "LENGTH_MEASURE(0.01)",
+                                        paths[-1].read_text(encoding="utf-8")), encoding="utf-8")
+        for path, overlaps, gap in ((paths[1], [6.0], 0), (paths[2], [], 0.005)):  # 40×30×0.005
+            res = measure.measure([{"name": "PART_A", "step": str(paths[0])}, {"name": "PCB_B", "step": str(path)}])
+            self.assertEqual([o["volume_mm3"] for o in res["overlaps"]], overlaps)
+            self.assertEqual([g["d"] for g in res["gaps"]], [gap])
+            self.assertEqual(any(i["status"] == "L1" for i in mech_check.evaluate(res)["items"]), bool(overlaps))
 
     def test_gap_points(self):  # near는 1.0 미만만 낸다 (Fusion의 NEAR_MM) → 틈 0.9
         res = self.run_main(("PART_A", "plate"), ("PART_B", "plate_z109"))

@@ -2,14 +2,12 @@
 사용: python scripts/solidcraft/section.py <조립 STEP> <out.svg> [--axis y|x] [--offset mm]
          [--note "REF=설명"]... [--mark "x,z,r,설명"]...
 단면 선은 평면이 지나는 솔리드를 스케치에 교차(sketch.intersect)해 구한다. 필렛·원뿔·기운 원통은 spline(제어점과 매듭)으로
-나와 현 오차 CHORD_MM 이하의 점열로 바꾼다. line·arc·circle·spline 밖의 곡선은 끝점을 잇는 선분으로 그리고
-(끝점이 없으면 빼고) 종류와 개수를 stderr에 알린다.
+나와 현 오차 CHORD_MM 이하의 점열로 바꾼다. 그 밖의 곡선이나 닫히지 않은 윤곽이 나오면 틀린 그림 대신 코드 2로 끝낸다.
 평면이 몸체의 면과 겹치면 SolidCraft가 꺾은선을 호·원으로 바꿔 돌려주므로 그 몸체만 면에서 ±FACE_OFF_MM 양쪽을 잘라
 합친다(같은 선은 하나만). 좌표와 제목의 offset은 요청한 값이다.
 종료 코드: 0 = 완료(단면이 없으면 빈 JSON), 2 = SolidCraft/생성 실패(메시지는 stderr)
 """
 import argparse
-import collections
 import html
 import json
 import math
@@ -23,6 +21,8 @@ from scripts.fusion import section as fusion_section  # noqa: E402  가져오기
 
 sc, cmd = measure.sc, measure.cmd
 CHORD_MM = 0.002
+# 이어진 두 곡선의 끝점 사이 최대 거리. 실제 케이스·조립 단면의 끝점 4560개에서 최대 0.0067이었다(0.76.0 실측)
+JOIN_MM = 0.01
 # 면에서 0.001 mm까지는 호·원으로 바뀌고 0.002부터 직선이었다(0.48.1 실측)
 FACE_OFF_MM = 0.005
 
@@ -57,7 +57,9 @@ def spline_points(c):
     def halves(i, u0, u1, p0, p1):
         um = (u0 + u1) / 2
         pm = at(um, i)
-        if math.dist(pm, [(a + b) / 2 for a, b in zip(p0, p1)]) <= CHORD_MM:
+        # 가운데만 보면 변곡점이 가운데에 온 S자를 직선으로 본다
+        if all(math.dist(p, [a + s * (b - a) for a, b in zip(p0, p1)]) <= CHORD_MM
+               for s, p in ((0.5, pm), (0.25, at((u0 + um) / 2, i)), (0.75, at((um + u1) / 2, i)))):
             return [p1]
         return halves(i, u0, um, p0, pm) + halves(i, um, u1, pm, p1)
 
@@ -108,7 +110,7 @@ def drop_contact(curves):
     groups = []
     for c in curves:
         ends = (c[1][0], c[1][-1])
-        linked = [g for g in groups if any(math.dist(p, q) <= 0.01 for _, pts in g for p in (pts[0], pts[-1]) for q in ends)]
+        linked = [g for g in groups if any(math.dist(p, q) <= JOIN_MM for _, pts in g for p in (pts[0], pts[-1]) for q in ends)]
         groups = [g for g in groups if g not in linked] + [[c] + [x for g in linked for x in g]]
 
     def contact(group):
@@ -119,6 +121,15 @@ def drop_contact(curves):
         return all(kind == "line" for kind, _ in group) and area <= 1e-4 * math.dist(a, b)
 
     return [c for g in groups if not contact(g) for c in g]
+
+
+def open_ends(curves):
+    """[(종류, 점열)]에서 짝이 없는 끝점. 닫힌 윤곽이면 JOIN_MM 안에 모인 끝점이 늘 짝수 개다."""
+    clusters = []
+    for p in (p for _, pts in curves for p in (pts[0], pts[-1])):
+        near = [c for c in clusters if any(math.dist(p, q) <= JOIN_MM for q in c)]
+        clusters = [c for c in clusters if c not in near] + [sum(near, [p])]
+    return [c[0] for c in clusters if len(c) % 2]
 
 
 def intersect(design, plane, offset, bodies):
@@ -193,7 +204,7 @@ def section(step, axis, offset):
     plane = "YZ" if axis == "x" else "XZ"
     sketches = [s for at, group in cut_offsets(step, normal, offset, crossing).items()
                 for s in intersect(step, plane, at, group)]
-    lines, other = [], collections.Counter()  # lines: (몸체, 월드 변환, 스케치 점열)
+    lines = []  # (몸체, 월드 변환, 스케치 점열)
     for created, sketch in sketches:
         frame = sketch["plane"]
 
@@ -202,7 +213,7 @@ def section(step, axis, offset):
 
         curves = {c["id"]: c for c in sketch["curves"]}
         for body, ids in created.items():
-            got, missing = [], False
+            got = []
             for c in (curves[i] for i in ids):
                 if c["type"] == "line":
                     pts = [c["start_at"], c["end_at"]]
@@ -214,16 +225,14 @@ def section(step, axis, offset):
                         and len(c["knots"]) == len(c["points_at"]) + c["degree"] + 1):
                     pts = spline_points(c)
                 else:
-                    other[c["type"]] += 1
-                    if "start_at" not in c or "end_at" not in c:
-                        missing = True
-                        continue
-                    pts = [c["start_at"], c["end_at"]]
+                    raise ValueError(f"{owner[body][0]}의 {body}: 그릴 수 없는 단면 곡선 {c['type']}"
+                                     f" (유리식 {'weights' in c}, 주기 {bool(c.get('periodic'))})")
                 got.append((c["type"], pts))
-            lines += [(body, world, pts) for _, pts in (got if missing else drop_contact(got))]  # 빠진 곡선이 있으면 이웃 직선이 접선처럼 보인다
-    if other:
-        print("직선·호·원이 아닌 곡선(선분으로 대신하거나 뺌): "
-              + ", ".join(f"{k} {v}개" for k, v in other.items()), file=sys.stderr)
+            got = drop_contact(got)
+            if ends := [[round(w[1 - normal], 3), round(w[2], 3)] for w in map(world, open_ends(got))]:
+                raise ValueError(f"{owner[body][0]}의 {body}: 단면 윤곽이 닫히지 않음, 끊긴 끝점 {len(ends)}개 {ends[:4]}. "
+                                 "SolidCraft가 선을 빠뜨렸거나 평면이 모서리에 닿은 위치다: --offset을 0.01 옮겨 다시 실행")
+            lines += [(body, world, pts) for _, pts in got]
     by_body = {}
     for body, world, pts in lines:
         by_body.setdefault(body, []).append(

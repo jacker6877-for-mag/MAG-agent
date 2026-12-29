@@ -17,10 +17,16 @@ MAX_BODIES = 100000
 LAND_ACTION = "조치: 부품 STEP의 LAND_ 랜드 면을 지우고 다시 빌드 (case_lib.drop_land, shared/mech/solidcraft.md)"
 # 면·몸체·컴포넌트를 버리고 읽었다는 STEP 가져오기 경고. "left out"·"not imported"만으로는 안 된다:
 # 넓이 0 슬릿, 공차 안에서 겹친 모서리의 조각 면("N faces not imported: its coincident boundary edges …") 같은
-# 정리 경고에도 그 문구가 있다. 면을 잃으면 "left out: face #…"이나 아래 이유가 붙는다(0.76.0 실측)
+# 정리 경고에도 그 문구가 있다. 면을 잃으면 "left out: face #…"이나 아래 이유가 붙는다(0.76.0 실측).
+# 껍질이 안 닫혀 면으로 떨어진 솔리드("imported as surfaces")도 손실이다. 일부러 둔 면(LAND_ 등)에는 이 경고가 없다(실제 STEP 57개)
 DROPPED = re.compile(r"the rest (is|are|was) left out|components were left out|could not be copied and were left out"
-                     r"|: left out: |: not imported: |: faces left out"
+                     r"|: left out: |: not imported: |: faces left out|: imported as (surfaces|an open body)"
                      r"|not imported: (excluded while recovering|could not resolve)")
+# STEP이 적은 공차(Fusion은 0.01)를 SolidCraft가 그대로 쓰면 0.15 mm 이하 리브·홈의 단면 선이 빠지고 공차보다 얕은
+# 겹침이 접촉으로 나온다(0.76.0 실측). SolidCraft가 자기 STEP에 적는 값으로 낮춰 읽는다.
+# shortcut: 값을 mm로 본다. 단위가 m인 STEP(적힌 값 1.E-5 = 0.01 mm)은 그대로 읽힌다, 그런 부품을 쓰게 되면 단위를 읽는다
+STEP_TOL = b"2.E-5"
+UNCERTAINTY = re.compile(rb"(UNCERTAINTY_MEASURE_WITH_UNIT\s*\(\s*LENGTH_MEASURE\s*\(\s*)([-+.\dEe]+)")
 BODY_LIMIT = "bodies: the rest are left out"
 _told = set()  # 이미 알린 경고
 
@@ -77,13 +83,31 @@ def _import_warnings(path, warnings):
             print(line, file=sys.stderr)
 
 
+def _fine(path, folder):
+    """공차를 STEP_TOL로 낮춘 임시 사본의 경로 (이름은 같다). 낮출 것이 없거나 읽을 수 없으면 받은 경로 그대로."""
+    try:
+        old = Path(path).read_bytes() if Path(path).suffix.lower() in (".step", ".stp") else b""
+    except OSError:
+        return str(path)  # 없는 파일은 본 실행이 알린다
+    new = UNCERTAINTY.sub(lambda m: m[1] + (STEP_TOL if float(m[2]) > float(STEP_TOL) else m[2]), old)
+    if new == old:
+        return str(path)
+    copy = Path(tempfile.mkdtemp(dir=folder)) / Path(path).name
+    copy.write_bytes(new)
+    return str(copy)
+
+
 def run(commands, inp=None, out=(), save=None):
     with tempfile.TemporaryDirectory() as tmp:
+        given = {str(p) for p in [inp, *(c["params"]["path"] for c in commands if c["command"] == "file.insert_step")] if p}
+        fine = {p: _fine(p, tmp) for p in given}
         script, result = Path(tmp) / "script.json", Path(tmp) / "out.json"
-        script.write_text(json.dumps(commands, ensure_ascii=False), encoding="utf-8")
+        script.write_text(json.dumps([{**c, "params": {**c["params"], "path": fine[str(c["params"]["path"])]}}
+                                      if c["command"] == "file.insert_step" else c for c in commands],
+                                     ensure_ascii=False), encoding="utf-8")
         args = ["run", str(script)]
         if inp:
-            args += ["--in", str(inp)]
+            args += ["--in", fine[str(inp)]]
         for f in out:
             args += ["--out", str(f)]
         if save:
@@ -97,7 +121,7 @@ def run(commands, inp=None, out=(), save=None):
     if p.returncode == 0 and isinstance(data, list):
         try:
             if inp:  # --in으로 연 파일의 가져오기 경고는 결과가 아니라 stderr에 "<경로>: warning: …"으로 나온다
-                head = f"{inp}: warning: "
+                head = f"{fine[str(inp)]}: warning: "
                 _import_warnings(inp, [s[len(head):] for s in p.stderr.splitlines() if s.startswith(head)])
             for c, r in zip(commands, data):
                 if c["command"] == "file.insert_step":
@@ -108,7 +132,10 @@ def run(commands, inp=None, out=(), save=None):
                     Path(f).unlink(missing_ok=True)
             raise
         return data
-    msg = [f"solidcraft-cli run 실패 (종료 코드 {p.returncode})", p.stderr.strip()]
+    stderr = p.stderr.strip()
+    for path, copy in fine.items():
+        stderr = stderr.replace(copy, path)
+    msg = [f"solidcraft-cli run 실패 (종료 코드 {p.returncode})", stderr]
     e = data.get("error") if isinstance(data, dict) else None
     if e:
         msg.append(f"단계 {e.get('step')} ({e.get('command')}): {e.get('error')}")

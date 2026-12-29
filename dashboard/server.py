@@ -36,6 +36,7 @@ MAX_IPS = 2        # 동시에 보는 IP 수 (사용자 결정 2026-12-18)
 ACTIVE_S = 90      # 이 시간 안에 요청이 있었던 IP를 '보는 중'으로 센다 (화면은 10초마다 새로 읽는다)
 STATIC = {"/": ("index.html", "text/html; charset=utf-8"),
           "/app.js": ("app.js", "text/javascript; charset=utf-8"),
+          "/view3d.js": ("view3d.js", "text/javascript; charset=utf-8"),
           "/style.css": ("style.css", "text/css; charset=utf-8"),
           "/login": ("login.html", "text/html; charset=utf-8")}
 PUBLIC = {"/login", "/style.css"}

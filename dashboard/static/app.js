@@ -351,12 +351,19 @@ async function openCommit(sha, branch) {
       h('ul', { class: 'plain mono' }, c.files.map(f => h('li', null, `+${f.add} −${f.del}  ${f.path}`)))) : null);
 }
 
-// 결과물 바로 보기: 그림은 그대로, 문서·글은 틀 안에서 연다.
+// 결과물 바로 보기: 그림은 그대로, 문서·글·KiCad(서버가 PDF로 바꿈)는 틀 안에서, STEP은 3D로 연다.
 function openArt(id, x) {
   const dlg = $('req'), src = `/api/artifact?project=${encodeURIComponent(S.project)}&id=${encodeURIComponent(id)}&n=${x.n}`;
+  let view, note = null;
+  if (x.view === '3d') {  // STEP: 서버가 바꿔 준 것을 view3d.js가 그린다
+    view = h('canvas', { class: 'artview', 'aria-label': x.path });
+    note = h('p', { class: 'muted small' }, '불러오는 중… (처음 여는 파일은 변환에 10초쯤 걸립니다)');
+    view3d(view, src).then(n => { note.textContent = `바디 ${n}개 · 끌기: 돌리기 · Shift+끌기·두 손가락: 옮기기 · 휠·벌리기: 확대`; },
+      e => { note.textContent = '3D로 열지 못했습니다: ' + e.message; });
+  }
   fill(dlg, h('div', { class: 'dh' }, h('strong', { class: 'mono' }, x.path), h('button', { onclick: () => dlg.close() }, '닫기')),
-    h('div', { class: 'db' }, x.summary ? h('p', { class: 'muted small' }, x.summary) : null,
-      x.view === 'img' ? h('img', { class: 'artview', src, alt: x.summary || x.path })
+    h('div', { class: 'db' }, x.summary ? h('p', { class: 'muted small' }, x.summary) : null, note,
+      view ? view : x.view === 'img' ? h('img', { class: 'artview', src, alt: x.summary || x.path })
         // 틀에 sandbox 속성을 달면 로그인 쿠키(SameSite=Strict)가 안 실려 빈 화면이 된다. 가두는 것은 서버 응답의 CSP sandbox가 한다.
         : h('iframe', { class: 'artview', src, title: x.path })));
   if (!dlg.open) dlg.showModal();

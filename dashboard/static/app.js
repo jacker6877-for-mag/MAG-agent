@@ -193,26 +193,34 @@ function renderFlow() {
     for (const [c, p] of Object.entries(CHILD)) pos[c] = [W / 2 + R2 * Math.cos(ang[p]), H / 2 + R2 * Math.sin(ang[p])];
   }
   pos.hub = [W / 2, H / 2];
-  const up = k => CHILD[k] ? [pos[k], pos[CHILD[k]], pos.hub] : [pos[k], pos.hub];  // 노드에서 게시판까지
-  const route = p => CHILD[p.src] === p.dst || CHILD[p.dst] === p.src ? [pos[p.src], pos[p.dst]]
+  // 배선처럼 45도로 꺾는다: 곧게 가다가 비스듬히. 옆에서 오는 선은 게시판의 위·아래로 조금 비켜 붙여 서로 겹치지 않게 한다
+  const trace = (a, b) => {
+    const [x, y] = a, dx = b[0] - x, dy = b[1] - y, ax = Math.abs(dx), ay = Math.abs(dy);
+    if (narrow || ax < 1 || ay < 1) return [a, b];
+    if (ax <= ay) return [a, [x, b[1] - Math.sign(dy) * ax], b];
+    const y1 = b[1] - Math.sign(dy) * 20;
+    return [a, [x + Math.sign(dx) * Math.abs(y1 - y), y1], [b[0], y1], b];
+  };
+  const up = k => CHILD[k] ? [...trace(pos[k], pos[CHILD[k]]), ...trace(pos[CHILD[k]], pos.hub).slice(1)] : trace(pos[k], pos.hub);  // 노드에서 게시판까지
+  const route = p => CHILD[p.src] === p.dst ? trace(pos[p.src], pos[p.dst]) : CHILD[p.dst] === p.src ? trace(pos[p.dst], pos[p.src]).reverse()
     : [...up(p.src), ...up(p.dst).reverse().slice(1)];
   const pairs = S.state.pairs.filter(p => pos[p.src] && pos[p.dst]);
   const inn = {}, out = {};
   for (const p of pairs) { out[p.src] = (out[p.src] || 0) + p.count; inn[p.dst] = (inn[p.dst] || 0) + p.count; }
   const agent = k => S.state.agents.find(a => a.key === k);
 
-  const svg = s('svg', { id: 'flow-svg', class: narrow ? 'narrow' : null, viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: 'img', 'aria-label': '게시판을 가운데 둔 에이전트 요청 흐름' });
+  const svg = s('svg', { id: 'flow-svg', class: narrow ? 'narrow' : null, viewBox: narrow ? `0 0 ${W} ${H}` : '116 130 488 534', width: narrow ? W : 488, height: narrow ? H : 534, role: 'img', 'aria-label': '게시판을 가운데 둔 에이전트 요청 흐름' });
   for (const k of Object.keys(pos)) {
     if (k === 'hub') continue;
     const to = pos[CHILD[k] || 'hub'], busy = inn[k] || out[k];
-    svg.append(s('line', { class: 'spoke' + (busy ? ' on' : ''), x1: pos[k][0], y1: pos[k][1], x2: to[0], y2: to[1] }));
+    svg.append(s('polyline', { class: 'spoke' + (busy ? ' on' : ''), points: trace(pos[k], to).join(' ') }));
   }
   if (!REDUCED) {
     pairs.slice().sort((p, q) => q.live - p.live || q.count - p.count).slice(0, 16).forEach((p, i) => {
       const pts = route(p), d = 'M' + pts.map(q => q.join(' ')).join('L');
       for (let j = 0; j < (p.live ? 3 : 1); j++) {
         svg.append(s('circle', { class: 'dot' + (p.live ? ' live' : ''), r: p.live ? 5 : 3.5 },
-          s('animateMotion', { dur: (1.6 + 0.7 * pts.length).toFixed(1) + 's', begin: (-(i * 0.43 + j * 0.9)).toFixed(2) + 's', repeatCount: 'indefinite', path: d }),
+          s('animateMotion', { dur: (1.6 + (narrow ? 0.7 : 0.4) * pts.length).toFixed(1) + 's', begin: (-(i * 0.43 + j * 0.9)).toFixed(2) + 's', repeatCount: 'indefinite', path: d }),
           s('title', null, `${nameOf(p.src)} → ${nameOf(p.dst)} ${p.count}건`)));
       }
     });
@@ -294,7 +302,7 @@ function branchNames(commits) {  // 커밋마다 속한 가지 이름 (최신순
 function renderGit(g) {
   S.git = g;
   if (!g.commits.length) { fill($('git-tree')); return fill($('git-rows'), h('p', { class: 'muted' }, 'git 기록을 읽지 못했습니다.')); }
-  const RH = 36, LW = 16, name = branchNames(g.commits), rows = [], rowOf = {};
+  const RH = matchMedia('(pointer: coarse)').matches ? 44 : 36, LW = 16, name = branchNames(g.commits), rows = [], rowOf = {};
   let day = '';
   for (const c of g.commits) {
     const d = new Date(c.at * 1000), key = d.toLocaleDateString('ko-KR', { year: 'numeric', month: '2-digit', day: '2-digit', weekday: 'short' });

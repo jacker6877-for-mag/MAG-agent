@@ -97,7 +97,7 @@ async function viewEda(root, src, path) {
   };
 
   /* 회로도 */
-  const tabs = el('div', { className: 'eda-tabs' });
+  const tabs = el('div', { className: 'eda-tabs eda-sheets' });
   const paintSch = () => {
     if (!Sp) return;
     for (const n of Sp.over.children) n.classList.toggle('on', !!sel && n.dataset.kind === sel.kind && n.dataset.name === sel.name);
@@ -202,6 +202,7 @@ async function viewEda(root, src, path) {
     let namesOn = true, pinsOn = true;
     const sync = () => { nameG.forEach((g, i) => { g.style.display = namesOn && !imgs[i].hidden ? '' : 'none'; pinG[i].style.display = pinsOn && !imgs[i].hidden ? '' : 'none'; }); pinAll.style.display = pinsOn ? '' : 'none'; };
     const show = on => { boxes.forEach((b, i) => { if (b) { b.checked = on(pcb.layers[i].name); imgs[i].hidden = !b.checked; } }); sync(); };
+    const layerCell = (name, ...kids) => { const n = el('span', { className: 'eda-layer' }, ...kids); n.dataset.layer = name; return n; };  // 층 색은 style.css가 이름으로 고른다
     pcb.layers.forEach((l, i) => {
       imgs[i].style.zIndex = l.name.endsWith('.Cu') ? pcb.layers.length - i : pcb.layers.length + i;  // 앞면 구리가 뒷면 구리 위, 실크·외곽은 그 위
       if (l.name === 'Edge.Cuts') return void boxes.push(null);  // 보드 외곽은 늘 보인다
@@ -209,11 +210,12 @@ async function viewEda(root, src, path) {
       const b = el('input', { type: 'checkbox', checked: first, onchange: () => { imgs[i].hidden = !b.checked; sync(); } });
       imgs[i].hidden = !first;
       boxes.push(b);
-      layerRow.append(el('span', { className: 'eda-layer' }, el('label', {}, b, ' ' + l.name),
+      layerRow.append(layerCell(l.name, el('label', {}, b, ' ' + l.name),
         el('input', { type: 'range', min: 0, max: 1, step: .05, value: 1, title: l.name + ' 투명도', ariaLabel: l.name + ' 투명도', oninput: e => { imgs[i].style.opacity = e.target.value; } })));
     });
+    const seg = (label, ...btns) => { const g = el('div', { className: 'eda-seg', ariaLabel: label }, ...btns); g.setAttribute('role', 'group'); return g; };
     const preset = (text, on) => el('button', { type: 'button', className: 'ghost small', textContent: text, onclick: () => show(on) });
-    const flip = el('button', { type: 'button', className: 'ghost small', textContent: '뒷면에서 보기', onclick: () => { flip.classList.toggle('on', P.wrap.classList.toggle('flip')); } });
+    const flip = el('button', { type: 'button', className: 'ghost small', textContent: '뒷면에서 보기', ariaPressed: 'false', onclick: () => { flip.ariaPressed = flip.classList.toggle('on', P.wrap.classList.toggle('flip')); } });
     // 누를 곳: 풋프린트 상자 위에 배선·비아·패드를 얹는다 → 패드·배선을 누르면 넷, 부품 몸통을 누르면 부품
     const hitG = sv('g', {}), tag = (n, kind, name) => { n.dataset.kind = kind; n.dataset.name = name; hitG.append(n); };
     for (const [ref, [x0, y0, x1, y1]] of Object.entries(pcb.fps)) tag(sv('rect', { x: x0, y: y0, width: x1 - x0, height: y1 - y0, class: 'hit p' }), 'ref', ref);
@@ -226,13 +228,13 @@ async function viewEda(root, src, path) {
     // 넷 이름은 그 층 그림 바로 위에 둔다 → 위층 구리에 가려진 배선의 이름이 위층 위에 떠 보이지 않는다
     const nameS = nameG.map((g, i) => { const o = sv('svg', { viewBox: pcb.box.join(' '), class: 'eda-over' }); o.style.zIndex = imgs[i].style.zIndex; o.style.pointerEvents = 'none'; o.append(g); return o; });
     sync();
-    const nameBtn = el('button', { type: 'button', className: 'ghost small on', textContent: '넷 이름', title: '배선 위에 넷 이름 표시', onclick: () => { namesOn = !namesOn; nameBtn.classList.toggle('on', namesOn); nameBtn.ariaPressed = namesOn; sync(); } });
-    const pinBtn = el('button', { type: 'button', className: 'ghost small on', textContent: '핀 이름', title: '패드 위에 핀 번호와 핀 이름 표시', onclick: () => { pinsOn = !pinsOn; pinBtn.classList.toggle('on', pinsOn); pinBtn.ariaPressed = pinsOn; sync(); } });
+    const nameBtn = el('button', { type: 'button', className: 'ghost small on', textContent: '넷 이름', ariaPressed: 'true', title: '배선 위에 넷 이름 표시', onclick: () => { namesOn = !namesOn; nameBtn.classList.toggle('on', namesOn); nameBtn.ariaPressed = namesOn; sync(); } });
+    const pinBtn = el('button', { type: 'button', className: 'ghost small on', textContent: '핀 이름', ariaPressed: 'true', title: '패드 위에 핀 번호와 핀 이름 표시', onclick: () => { pinsOn = !pinsOn; pinBtn.classList.toggle('on', pinsOn); pinBtn.ariaPressed = pinsOn; sync(); } });
     P.pick = hit => { select(hit.dataset.kind || null, hit.dataset.name, 'pcb'); if (sel && sheets.length) gotoSch(); };
     P.inner.append(...imgs, ...nameS, P.over);
-    pcbBox.append(el('div', { className: 'eda-tabs' }, preset('전체', () => true), preset('앞면', n => !n.startsWith('B.') && !n.startsWith('In')),
-      preset('뒷면', n => !n.startsWith('F.') && !n.startsWith('In')), preset('구리만', n => n.endsWith('.Cu')), flip, nameBtn, pinBtn,
-      el('button', { type: 'button', className: 'ghost small', textContent: '보드 전체', onclick: () => P.fit(...P.home) })), layerRow, P.wrap);
+    pcbBox.append(el('div', { className: 'eda-tabs' }, seg('보이는 층', preset('전체', () => true), preset('앞면', n => !n.startsWith('B.') && !n.startsWith('In')),
+      preset('뒷면', n => !n.startsWith('F.') && !n.startsWith('In')), preset('구리만', n => n.endsWith('.Cu'))), seg('표시', nameBtn, pinBtn, flip),
+      el('button', { type: 'button', className: 'ghost small', textContent: '보드 전체', onclick: () => P.fit(...P.home) })), P.wrap, layerRow);
     P.home = [pcb.fit[0] - 3, pcb.fit[1] - 3, pcb.fit[2] + 3, pcb.fit[3] + 3];
     requestAnimationFrame(() => P.fit(...P.home));
   }

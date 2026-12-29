@@ -20,7 +20,8 @@ def commands(P: dict, concept: str, mode: str) -> list[dict]:
         x, y, z = P["part_at"]
         z += P.get("explode_z", H + 20) if mode == "explode" else 0
         part = [cmd("file.insert_step", path=P["part_step"], name=P["part_name"],
-                    matrix=[[1, 0, 0, x], [0, 1, 0, y], [0, 0, 1, z]])]
+                    matrix=[[1, 0, 0, x], [0, 1, 0, y], [0, 0, 1, z]]),
+                *case_lib.drop_land(P["part_step"])]
     elif mode == "explode":
         raise ValueError("explode: 띄울 부품이 없음 (params에 part_step)")
     return [cmd("component.create", name="CASE_TRAY"),

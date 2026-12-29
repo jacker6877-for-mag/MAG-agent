@@ -3,13 +3,19 @@ run(명령 목록) → 단계별 결과, snapshot(설계, png) → 그림. 실�
 """
 import json
 import os
+import re
 import shutil
 import subprocess
+import sys
 import tempfile
 from pathlib import Path
 
 DEFAULT = "C:/Program Files/SolidCraft/solidcraft-cli.exe"
 TIMEOUT_S = 600
+# STEP 하나의 몸체가 이보다 많으면 SolidCraft는 나머지를 버리고 읽는다(0.48.1 실측)
+MAX_BODIES = 10000
+LAND_ACTION = "조치: 부품 STEP의 LAND_ 랜드 면을 지우고 다시 빌드 (case_lib.drop_land, shared/mech/solidcraft.md)"
+_checked, _told = set(), set()  # 읽기 확인을 마친 STEP, 이미 알린 경고
 
 
 class ScError(Exception):
@@ -39,7 +45,42 @@ def _exec(args):
         raise ScError(f"solidcraft-cli 실행 실패: {e}")
 
 
+def _import_warnings(path, warnings):
+    """file.insert_step의 경고: 버려진 몸체가 있으면 ScError, 그 밖에는 종류마다 하나씩 stderr에 알리고 계속."""
+    name = Path(path).name
+    lost = [w for w in warnings if "left out" in w]
+    if lost:
+        try:
+            n = len(re.findall(rb"(?:MANIFOLD_SOLID_BREP|SHELL_BASED_SURFACE_MODEL)\s*\(", Path(path).read_bytes()))
+        except OSError:
+            n = 0
+        count = f", 파일의 솔리드·면 모델 {n}개" if n else ""
+        raise ScError(f"{name}: SolidCraft가 STEP을 다 읽지 못함 (몸체 {MAX_BODIES}개 한도{count}): {lost[0]}\n{LAND_ACTION}")
+    kinds = {}
+    for w in warnings:
+        kinds.setdefault(re.sub(r"'[^']*'|[\d.]+(e-?\d+)?", "#", w), []).append(w)
+    for same in kinds.values():
+        line = f"STEP 경고 {name}: {same[0]}" + (f" (같은 종류 {len(same)}건)" if len(same) > 1 else "")
+        if line not in _told:
+            _told.add(line)
+            print(line, file=sys.stderr)
+
+
+def _check_step(path):
+    """--in으로 연 STEP은 결과에 가져오기 경고가 실리지 않아, 파일마다 한 번 file.insert_step으로 읽어 확인한다."""
+    path = Path(path).resolve()
+    if not path.is_file():
+        return  # 없는 파일은 본 실행이 알린다
+    st = path.stat()
+    key = (str(path), st.st_mtime_ns, st.st_size)
+    if key not in _checked:
+        run([{"command": "file.insert_step", "params": {"path": str(path)}}])
+        _checked.add(key)
+
+
 def run(commands, inp=None, out=(), save=None):
+    if inp and Path(inp).suffix.lower() in (".step", ".stp"):
+        _check_step(inp)
     with tempfile.TemporaryDirectory() as tmp:
         script, result = Path(tmp) / "script.json", Path(tmp) / "out.json"
         script.write_text(json.dumps(commands, ensure_ascii=False), encoding="utf-8")
@@ -57,6 +98,15 @@ def run(commands, inp=None, out=(), save=None):
         except json.JSONDecodeError as e:
             raise ScError(f"solidcraft-cli 결과 JSON이 깨짐 (종료 코드 {p.returncode}): {e}\n{p.stderr.strip()}")
     if p.returncode == 0 and isinstance(data, list):
+        try:
+            for c, r in zip(commands, data):
+                if c["command"] == "file.insert_step":
+                    _import_warnings(c["params"]["path"], r.get("warnings") or [])
+        except ScError:
+            for f in (*out, save):  # 몸체가 빠진 결과는 멀쩡한 파일처럼 보이므로 남기지 않는다
+                if f:
+                    Path(f).unlink(missing_ok=True)
+            raise
         return data
     msg = [f"solidcraft-cli run 실패 (종료 코드 {p.returncode})", p.stderr.strip()]
     e = data.get("error") if isinstance(data, dict) else None

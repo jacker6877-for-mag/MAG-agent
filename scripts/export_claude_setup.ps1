@@ -1,6 +1,6 @@
 # 이전 PC에서 실행: Claude Code 스킬·플러그인·MCP·설정을 zip 하나로 모은다.
 # 사용법 (이전 PC PowerShell):
-#   powershell -ExecutionPolicy Bypass -File export_claude_setup.ps1 [-ProjectDir "<00. Claude Agents 경로>"]
+#   powershell -ExecutionPolicy Bypass -File export_claude_setup.ps1 [-ProjectDir "<00. MAG-agent 경로>"]
 # 결과: 바탕화면\claude_setup_export_YYMMDD.zip
 # 주의: MCP의 env 값(API 키·토큰)은 "***MASKED***"로 가린다. 키는 새 PC에서 직접 다시 넣는다.
 param([string]$ProjectDir = "")
@@ -91,4 +91,4 @@ $zip = Join-Path ([Environment]::GetFolderPath("Desktop")) ("claude_setup_export
 Compress-Archive -Path "$out\*" -DestinationPath $zip -Force
 ""
 "완료: $zip"
-"이 zip을 새 PC의 '00. Claude Agents' 폴더에 넣어 주세요."
+"이 zip을 새 PC의 '00. MAG-agent' 폴더에 넣어 주세요."

@@ -11,7 +11,7 @@ from PIL import Image
 from scripts import sch_symbol_check as ssc
 from scripts.sch_block import KICAD_CLI
 
-DS = Path("C:/Users/Jacker_Desk/Desktop/Project/00. Claude Agents/projects/interview-test/02-PCB/"
+DS = Path("C:/Users/Jacker_Desk/Desktop/Project/00. MAG-agent/projects/interview-test/02-PCB/"
           "05-Datasheet/TLV75533PDQNR/LDO_TexasInstruments_TLV75533PDQNR.pdf")
 LIB = Path("shared/kicad/hw.kicad_sym")
 

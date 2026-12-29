@@ -131,7 +131,7 @@ origin_shift:
 - -0.0
 source:
   kind: kicad
-  file: C:/Users/Jacker_Desk/Desktop/Project/00. Claude Agents/shared/kicad/hw.pretty/Texas_DQA0010A_USON-10_2.5x1.0mm_P0.5mm.kicad_mod
+  file: C:/Users/Jacker_Desk/Desktop/Project/00. MAG-agent/shared/kicad/hw.pretty/Texas_DQA0010A_USON-10_2.5x1.0mm_P0.5mm.kicad_mod
   footprint: hw:Texas_DQA0010A_USON-10_2.5x1.0mm_P0.5mm
   date: '2026-12-23'
   model: ${KICAD10_3DMODEL_DIR}/Package_SON.3dshapes/USON-10_2.5x1.0mm_P0.5mm.step

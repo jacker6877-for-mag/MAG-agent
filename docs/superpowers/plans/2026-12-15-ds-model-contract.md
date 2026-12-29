@@ -20,9 +20,9 @@
 - 최악 조건을 위해 값은 **파라미터마다** 최소·전형·최대를 따로 고를 수 있어야 한다.
 - 폴더 이름은 주문 품번 그대로(`TLV75533PDQNR`). 지금의 `spice_run.py find <mpn>` / `register`의 쓰임과 `scripts/test_spice_run.py`는 깨지 않는다.
 - 제조사 모델 파일은 git에 넣지 않는다(지금처럼). 직접 만든 것(`ds/` 아래)은 넣는다. 데이터시트 PDF·그림은 넣지 않는다.
-- 저장소 경로에 공백이 있다(`00. Claude Agents`). ngspice의 `.include`에 절대 경로를 쓰지 않는다: 도구가 필요한 파일을 실행 폴더로 복사하고 파일 이름만으로 포함한다.
+- 저장소 경로에 공백이 있다(`00. MAG-agent`). ngspice의 `.include`에 절대 경로를 쓰지 않는다: 도구가 필요한 파일을 실행 폴더로 복사하고 파일 이름만으로 포함한다.
 - 시험은 `unittest`: `python -m unittest scripts.test_<이름>`. ngspice가 필요한 시험은 `@unittest.skipUnless(Path(spice_run.NGSPICE).exists(), "ngspice 없음")`.
-- 데이터시트 PDF는 주 체크아웃에 있다(읽기만): `C:\Users\Jacker_Desk\Desktop\Project\00. Claude Agents\projects\interview-test\02-PCB\05-Datasheet\TLV75533PDQNR\LDO_TexasInstruments_TLV75533PDQNR.pdf`.
+- 데이터시트 PDF는 주 체크아웃에 있다(읽기만): `C:\Users\Jacker_Desk\Desktop\Project\00. MAG-agent\projects\interview-test\02-PCB\05-Datasheet\TLV75533PDQNR\LDO_TexasInstruments_TLV75533PDQNR.pdf`.
 
 ## Review Focus
 

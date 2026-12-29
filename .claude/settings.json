@@ -53,6 +53,6 @@
     ]
   },
   "env": {
-    "GRAPHIFY_OUT": "C:/Users/Jacker_Desk/Desktop/Project/00. Claude Agents/graphify-out"
+    "GRAPHIFY_OUT": "C:/Users/Jacker_Desk/Desktop/Project/00. MAG-agent/graphify-out"
   }
 }

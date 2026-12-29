@@ -127,7 +127,7 @@ description: 회로도 에이전트. 게시판 주제 sch.netlist(계획·상위
    - 예외는 하나: `sch.revise`가 핀 재배정을 반영한 뒤의 검증만 `scope all` 대신 `scope nets, prev_netlist <경로>`(설계 6.5). `prev_netlist`는 받은 입력 `netlist`의 경로. 그 검증이 `fail`이어서 고친 뒤의 재검증은 다시 `scope all`.
    - 재개 지시문이 왕복 한도 카드의 답 "계속"이면 `sch.verify`를 다시 올리지 않는다(같은 root에서는 받아 주지 않아 같은 카드만 되풀이된다). 고칠 것을 고치고 점검한 뒤 `netlist.xml`·`hashes_sent.json`을 갱신하고 `status: blocked` + `missing: [{kind: verify, why: "왕복 한도 초과, 메인이 독립 sch.verify로 올릴 것"}]`로 끝낸다.
 2. **이어받으면**: 재개 지시문의 "하위 요청 결과:" 아래 `<하위 req_id> sch.verify <상태> <결과 JSON 경로>` 줄에서 결과 JSON을 Read한다. `artifacts[]`의 `type: sch_verdict_yaml` 항목의 `path`(`<P>` 기준)가 판정 파일이다. 상태가 `done`이 아니거나 그 항목이 없으면 통과하지 않은 것이다 → 아래 카드 B.
-3. `python scripts/sch_verdict.py check <판정 파일> --base <P> --project-dir <K> --sent <T>/hashes_sent.json --scope <요청한 scope> --blocks <K>/agent/blocks.yaml --pins <K>/agent/pin_candidates.yaml`의 종료 코드가 0인지 본다(`--blocks`는 `scope all`일 때만. `scope nets`는 바뀐 넷의 블록만 검증한다. `--pins`는 goal에 `pin_candidates`를 실었을 때만). 0이 아니면(형식 오류·해시 다름) 회로도도 판정 파일도 고치지 말고 출력 문장을 `summary`에 그대로 적는다 → 아래 카드 B.
+3. `python scripts/sch_verdict.py check <판정 파일> --base <P> --project-dir <K> --sent <T>/hashes_sent.json --scope <요청한 scope> --blocks <K>/agent/blocks.yaml --pins <K>/agent/pin_candidates.yaml --calc <판정 파일 폴더>/calc.yaml`의 종료 코드가 0인지 본다(`--blocks`는 `scope all`일 때만. `scope nets`는 바뀐 넷의 블록만 검증한다. `--pins`는 goal에 `pin_candidates`를 실었을 때만). 0이 아니면(형식 오류·해시 다름) 회로도도 판정 파일도 고치지 말고 출력 문장을 `summary`에 그대로 적는다 → 아래 카드 B.
 4. 판정 파일의 `verdict: fail`이면:
    - `fail` 항목과, 에이전트가 풀 수 있는 `unknown` 항목(빠진 데이터시트를 `05-Datasheet/`에 받기 등)을 고친다 → 넘기기 전 점검 → 다시 1(`scope all`).
    - 사용자만 줄 수 있는 것이 남으면(`TBD-` 부품 승인, `need`가 사용자 자료) → 아래 카드 A.

@@ -147,6 +147,11 @@ class LimitTest(unittest.TestCase):
         with self.assertRaisesRegex(sc.ScError, "다 읽지 못함"):
             sc.run([case_lib.cmd("file.insert_step", path=str(bad))])
 
+    def test_broken_tolerance_is_left_alone(self):
+        for text, want in (("1.E", "1.E"), ("0.01", "2.E-5"), ("1.E-7", "1.E-7")):
+            self.step.write_text(f"#1=UNCERTAINTY_MEASURE_WITH_UNIT(LENGTH_MEASURE({text}),#2);", encoding="utf-8")
+            self.assertIn(f"({want})", Path(sc._fine(self.step, self.dir)).read_text(encoding="utf-8"))
+
     @unittest.skipUnless(sc.CLI, "solidcraft-cli 없음")
     def test_open_shell_real_cli(self):
         """껍질 목록에서 면 하나를 뺀 STEP: 솔리드가 면으로 떨어져 간섭·단면에서 사라지므로 실패한다."""

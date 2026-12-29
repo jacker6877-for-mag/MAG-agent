@@ -29,9 +29,13 @@ TONGUE = [[0, 0], [-2.65, 0], [-2.85, -0.2], [-2.85, -0.5], [-2.65, -0.7], [0, -
 OCTAGON = [[5 * math.cos(i * math.pi / 4), 5 * math.sin(i * math.pi / 4)] for i in range(8)]
 
 
-def prism(points):
-    return [cmd("sketch.create", plane="XZ"), cmd("sketch.line", points=points, closed=True), cmd("sketch.finish"),
-            cmd("solid.extrude", distance=10, operation="new")]
+SLOPE = [[0, 0], [20, 0], [20, 10], [12, 10], [7, 5], [0, 5]]
+VEE = [[0, 0], [20, 0], [20, 10], [15, 10], [10, 5], [5, 10], [0, 10]]
+
+
+def prism(points, plane="XZ"):
+    return [cmd("sketch.create", plane=plane), cmd("sketch.line", points=points, closed=True), cmd("sketch.finish"),
+            cmd("solid.extrude", distance=10, operation="new", body_name="prism")]
 
 
 class ArcTest(unittest.TestCase):
@@ -78,6 +82,11 @@ class SectionTest(unittest.TestCase):
             # 윗모서리 필렛 R2 원기둥(가운데를 벗어난 평면에서 필렛은 원이 아닌 곡선이다)
             "dome": component("D", cmd("solid.cylinder", radius=10, height=5, base=[0, 0, 0], operation="new", body_name="cap"),
                               cmd("solid.fillet", edges=[[0, 10, 5]], radius=2, body="cap")),
+            # 꼭짓점을 지나는 평면(x=7, x=5)에서 SolidCraft가 네 변 중 둘만 주는 형상. half는 그런 단면 옆에 온전한 단면이 있다
+            "slope": component("P", *prism(SLOPE, "XY")),
+            "vee": component("P", *prism(VEE, "XY")),
+            "half": component("P", *prism(SLOPE, "XY"), box(20, 5, 10, (0, -15, 0), "low"), box(1, 20, 10, (19, -12, 0), "tie"),
+                              cmd("solid.combine", target="low", tools=["tie", "prism"], operation="join")),
             # 단면 윤곽이 똑같은 두 몸체(y=5 평면에서 겹쳐 보임)
             "same": component("A", box(10, 10, 10)) + component("C", box(10, 10, 10, body="C")),
             # USB-C 혀 끝처럼 모따기한 얇은 판: 네 꼭짓점이 한 원 위에 있고 y=0 면이 단면과 겹친다
@@ -204,7 +213,7 @@ class SectionTest(unittest.TestCase):
             self.assertEqual({10, 10.1} - {x for line in sec["P"]["lines"] for x, _ in line}, set(), name)
             self.assertEqual(step.read_text(encoding="utf-8"), coarse)  # 원본은 그대로
 
-    def fail(self, change):
+    def run_changed(self, change):
         """plate 단면에서 sketch.inspect의 곡선 목록을 change로 바꾼다 → (종료 코드, stderr)"""
         real = section.intersect
 
@@ -224,15 +233,27 @@ class SectionTest(unittest.TestCase):
         def shorten(curves):  # 한 변의 끝이 모서리에서 0.1 모자란다
             line = next(c for c in curves if c["type"] == "line" and abs(c["end_at"][0] - c["start_at"][0]) > 1)
             line["end_at"] = [line["end_at"][0] + math.copysign(0.1, line["start_at"][0] - line["end_at"][0]), line["end_at"][1]]
-        code, err = self.fail(shorten)
+        code, err = self.run_changed(shorten)
         self.assertEqual(code, 2)
         for part in ("닫히지 않음", "PLATE", "끝점 2개"):
             self.assertIn(part, err)
 
+    def test_plane_through_edge_is_not_silent(self):
+        """평면이 모서리를 지나 선이 빠지면 빈 단면(코드 0)이 아니라 코드 2. 조금 옮기면 5×10 단면이 나온다."""
+        for part, offset in (("slope", "7"), ("vee", "5"), ("half", "7")):
+            err = io.TextIOWrapper(io.BytesIO(), encoding="utf-8")
+            with contextlib.redirect_stderr(err):
+                code = section.main([str(self.dir / f"{part}.step"), str(self.dir / "e.svg"), "--axis", "x", "--offset", offset])
+            err.flush()
+            self.assertEqual(code, 2, part)
+            self.assertIn("0.02~0.05", err.buffer.getvalue().decode("utf-8"))
+        sec, _ = self.run_main("slope", "--axis", "x", "--offset", "6.98")
+        self.assertEqual(self.ranges(sec["P"]), [[0, 5], [0, 10]])
+
     def test_unsupported_curve_exit2(self):
         spline = {"type": "spline", "control": True, "degree": 1, "knots": [0, 0, 1, 1], "points_at": [[0, 0], [1, 0]]}
         for extra in ({"weights": [1, 2]}, {"periodic": True}, {"type": "ellipse"}):
-            code, err = self.fail(lambda curves: curves[0].update({**spline, **extra}))
+            code, err = self.run_changed(lambda curves: curves[0].update({**spline, **extra}))
             self.assertEqual(code, 2, extra)
             self.assertIn("그릴 수 없는 단면 곡선", err)
 

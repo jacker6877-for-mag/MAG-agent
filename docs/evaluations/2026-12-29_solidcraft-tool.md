@@ -70,7 +70,7 @@
 | dims 22개를 `make_part.py`로 생성 | 22개 모두 종료 코드 0 (고치기 전 18개, 4개는 길이 0 실크 선 때문에 실패) |
 | Fusion산 STEP과 `cad.py compare` | 20개 같음(허용 0.01 mm), 2개 다름 |
 
-- 다른 2개 `EC21A1540401`·`EC28A1520401`은 라이브러리의 STEP이 제조사 원본이고, SolidCraft 쪽은 원본 파일(`_vendor/`)이 저장소에 없어 dims의 외곽으로 만든 것이다. 경계 상자는 같고 부피·겉넓이가 다르다. 원본 STEP을 입력으로 한 비교는 미확인.
+- 다른 2개 `EC21A1540401`·`EC28A1520401`은 라이브러리의 STEP이 제조사 원본이고, SolidCraft 쪽은 dims의 외곽으로 만든 것이다. `EC21A1540401`은 원본이 `_vendor/`에 있지만 dims가 `make_part.py`가 읽지 않는 `vendor_step` 키를 써서 쓰이지 않았고(그 원본과 라이브러리 STEP은 `compare` 0), `EC28A1520401`은 `_vendor/`가 없다. 경계 상자는 같고 부피·겉넓이가 다르다. 원본 STEP을 입력으로 한 비교는 미확인.
 - 비교는 두께 0 랜드 면(`LAND_`)을 뺀다. SolidCraft 부품 STEP에는 이 면이 없다.
 - 출처: `parts/parts_all.py`(생성), `parts/cmp_all.py`(비교), 결과 `parts/compare_parts.json`. Fusion 쪽은 주 체크아웃 `shared/mech/parts/<품번>/<품번>.step`.
 

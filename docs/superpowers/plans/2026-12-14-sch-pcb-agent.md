@@ -440,7 +440,7 @@ def test_sch_pcb_agent_registered(self):
 - [ ] **Step 3: `shared/bus/mcp/sch-pcb.json`**
 
 ```json
-{"mcpServers": {"kicad": {"type": "stdio", "command": "C:\\Program Files\\nodejs\\node.exe", "args": ["${USERPROFILE}\\tools\\KiCAD-MCP-Server"]}}}
+{"mcpServers": {"kicad": {"type": "stdio", "command": "C:\\Program Files\\nodejs\\node.exe", "args": ["C:\\Users\\<user>\\tools\\KiCAD-MCP-Server"]}}}
 ```
 
 - [ ] **Step 4: `agents.yaml`의 sch-pcb** — `mcp_config: "shared/bus/mcp/sch-pcb.json"`, `tools: [Read, Write, Edit, Grep, Glob, Bash]`, `allowed_tools`: `mcp__kicad`, `Bash(python scripts/sch_block.py:*)`, `Bash(python scripts/sch_check.py:*)`, `Bash(python scripts/spice_run.py:*)`, `Bash(python scripts/sch_symbol_check.py:*)`, `Bash(python scripts/ds_figure.py:*)`, `Bash(python scripts/backup.py:*)`, `Bash("C:/Program Files/KiCad/10.0/bin/kicad-cli.exe":*)`. 파일 머리의 "sch-pcb: 에이전트를 만들 때…" 주석은 지운다.

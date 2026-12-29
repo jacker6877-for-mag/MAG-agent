@@ -7,7 +7,7 @@
 ```powershell
 python dashboard/server.py --setup
 ```
-사용자 이름과 비밀번호(12자 이상)를 묻고 `dashboard/config.local.json`에 해시로 저장한다. `cert.pem`·`key.pem`(자체 서명, 10년)이 없으면 만든다. 이 세 파일과 `access.log`는 git에 들어가지 않는다.
+밖에서 접속할 주소가 있으면 `--host <DDNS 주소>`를 붙인다(인증서에 들어가는 주소, 기본값 `localhost`). 사용자 이름과 비밀번호(12자 이상)를 묻고 `dashboard/config.local.json`에 해시로 저장한다. `cert.pem`·`key.pem`(자체 서명, 10년)이 없으면 만든다. 이 세 파일과 `access.log`는 git에 들어가지 않는다.
 
 ## 실행
 ```powershell

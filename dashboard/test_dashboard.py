@@ -5,7 +5,9 @@ import json
 import tempfile
 import threading
 import unittest
+from array import array
 from pathlib import Path
+from unittest import mock
 
 from dashboard import data, server
 
@@ -174,6 +176,39 @@ class DataTest(unittest.TestCase):
         self.assertEqual(data.artifact(self.root, "p1", "R-1", 1), (b"PNG", "image/png"))
         for n in (2, 3, 4, 5, 99):
             self.assertIsNone(data.artifact(self.root, "p1", "R-1", n))
+
+    def test_converted_artifact(self):
+        """KiCad·STEP은 바꾼 본문을 보낸다. 변환이 실패하면 없는 것으로 답한다."""
+        pdir = Path(self.root) / "projects" / "p1"
+        (pdir / "b.kicad_sch").write_text("x", "utf-8")
+        (pdir / "99-Agent" / "R-1.11.json").write_text(json.dumps({"artifacts": [{"path": "b.kicad_sch"}]}), "utf-8")
+        self.assertEqual(data.request_detail(self.root, "p1", "R-1")["results"][-1]["artifacts"][0]["view"], "pdf")
+
+        def ok(f, tmp):
+            (tmp / "o").write_bytes(b"%PDF")
+            return tmp / "o"
+
+        def bad(f, tmp):
+            raise ValueError
+        with mock.patch.object(data, "VIEW_CACHE", Path(self.root) / "cache"):
+            with mock.patch.dict(data.CONVERT, {".kicad_sch": bad}):
+                self.assertIsNone(data.artifact(self.root, "p1", "R-1", 0))
+            with mock.patch.dict(data.CONVERT, {".kicad_sch": ok}):
+                self.assertEqual(data.artifact(self.root, "p1", "R-1", 0), (b"%PDF", "application/pdf"))
+            with mock.patch.dict(data.CONVERT, {".kicad_sch": bad}):  # 두 번째부터는 보관본
+                self.assertEqual(data.artifact(self.root, "p1", "R-1", 0), (b"%PDF", "application/pdf"))
+
+    def test_step_mesh(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+
+            def fake_cli(cmd, **kw):  # 사각형 한 장짜리 바디 둘
+                (tmp / "m.obj").write_text("o a\nv 0 0 0\nv 1 0 0\nv 1 1 0\nv 0 1 0\nf 1//1 2//1 3//1 4//1\no b\nf 1 2 3\n", "utf-8")
+            with mock.patch.object(data.subprocess, "run", fake_cli):
+                raw = data._step_mesh(tmp / "x.step", tmp).read_bytes()
+        self.assertEqual(list(array("I", raw[:20])), [2, 4, 9, 6, 3])
+        self.assertEqual(list(array("I", raw[-36:])), [0, 1, 2, 0, 2, 3, 0, 1, 2])
+        self.assertEqual(len(raw), 20 + 4 * 12 + 9 * 4)
 
     def test_lanes(self):
         got = data.lanes([("M", ["C", "X"]), ("C", ["A"]), ("X", ["A"]), ("A", [])])

@@ -1,9 +1,13 @@
 """대시보드 데이터 읽기 (읽기 전용). 게시판·git·세션 기록에서 화면용 dict를 만든다."""
 import datetime as dt
+import hashlib
 import json
 import os
 import re
+import shutil
 import subprocess
+import tempfile
+from array import array
 from collections import defaultdict
 from pathlib import Path
 
@@ -261,6 +265,69 @@ VIEWABLE = {".png": ("img", "image/png"), ".jpg": ("img", "image/jpeg"), ".jpeg"
 VIEWABLE.update({e: ("frame", "text/plain; charset=utf-8")
                  for e in (".yaml", ".yml", ".json", ".md", ".txt", ".csv", ".xml", ".py", ".rpt", ".cir")})
 ART_MAX = 20 * 1024 * 1024
+# KiCad 파일은 kicad-cli로 PDF로 바꿔 보여 준다: 확장자 → 변환 인자. PCB는 층마다 한 쪽.
+KICAD = {".kicad_sch": ["sch", "export", "pdf"],
+         ".kicad_pcb": ["pcb", "export", "pdf", "--mode-multipage", "--scale", "0", "--cl", "Edge.Cuts",
+                        "-l", "F.Cu,In1.Cu,In2.Cu,B.Cu,F.SilkS,B.SilkS"]}
+VIEWABLE.update({e: ("pdf", "application/pdf") for e in KICAD})
+KICAD_CLI = shutil.which("kicad-cli") or r"C:\Program Files\KiCad\10.0\bin\kicad-cli.exe"
+# STEP은 solidcraft-cli로 삼각형으로 바꿔 화면의 3D 보기(view3d.js)에 보낸다. 그 프로그램이 없는 PC에서는 "미리보기 없음"
+STEP_CLI = shutil.which("solidcraft-cli")
+if STEP_CLI:
+    VIEWABLE.update({e: ("3d", "application/octet-stream") for e in (".step", ".stp")})
+VIEW_CACHE = Path(tempfile.gettempdir()) / "dashboard-view"  # shortcut: 지우지 않고 쌓인다, 커지면 오래된 것부터 지우기
+
+
+def _kicad_pdf(f, tmp):
+    # kicad-cli가 원본 폴더에 잠금 파일을 잠깐 만들어 작업 중인 에이전트와 부딪칠 수 있다 → 사본에서 변환
+    # shortcut: 같은 폴더의 하위 시트만 복사한다, 하위 폴더에 시트를 두는 프로젝트가 생기면 폴더째 복사로 바꾼다
+    for g in f.parent.iterdir():
+        if g.suffix.lower() in (".kicad_sch", ".kicad_pro") or g == f or g.name.endswith("-lib-table"):
+            shutil.copy2(g, tmp)
+    subprocess.run([KICAD_CLI, *KICAD[f.suffix.lower()], "-o", str(tmp / "view.pdf"), str(tmp / f.name)],
+                   capture_output=True, timeout=25, check=True)
+    return tmp / "view.pdf"
+
+
+def _step_mesh(f, tmp):
+    """STEP → 3D 보기용 본문: uint32 [바디 수, 꼭짓점 수, 색인 수, 바디별 색인 수…] + float32 좌표 + uint32 색인."""
+    subprocess.run([STEP_CLI, "run", "--in", str(f), "--out", str(tmp / "m.obj"), "--quiet"],
+                   capture_output=True, timeout=25, check=True)
+    pos, idx, counts = array("f"), array("I"), []
+    with open(tmp / "m.obj", encoding="utf-8", errors="replace") as fh:
+        for line in fh:
+            if line.startswith("v "):
+                pos.extend(map(float, line.split()[1:4]))
+            elif line.startswith("f "):
+                v = [int(t.split("/")[0]) - 1 for t in line.split()[1:]]
+                for k in range(1, len(v) - 1):  # 삼각형이 아니면 부채꼴로 나눈다
+                    idx.extend((v[0], v[k], v[k + 1]))
+            elif line.startswith("o "):
+                counts.append(len(idx))
+    counts = [b - a for a, b in zip(counts, counts[1:] + [len(idx)])] or [len(idx)]
+    if not idx or max(idx) >= len(pos) // 3:
+        raise ValueError("빈 모델이거나 색인이 맞지 않음")
+    out = tmp / "view.bin"
+    out.write_bytes(array("I", [len(counts), len(pos) // 3, len(idx), *counts]).tobytes() + pos.tobytes() + idx.tobytes())
+    return out
+
+
+CONVERT = {".kicad_sch": _kicad_pdf, ".kicad_pcb": _kicad_pdf, ".step": _step_mesh, ".stp": _step_mesh}
+
+
+def _converted(f):
+    """바꿔서 보여 주는 파일의 본문. 실패하면 None. 같은 내용이면 전에 만든 것을 다시 쓴다."""
+    st = f.stat()
+    out = VIEW_CACHE / hashlib.sha1(f"1|{f}|{st.st_mtime_ns}|{st.st_size}".encode()).hexdigest()
+    if not out.is_file():
+        with tempfile.TemporaryDirectory() as tmp:
+            try:
+                made = CONVERT[f.suffix.lower()](f, Path(tmp))
+                VIEW_CACHE.mkdir(exist_ok=True)
+                shutil.move(made, out)  # 다 만든 것만 보관함에 넣는다
+            except (OSError, ValueError, subprocess.SubprocessError):
+                return None
+    return read_bytes(out)
 
 
 def _art_file(root, project, path):
@@ -285,7 +352,10 @@ def artifact(root, project, rid, n):
     if not isinstance(arts, list) or not 0 <= n < len(arts) or not isinstance(arts[n], dict):
         return None
     f = _art_file(root, project, arts[n].get("path"))
-    return (read_bytes(f), VIEWABLE[f.suffix.lower()][1]) if f else None
+    if not f:
+        return None
+    body = _converted(f) if f.suffix.lower() in CONVERT else read_bytes(f)
+    return (body, VIEWABLE[f.suffix.lower()][1]) if body else None
 
 
 def agent_detail(repo, ref, name, reg):

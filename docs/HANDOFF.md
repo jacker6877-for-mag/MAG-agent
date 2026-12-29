@@ -55,7 +55,6 @@
 14. **정리 소항목** — 루트 `fusion_hang_*.png` 5개(삭제는 사용자 승인), 프롬프트 감사 잔여 2건(`parts.md:82`의 형식 기준 파일이 git 제외 `projects/`에 있음, 사용자 수준 kicad 서브에이전트와 sch의 잠금 파일 규칙 충돌 가능), 체크리스트 보류 6항목(IP 시험·EVT/DVT/PVT·안전·수명·보안·유해물질, 필요할 때 추가). 선행: 없음. 완료: 항목별 처리. (L474, L508, L506)
 15. **병합된 `claude/*` 브랜치·워크트리 정리** — 사용자 결정 필요(삭제). 대상: `git branch --merged master`. 완료: `master`·`<에이전트>-core`·진행 중 브랜치만 남음.
 16. **통합 개발환경(탭 프로그램) 설계** — 창 넣기 시험 끝(12-28), 다음은 설계 문서. 경과·결정: `docs/research/2026-12-28_embed-spike/README.md`
-17. **기구 도구에 SolidCraft 추가·Fusion과 설계 이동** — 결정 12-29: 히스토리는 중립 원본에서 재생성, 옵션은 spec `mechanical.cad_tool`. 형식 확인 끝(히스토리 파일 직접 호환 안 됨, STEP 양방향 확인). 계획 `docs/superpowers/plans/2026-12-29-mech-solidcraft-tool.md`(7개 작업), 사용자 검토 뒤 구현. 경과: 보관 파일 끝 "2026-12-29 SolidCraft 형식 확인"
 
 ## 5-1. 완료 이력
 - 11-28~12-21 요구사항 1단계, 게시판, parts 실측 5차, mech C2 확정(PR #1~#4), 회로·PCB 4분할(PR #5), 대시보드(PR #7·#8), 배선 수정 1~38, 감시(PR #9). 줄마다의 이력은 보관 파일 끝 "5-1에서 줄인 이력 원문" (L28~L441)
@@ -66,6 +65,7 @@
 - 12-26~27 spec v2·v3(PR #13·#14), 디버그 커넥터 필수, 기구 잔여 확인, 회로 정의 소정리, 부품 근거 묶음 16개, PR #16, interview-test 배터리 감지·마감, `sch-verify` 근거 묶음 개정. 줄마다의 이력은 보관 파일 끝 "5-1에서 줄인 이력 원문 (12-26~27)"
 - 12-29 PR #17(`main-core` → `master`, interview-test 회로·PCB 마감·풋프린트 3D 모델) 병합 3688b56. 저장소 이름 `MAG-agent`, 폴더 `00. MAG-agent`로 변경(경로 수정·시험 30개 통과·`master` push). 경과: 보관 파일 끝 "2026-12-29 이름 변경"
 - 12-29 `sch-verify-core`(근거 묶음 판정 개정) `master` 병합 5fd5435. 12번 소항목 상태 확인, `sch_check`가 멈출 때 옛 결과 파일이 남던 것 수정 83a04ae(`sch-pcb-core` → `master`)
+- 12-29 옛 17번 SolidCraft 추가(`scripts/cad.py`, `docs/evaluations/2026-12-29_solidcraft-tool.md`). 남은 한계(단면 호 뒤집힘 등): 보관 파일 끝
 
 ## 6. 참고: 사용자 환경
 - Windows PC, KiCad 10.0, Fusion 360, ESP-IDF, VS Code, GitHub, Notion, Synology NAS(Git 활용 검토), DDNS 보유

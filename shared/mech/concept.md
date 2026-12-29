@@ -8,6 +8,7 @@
 1. 설계 방식이 **기초부터 다른** 3안을 정한다. 겉모양만 다른 변형은 안 된다. 다음 중 적어도 하나가 서로 달라야 한다:
    부품 분할(상·하 / 슬리브+캡 / 트레이+캡 등), 체결 방식(나사 / 스냅 / 슬라이드 / 자석), 모듈 간 결합·정렬 방식, 외형 언어(각진 / 라운드).
 2. 각 안을 **Fusion 360**으로 모델링해 등각 이미지를 만든다 (T-REQ-003에서 build123d·Blender와 비교 후 채택, 2026-11-27).
+   - 시안은 fusion으로만 만든다(`example_concepts.py`의 SolidCraft판이 없다. spec `mechanical.cad_tool`과 무관).
    - 치수는 `00-Spec/_temp/<task_id>/params.json` 한 파일에 모은다 (spec 출처·가정값 표시).
    - 형상 스크립트는 `scripts/fusion/example_concepts.py`를 `_temp/<task_id>/fusion/concepts.py`로 복사해 형상 함수만 바꾼다.
      부품마다 컴포넌트 하나, 스케치·돌출·필렛·쉘·컷으로 만든다. 이 스크립트가 히스토리 기구 파일의 원본이다.

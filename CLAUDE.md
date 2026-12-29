@@ -107,7 +107,7 @@
 ## 도구 (로컬 PC)
 - `scripts/ds_figure.py` — 데이터시트 표·글자·그림 읽기(`extract`·`tables`·`text`·`find`·`page`·`crop`), 모든 에이전트 사용
 - KiCad 10.0 + MCP 서버 2개(`kicad`, `kicad-mcp-pro`) — 기능이 겹친다. 게시판 에이전트에는 `shared/bus/agents.yaml`의 `mcp_config`로 필요한 것만 노출한다 (sch는 `kicad` 하나)
-- Fusion 360 (STEP만 출력, 요청 시에만 구속 없는 히스토리 모델), ESP-IDF, VS Code, Codex(교차 검증)
+- 기구 도구 `python scripts/cad.py`(Fusion 360 / SolidCraft, spec `mechanical.cad_tool`, 차이 표 `shared/mech/detail.md`). Fusion 360 (STEP만 출력, 요청 시에만 구속 없는 히스토리 모델), ESP-IDF, VS Code, Codex(교차 검증)
 
 ## graphify
 

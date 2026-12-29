@@ -4,7 +4,7 @@
 sch가 배치 끝(배선 전)에 요청하는 중간 확인도 같은 절차다 [D27].
 
 1. `<P>/01-Case/_temp/<task_id>/steps.json`에 케이스(`CASE_<이름>`)·PCB(`PCB_<이름>`)·표준 부품(`BOLT_...`)을 올린다.
-2. `python scripts/fusion/measure.py <steps.json> <measure.json>` → `python scripts/mech_check.py <measure.json> <check.json>`. 종료 코드 3(사용자 문서 열림)은 `blocked`.
+2. `python scripts/cad.py measure <steps.json> <measure.json>` → `python scripts/mech_check.py <measure.json> <check.json>`. 종료 코드 3(사용자 문서 열림, Fusion만)은 `blocked`. 도구별 차이(명령 시간 제한 등)는 `shared/mech/detail.md` "기구 도구별 차이" 표.
 3. `fit_report.json`을 `<P>/01-Case/03-PCB/`에 쓴다: `check.json`의 요약(겹침 쌍, 틈, L1·L2 목록)과 입력 파일 경로.
 4. **통과(L1 없음)**: `status: done`, `artifacts[]`에 `{type: fit_report, path: 01-Case/03-PCB/fit_report.json, summary}`.
 5. **실패 = 조립 이슈**: 한쪽을 자동으로 고치지 않는다 [D11]. 간섭 위치 이미지와 원인, 두 안과 영향을 `approvals[]`(`id: fit-decision`)로 올리고 `needs_approval`:

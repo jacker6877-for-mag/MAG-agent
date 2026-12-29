@@ -111,6 +111,7 @@ sections:
       - {id: appearance, required: false, multi: true, q: "외관 사양 요구는?", options: ["색상·마감 지정", 로고·각인, "라벨 (인증 마크·시리얼 위치)", 포장], note: "인증 마크·시리얼 라벨 위치는 기구 에이전트가 확보. 고른 항목만 세부를 묻는다"}
       - {id: material, required: false, q: "외관 소재 선호는?", options: [플라스틱 사출, 알루미늄, "3D프린팅만", 미정]}
       - {id: manufacturing, required: false, q: "케이스 제조 방식·핵심 공차는?", options: ["3D프린팅 (±0.2mm 수준)", 사출, 판금·CNC, 미정], note: "M5. 공차 수치는 업체 사양을 sources에 남긴다. 결합면·커넥터 개구부·고정 패턴이 핵심 공차"}
+      - {id: cad_tool, required: false, q: "기구 설계 도구는?", options: [Fusion 360, SolidCraft], note: "spec에는 fusion / solidcraft로 적는다. 묻지 않았으면 키를 쓰지 않는다(기본 fusion)"}
       - {id: service, required: false, q: "분해·부품 교체가 필요한가요?", options: ["분해 불필요 (접착·초음파 가능)", "나사로 분해 가능", "배터리 등 일부만 교체", 미정], note: "M3. 체결 방식(나사·스냅·접착)을 정함"}
       - {id: cable_entry, required: false, when: "외부 케이블 연결이 있을 때", q: "케이블 진입 위치·방향은?", options: [측면, 후면, 하면, 미정], note: "M4. 굽힘 반경·커넥터 공차·PCB-벽 간격은 기구 에이전트가 검토"}
       - {id: concept, required: true, when: "size 결정 후", q: "기구 콘셉트 3안 중 어느 방향인가요?", options: [A안, B안, C안, 섞기/새 안], note: "SKILL.md 2단계 '기구 콘셉트 3안' — 등각 이미지를 먼저 보여준 뒤 묻는다"}

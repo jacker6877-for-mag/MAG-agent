@@ -1,4 +1,4 @@
-"""pcb_place.py load·fixed 시험. KiCad 10 파이썬(pcbnew)이 없으면 건너뛴다.
+"""pcb_place.py 시험. KiCad 10 파이썬(pcbnew)이 없으면 건너뛴다.
     python -m unittest scripts.test_pcb_place
 """
 import json
@@ -44,6 +44,63 @@ for f in b.GetFootprints():
         "rot": f.GetOrientationDegrees(), "locked": f.IsLocked(), "nets": [p.GetNetname() for p in f.Pads()]}
 out["_edge"] = sum(1 for d in b.GetDrawings() if d.GetLayer() == pcbnew.Edge_Cuts)
 print(json.dumps(out))"""
+
+
+class GuideCheckTest(unittest.TestCase):
+    """PL-GUIDE·plan_gaps 순수 함수 시험 (보드 파일 없이)"""
+    @classmethod
+    def setUpClass(cls):
+        try:
+            import pcbnew  # noqa: F401  (없으면 pcb_place가 import 때 다시 실행·종료한다)
+        except ImportError:
+            raise unittest.SkipTest("pcbnew 없음")
+        import yaml
+        from scripts import pcb_place
+        cls.tool = pcb_place
+        cls.lim = yaml.safe_load(pcb_place.LIMITS.read_text(encoding="utf-8"))
+
+    def check(self, blocks, c1_xy=(1.5, 0.0), c1_top=True, deviations=()):
+        part = lambda xy, top: {"xy": xy, "top": top, "rot": 0, "locked": False, "hole": False, "no_courtyard": False,
+                                "value": "", "pads": [("1", *xy, "N1")],
+                                "polys": [[(xy[0] + dx, xy[1] + dy) for dx, dy in ((-.3, -.3), (.3, -.3), (.3, .3), (-.3, .3))]]}
+        parts = {"U1": part((0.0, 0.0), True), "C1": part(c1_xy, c1_top)}
+        outline = [(-10, -10), (10, -10), (10, 10), (-10, 10)]
+        out = {}
+        for it in self.tool.run_check(outline, parts, blocks, [], self.lim, deviations)[0]:
+            out.setdefault(it["id"], []).append(it)
+        return out
+
+    def test_pl_guide(self):
+        c = {"guideline": "X1/cap_close", "for": "U1", "kind": "near", "part": "C1", "near": "U1.1", "max_mm": 2.0, "side": "same"}
+        with_ = lambda **kw: [{"id": "chg", "refs": ["U1", "C1"], "constraints": [{**c, **kw}]}]
+        blocks = with_()
+        item = self.check(blocks, c1_xy=(3.0, 0.0))["PL-GUIDE"][0]   # U1.1은 (0,0), C1 패드 중심 3.0
+        self.assertEqual((item["pass"], item["level"], item["value"], item["limit"]), (False, "L2", 3.0, 2.0))
+        self.assertEqual(self.check(blocks).get("PL-GUIDE", []), [])   # 통과는 항목 없음(개수만)
+        self.assertEqual(self.check(blocks, c1_top=False)["PL-GUIDE"][0]["value"], "다른 면")
+        side = with_(kind="same_side", near="U1", side=None, max_mm=None)
+        self.assertEqual(self.check(side, c1_xy=(5.0, 0.0)).get("PL-GUIDE", []), [])   # 거리는 안 본다
+        self.assertEqual(self.check(side, c1_top=False)["PL-GUIDE"][0]["value"], "다른 면")
+        self.assertEqual(self.check(with_(part="C9"))["PL-GUIDE"][0]["value"], "부품 없음")
+        self.assertEqual(self.check(with_(near="U1.9"))["PL-GUIDE"][0]["value"], "핀 없음")
+        self.assertEqual(self.check(with_(kind="manual")).get("PL-GUIDE", []), [])
+
+        t = "X1/cap_close C1→U1.1"
+        dev = lambda reason, cid="PCB-LAYOUT-GUIDE": [{"id": cid, "target": t, "reason": reason}]
+        ok = lambda d: self.check(blocks, c1_xy=(3.0, 0.0), deviations=d)["PL-GUIDE"][0]["pass"]
+        self.assertFalse(ok(dev("기구 고정이라 불가")))
+        self.assertFalse(ok(dev("사용자 수락 2026-12-30: 커넥터 고정", "PL-GUIDE")))
+        self.assertTrue(ok(dev("사용자 수락 2026-12-30: 커넥터 고정")))
+
+    def test_plan_gaps(self):
+        blocks = [{"id": "chg", "constraints": [{"guideline": "X1/cap_close", "part": "C1", "near": "U1.1"}]}]
+        plan = {"groups": [{"name": "chg", "anchor": "U1", "parts": {"C1": {"dx": 1, "dy": 0}}}]}
+        self.assertEqual(self.tool.plan_gaps(plan, blocks), ["X1/cap_close (C1)"])
+        plan["groups"][0]["guides"] = ["X1/cap_close"]
+        self.assertEqual(self.tool.plan_gaps(plan, blocks), [])
+        loose = [{"constraints": [{"guideline": "X1/loop", "for": "U9", "kind": "manual"}]}]   # 낱개: 최상위 guides
+        self.assertEqual(self.tool.plan_gaps(plan, loose), ["X1/loop (U9)"])
+        self.assertEqual(self.tool.plan_gaps({**plan, "guides": ["X1/loop"]}, loose), [])
 
 
 @unittest.skipUnless(KICAD_PY.exists(), "KiCad 10 파이썬 없음")
@@ -110,6 +167,16 @@ class PcbPlaceTest(unittest.TestCase):
 
         plan.write_text("parts: {C1: {x: 10.0, y: 8.0, rot: 0}}", encoding="utf-8")
         self.run_tool("apply", plan, self.pcb)
+
+        guided = d / "guided.yaml"   # 지침 제약을 다루지 않은 계획: 보드를 쓰지 않는다
+        guided.write_text("blocks: [{id: b, constraints: [{guideline: X1/cap_close, for: R1, kind: near, "
+                          "part: C1, near: R1.1, max_mm: 2.0}]}]", encoding="utf-8")
+        before = self.pcb.stat().st_mtime_ns
+        code, out = self.run_tool("apply", plan, self.pcb, "--blocks", guided)
+        self.assertEqual((code, self.pcb.stat().st_mtime_ns), (3, before), out)
+        self.assertIn("X1/cap_close (C1)", out)
+        plan.write_text("guides: [X1/cap_close]\nparts: {C1: {x: 10.0, y: 8.0, rot: 0}}", encoding="utf-8")
+        self.assertEqual(self.run_tool("apply", plan, self.pcb, "--blocks", guided)[0], 0)
         code, _ = chk("--svg", d / "p.svg")
         res = json.loads((d / "c.json").read_text(encoding="utf-8"))
         self.assertEqual((code, res["summary"]["pass"], res["summary"]["counts"]["PL-FIXED"]), (0, True, {"pass": 1, "fail": 0}), res)

@@ -3,7 +3,7 @@
   python scripts/pcb_place.py load  <netlist.xml> <board.kicad_pcb>
   python scripts/pcb_place.py fixed <interface.yaml> <board.kicad_pcb> [--board main] [--map LED1=D501,LED2=D502]
 
-  python scripts/pcb_place.py apply <placement.yaml> <board.kicad_pcb>
+  python scripts/pcb_place.py apply <placement.yaml> <board.kicad_pcb> [--blocks blocks.yaml]
   python scripts/pcb_place.py check <board.kicad_pcb> [--blocks blocks.yaml] [--interface interface.yaml]
                                     [--placement placement.yaml] [--board main] [--limits <yaml>]
                                     [-o place_check.json] [--svg 배치.svg]
@@ -17,9 +17,11 @@ fixed : interface.yaml의 외곽·조립 홀·고정 부품을 놓고 잠근다.
 좌표  : interface(Y 위 +, 원점 = PCB 좌하단) → KiCad (ORIGIN.x + x, ORIGIN.y − y). 회전은 둘 다 반시계.
         고정 부품의 위치 = 랜드 패턴(패드) 바깥 사각형 중심 (shared/contracts/interface.md).
 apply : placement.yaml(덩어리 = 기준 부품 + 상대 좌표, 낱개)의 좌표를 적용한다. 잠긴 부품은 옮기지 않는다.
+        --blocks가 있으면 지침 제약(constraints)의 지침이 계획의 guides에 다 적혔는지 먼저 본다. 빠지면 보드를 쓰지 않고 종료 코드 3.
 check : 배치 검사(겹침·외곽·고정 부품 대조·금지 영역 L1, 간격·place_near·블록 뭉침·회전·면 L2)와 연결선 지표.
         부품 간 0.5mm는 둘 다 큰 부품(패드 3개 이상·홀)이고 다른 블록일 때만, 나머지는 겹치지만 않으면 통과.
-        --placement의 deviations에 사유가 적힌 L2 위반은 통과로 친다. 기준값은
+        --placement의 deviations에 사유가 적힌 L2 위반은 통과로 친다. 지침 제약(PL-GUIDE, near·same_side)은
+        id PCB-LAYOUT-GUIDE의 사유가 "사용자 수락"으로 시작할 때만 통과. 기준값은
         shared/pcb/place_limits.yaml. 통과하면 종료 코드 0, 아니면 1. --svg로 배치 그림(위반은 빨강).
 pins  : 핀 재배정 제안. pin_candidates.yaml({ref, nets: [{net, candidates: [핀 번호…]}]})의 후보 안에서
         핀 → 상대 부품 거리 합이 줄어드는 자리 바꿈만 낸다. 보드도 회로도도 고치지 않는다(반영은 sch.revise 요청).
@@ -416,14 +418,32 @@ def cmd_pins(pcb, cand_path, out_path=None, min_gain=1.0):
 
 # ---------- apply ----------
 
-def cmd_apply(placement, pcb):
+def plan_gaps(plan, blocks):
+    """지침 제약 가운데 계획이 다루지 않은 것. 부품이 속한 덩어리의 guides, 낱개면 plan의 guides에 지침이 있어야 한다"""
+    gaps = []
+    for b in blocks:
+        for c in b.get("constraints") or []:
+            ref = c.get("part") or c.get("for")
+            mine = [g for g in plan.get("groups") or [] if ref == g.get("anchor") or ref in (g.get("parts") or {})]
+            if c["guideline"] not in [x for g in mine or [plan] for x in g.get("guides") or []]:
+                gaps.append(f"{c['guideline']} ({ref})")
+    return list(dict.fromkeys(gaps))
+
+
+def cmd_apply(placement, pcb, blocks_path=None):
     """placement.yaml → PCB. 좌표는 interface mm, 부품 위치 = 패드 바깥 사각형 중심.
     groups: [{name, anchor: U5, x, y, rot, parts: {C1: {dx, dy, rot}}}]  덩어리: 기준 부품 + 상대 좌표(덩어리 rot 0일 때)
     parts:  {R9: {x, y, rot}}                                            낱개
     deviations: [{id, target, reason}]                                   일부러 어긴 L2 (check --placement가 읽는다)
+    guides: [<mpn>/<지침 id>]                                            덩어리마다, 낱개 몫은 최상위. 배치에서 다룬 지침
     잠긴(기구 고정) 부품은 옮기지 않고 locked로 알린다. 단, 덩어리의 기준 부품이 잠겨 있으면 그 자리를 기준으로 쓴다."""
     check_lock(pcb)
     plan = yaml.safe_load(Path(placement).read_text(encoding="utf-8")) or {}
+    if blocks_path:
+        gaps = plan_gaps(plan, (yaml.safe_load(Path(blocks_path).read_text(encoding="utf-8")) or {}).get("blocks") or [])
+        if gaps:
+            print("계획의 guides에 없는 지침 (보드를 쓰지 않음):\n  " + "\n  ".join(gaps), file=sys.stderr)
+            sys.exit(3)
     board = pcbnew.LoadBoard(pcb)
     fps = {f.GetReference(): f for f in board.GetFootprints()}
     want = {r: (v["x"], v["y"], v.get("rot", 0)) for r, v in (plan.get("parts") or {}).items()}
@@ -555,7 +575,7 @@ def run_check(outline, parts, blocks, iface_parts, lim, deviations=(), keepouts=
     big = lambda r: parts[r]["hole"] or len(parts[r]["pads"]) > lim["small_max_pads"]
 
     def add(cid, level, target, value, limit, ok, **more):
-        if not ok and level == "L2" and (cid, target) in why:   # 사유를 적은 L2 위반은 통과 (placement.yaml deviations)
+        if not ok and level == "L2" and cid != "PL-GUIDE" and (cid, target) in why:   # 사유를 적은 L2 위반은 통과 (placement.yaml deviations)
             ok, more = True, {**more, "reason": why[(cid, target)]}
         counts.setdefault(cid, [0, 0])[0 if ok else 1] += 1
         if not ok or more:
@@ -654,6 +674,33 @@ def run_check(outline, parts, blocks, iface_parts, lim, deviations=(), keepouts=
             d = round(min(math.dist(a[1:3], t[1:3]) for a in parts[pn["part"]]["pads"] for t in tgt), 3)
             near_d.setdefault(pn["near"], []).append((pn["part"], d))
             add("PL-NEAR", "L2", f"{pn['part']}→{pn['near']}", d, lim["near_max"], d <= lim["near_max"])
+    # 지침 제약(blocks.yaml constraints): 도구가 재는 것은 near·same_side. 없는 부품·핀은 건너뛰지 않고 실패
+    for b in blocks:
+        for c in b.get("constraints") or []:
+            if c.get("kind") not in ("near", "same_side"):
+                continue
+            part, near = c.get("part"), str(c.get("near"))
+            ref, _, pin = near.partition(".")
+            target = f"{c['guideline']} {part}→{near}"
+            limit = c.get("max_mm", lim["near_max"]) if c["kind"] == "near" else "같은 면"
+            if part not in parts or ref not in parts:
+                value, ok = "부품 없음", False
+            elif part in unplaced or ref in unplaced:   # PL-UNPLACED가 이미 잡는다
+                continue
+            else:
+                tgt = [x for x in parts[ref]["pads"] if not pin or x[0] == pin]
+                if not tgt:
+                    value, ok = "핀 없음", False
+                elif (c.get("side") == "same" or c["kind"] == "same_side") and parts[part]["top"] != parts[ref]["top"]:
+                    value, limit, ok = "다른 면", "같은 면", False
+                elif c["kind"] == "near":
+                    value = round(min(math.dist(a[1:3], t[1:3]) for a in parts[part]["pads"] for t in tgt), 3)
+                    ok = value <= limit
+                else:
+                    value, ok = "같은 면", True
+            reason = str(why.get(("PCB-LAYOUT-GUIDE", target), ""))
+            accepted = not ok and reason.startswith("사용자 수락")   # 다른 사유로는 통과하지 않는다
+            add("PL-GUIDE", "L2", target, value, limit, ok or accepted, **({"reason": reason} if accepted else {}))
     # PCB-S10: 같은 핀에 붙는 캡은 작은 값이 더 가깝다
     for near, lst in near_d.items():
         caps = sorted((cap_value(parts[r]["value"]), d, r) for r, d in lst if r[0] == "C" and cap_value(parts[r]["value"]))
@@ -706,7 +753,7 @@ def cmd_check(pcb, argv):
 
 def draw_svg(path, outline, parts, flat, items):
     """배치 그림: 외곽, courtyard(고정 회색·자유 파랑·위반 빨강), 부품 번호, 연결선"""
-    bad = {r for it in items if not it["pass"] for r in str(it["target"]).replace("→", "-").split("-")}
+    bad = {r for it in items if not it["pass"] for r in str(it["target"]).replace("→", "-").replace(" ", "-").split("-")}
     pts = outline + [p for q in parts.values() for poly in q["polys"] for p in poly]
     x0, y0, x1, y1 = min(p[0] for p in pts) - 2, min(p[1] for p in pts) - 2, max(p[0] for p in pts) + 2, max(p[1] for p in pts) + 2
     P = lambda poly: " ".join(f"{x - x0:.2f},{y1 - y:.2f}" for x, y in poly)
@@ -731,7 +778,7 @@ def main(argv):
         cmd_fixed(argv[1], argv[2], opt("--board", "main"),
                   dict(kv.split("=") for kv in opt("--map", "").split(",") if kv))
     elif len(argv) >= 3 and argv[0] == "apply":
-        cmd_apply(argv[1], argv[2])
+        cmd_apply(argv[1], argv[2], argv[argv.index("--blocks") + 1] if "--blocks" in argv else None)
     elif len(argv) >= 5 and argv[0] == "pinmap" and argv[3] == "-o":
         cmd_pinmap(argv[1], argv[2], argv[4])
     elif len(argv) >= 4 and argv[0] == "pins" and argv[2] == "--candidates":

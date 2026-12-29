@@ -3,9 +3,9 @@
 도구: --tool, 없으면 인자 경로가 든 projects/<이름>/00-Spec/spec.yaml의 mechanical.cad_tool, 그것도 없으면 fusion
 비교: python scripts/cad.py compare <a.step> <b.step> [--tol 0.01] [--json out.json]
   두 도구가 낸 STEP을 SolidCraft 명령줄로 재서 최상위 컴포넌트 이름으로 짝지어 비교한다(몸체 이름은 보지 않는다).
-  범위: 컴포넌트별 몸체 수·부피·겉넓이·경계 상자·무게중심. 이 값이 모두 같은 다른 형상은 잡지 못한다.
+  두께 0 랜드 면(LAND_ 컴포넌트)은 뺀다. 범위: 컴포넌트별 몸체 수·부피·겉넓이·경계 상자·무게중심. 이 값이 모두 같은 다른 형상은 잡지 못한다.
   0 같음, 1 다름, 2 실패. 허용: bbox·무게중심 tol, 부피 tol×겉넓이, 겉넓이 4×tol×√겉넓이
-종료 코드: 실행기의 것 그대로 (0 통과, 1 검사 불일치, 2 도구·생성 실패, 3 사용자 문서 열림 — Fusion만)
+종료 코드: 실행기의 것 그대로 (0 통과, 1 크기 검사 불일치(part)·형상 스크립트 오류(build), 2 도구·입력·생성 실패, 3 사용자 문서 열림 — Fusion만)
 """
 import argparse
 import json
@@ -67,7 +67,15 @@ def groups(step):
     res = sc.run([{"command": "component.list", "params": {"bodies": True}},
                   {"command": "inspect.measure", "params": {"names_only": True}},
                   {"command": "inspect.measure", "params": {}}], inp=Path(step).resolve())
-    components, named, bodies = res[0]["components"], res[1]["bodies"], res[2]["bodies"]
+    components = res[0]["components"]
+    # Fusion 부품 STEP의 두께 0 랜드 면은 SolidCraft STEP에 없으므로 빼고 본다(section.py와 같은 규칙)
+    land = {c["id"] for c in components if c["name"].startswith("LAND_")}
+    land_bodies = {d for c in components if c["id"] in land for d in c["bodies"]}
+    for c in components:
+        c["children"] = [o for o in c["children"] if o["component"] not in land]
+    named = [b for b in res[1]["bodies"] if b["definition"] not in land_bodies]
+    definition = {b["name"]: b["definition"] for b in named}
+    bodies = [b for b in res[2]["bodies"] if b["name"] in definition]
     if not bodies:
         raise ValueError(f"몸체 없음: {step}")
     owner = owners([(b["name"], b["definition"], None) for b in named], components)
@@ -78,11 +86,10 @@ def groups(step):
     single = not chain[-1]["children"]
     # 갈래 옆의 루트 몸체는 이름표가 문서 이름이 되므로 고정 이름으로 묶는다
     root = set() if single else {d for c in chain for d in c["bodies"]}
-    definition = {b["name"]: b["definition"] for b in named}
     out = {}
     for b in bodies:
         name = "(루트)" if definition[b["name"]] in root else owner[b["name"]][0]
-        out.setdefault(name, []).append({"count": 1, "volume": b.get("volume_mm3", 0),  # 열린 면 몸체는 부피가 없다
+        out.setdefault(name, []).append({"count": 1, "volume": b.get("volume_mm3") or 0,  # 열린 면 몸체는 null
                                          "area": b["area_mm2"], "bbox": b["bbox"], "com": b.get("center_of_mass")})
     return single, {k: merge(v) for k, v in out.items()}
 
@@ -125,8 +132,8 @@ def compare_main(args):
             Path(o.json).write_text(json.dumps(res, ensure_ascii=False, indent=1), encoding="utf-8")
     except SystemExit as e:
         return e.code
-    except (sc.ScError, OSError, KeyError, ValueError) as e:
-        print(f"STEP 비교 실패: {' '.join(str(e).split())}", file=sys.stderr)
+    except Exception as e:  # 추적 오류의 종료 코드 1이 "다름"으로 읽히지 않게
+        print(f"STEP 비교 실패: {type(e).__name__} {' '.join(str(e).split())}", file=sys.stderr)
         return 2
     if res["same"]:
         print(f"같음: 컴포넌트 {count}개 (몸체 수·부피·겉넓이·경계 상자·무게중심 비교, 허용 {o.tol} mm)")

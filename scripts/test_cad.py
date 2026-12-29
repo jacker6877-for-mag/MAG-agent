@@ -142,7 +142,7 @@ def holed(path, x, y):
     return str(path)
 
 
-def plates(path, comps):
+def plates(path, comps, extra=()):
     """comps: [(컴포넌트, 몸체 이름, x)] 10x5x2 판을 만들어 STEP으로 낸다. 컴포넌트가 None이면 루트에 몸체만."""
     cmds = []
     for comp, body, x in comps:
@@ -152,7 +152,7 @@ def plates(path, comps):
                                                         "name": body, "body_name": body}})
         if comp:
             cmds.append({"command": "component.activate", "params": {"component": "root"}})
-    sc.run(cmds, out=[str(path)])
+    sc.run([*cmds, *extra], out=[str(path)])
     return str(path)
 
 
@@ -172,6 +172,17 @@ class CompareTest(unittest.TestCase):
         cls.other = plates(d / "other.step", [(None, "본체1", 0)])
         cls.hole1 = holed(d / "hole1.step", 10, 10)
         cls.hole2 = holed(d / "hole2.step", 30, 20)
+        # Fusion 부품 STEP 모양: PART_ 옆에 두께 0 랜드 면(열린 면) LAND_
+        face = [{"command": "component.create", "params": {"name": "LAND_X"}},
+                {"command": "sketch.create", "params": {"plane": "XY", "name": "S"}},
+                {"command": "sketch.line", "params": {"points": [[0, 0], [3, 0], [3, 2], [0, 2]], "closed": True}},
+                {"command": "sketch.finish", "params": {}},
+                {"command": "surface.patch", "params": {"sketch": "S", "profiles": [0]}},
+                {"command": "component.activate", "params": {"component": "root"}}]
+        cls.land = plates(d / "land.step", [("PART_X", "p", 0)], face)
+        cls.part = plates(d / "part.step", [("PART_X", "p", 0)])
+        cls.sheet = plates(d / "sheet.step", [("SHEET", "p", 0)], [{**c, "params": {"name": "PANEL"}} if i == 0 else c
+                                                                  for i, c in enumerate(face)])
         cls.rooted1 = plates(d / "rooted1.step", [(None, "r", 60), ("A", "a", 0), ("B", "b", 20)])
         cls.rooted2 = plates(d / "rooted2.step", [(None, "본체9", 60), ("A", "a", 0), ("B", "b", 20)])
 
@@ -216,6 +227,17 @@ class CompareTest(unittest.TestCase):
     def test_root_bodies_beside_components(self):
         code, r = self.compare(self.rooted1, self.rooted2)
         self.assertEqual((code, r["only_a"], r["only_b"]), (0, [], []))
+
+    def test_open_face_body(self):
+        self.assertEqual(self.compare(self.sheet, self.sheet)[0], 0)
+
+    def test_land_faces_ignored(self):
+        self.assertEqual(self.compare(self.land, self.part)[0], 0)
+        self.assertEqual(self.compare(self.part, self.land)[0], 0)
+
+    def test_unexpected_error_is_2(self):
+        with mock.patch.object(cad, "compare", side_effect=TypeError("뜻밖")), contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(cad.main(["compare", self.a, self.a]), 2)
 
     def test_failure_is_2_and_clears_old_json(self):
         out = Path(self.tmp.name) / "old.json"

@@ -3,6 +3,7 @@
          [--note "REF=설명"]... [--mark "x,z,r,설명"]...
 단면 선은 평면이 지나는 솔리드를 스케치에 교차(sketch.intersect)해 구한다. line·arc·circle 밖의 곡선은
 끝점을 잇는 선분으로 그리고(끝점이 없으면 빼고) 종류와 개수를 stderr에 알린다.
+평면이 몸체의 면과 겹치면 SolidCraft가 꺾은선을 호·원으로 바꿔 돌려주므로 그 몸체만 FACE_OFF_MM 비켜 자른다.
 종료 코드: 0 = 완료(단면이 없으면 빈 JSON), 2 = SolidCraft/생성 실패(메시지는 stderr)
 """
 import argparse
@@ -15,12 +16,13 @@ import sys
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from scripts.solidcraft import measure  # noqa: E402  순서 유지: fusion 폴더가 sys.path에서 앞이어야 `import section`이 겹치지 않음
+from scripts.solidcraft import measure  # noqa: E402  measure를 먼저: 뒤의 fusion 폴더가 sys.path에서 앞이 되게
 from scripts.fusion import section as fusion_section  # noqa: E402  가져오기만으로는 Fusion을 띄우지 않는다
 
 sc, cmd = measure.sc, measure.cmd
 CHORD_MM = 0.002
-MAX_POINTS = 256  # inspect.classify_points 한 번의 한도
+# 면에서 0.001 mm까지는 호·원으로 바뀌고 0.002부터 직선이었다(0.48.1 실측)
+FACE_OFF_MM = 0.005
 
 
 def arc_points(center, radius, a0, sweep):
@@ -31,11 +33,10 @@ def arc_points(center, radius, a0, sweep):
             for i in range(n + 1)]
 
 
-def arc_candidates(center, radius, start, end):
-    """start→end의 두 호: (반시계, 시계). SolidCraft 스케치의 호는 반시계로 저장되는 것으로 실측했다."""
+def arc_from(center, radius, start, end):
+    """sketch.inspect의 호: 중심 둘레로 start에서 end까지 반시계(스케치 좌표)."""
     a0, a1 = (math.atan2(p[1] - center[1], p[0] - center[0]) for p in (start, end))
-    ccw = (a1 - a0) % (2 * math.pi) or 2 * math.pi
-    return arc_points(center, radius, a0, ccw), arc_points(center, radius, a0, ccw - 2 * math.pi)
+    return arc_points(center, radius, a0, (a1 - a0) % (2 * math.pi))
 
 
 def names(design):
@@ -97,18 +98,21 @@ def intersect(design, plane, offset, bodies):
     return sketches
 
 
-def on_boundary(design, asks):
-    """asks: [(몸체, 월드 점)] → 점마다 몸체 경계 위인지."""
-    by_body = collections.defaultdict(list)
-    for i, (body, point) in enumerate(asks):
-        by_body[body].append((i, point))
-    chunks = [(b, v[i:i + MAX_POINTS]) for b, v in by_body.items() for i in range(0, len(v), MAX_POINTS)]
-    out = [False] * len(asks)
-    if chunks:
-        res = sc.run([cmd("inspect.classify_points", body=b, points=[p for _, p in v]) for b, v in chunks], inp=design)
-        for (_, v), r in zip(chunks, res):
-            for (i, _), got in zip(v, r["results"]):
-                out[i] = got["class"] == "on"
+def cut_offsets(design, axis_index, offset, bodies):
+    """bodies: [(이름, bbox)] → {자를 위치: [이름]}. 평면과 겹치는 평면 면이 있는 몸체는 몸체 쪽으로 비킨다."""
+    faces = sc.run([cmd("model.faces", body=name) for name, _ in bodies], inp=design) if bodies else []
+    out = {}
+    for (name, bbox), res in zip(bodies, faces):
+        at = offset
+        for f in res["faces"]:
+            n = f.get("plane_normal")
+            if n and abs(n[axis_index]) > 1 - 1e-6 and abs(f["point"][axis_index] - offset) < FACE_OFF_MM:
+                face = f["point"][axis_index]
+                at = face + FACE_OFF_MM
+                if at >= bbox["max"][axis_index]:
+                    at = face - FACE_OFF_MM
+                break
+        out.setdefault(at, []).append(name)
     return out
 
 
@@ -117,10 +121,13 @@ def section(step, axis, offset):
     bodies, components = names(step)
     normal = 0 if axis == "x" else 1
     owner = owners(bodies, components)
-    crossing = [name for name, _, bbox in bodies if not owner[name][1].startswith("LAND_")
+    crossing = [(name, bbox) for name, _, bbox in bodies if not owner[name][1].startswith("LAND_")
                 and bbox["min"][normal] - 1e-6 <= offset <= bbox["max"][normal] + 1e-6]
-    lines, arcs, other = [], [], collections.Counter()  # lines: (몸체, 월드 변환, 스케치 점열), arcs: (lines 번호, 반시계, 시계)
-    for created, sketch in intersect(step, "YZ" if axis == "x" else "XZ", offset, crossing):
+    plane = "YZ" if axis == "x" else "XZ"
+    sketches = [s for at, group in cut_offsets(step, normal, offset, crossing).items()
+                for s in intersect(step, plane, at, group)]
+    lines, other = [], collections.Counter()  # lines: (몸체, 월드 변환, 스케치 점열)
+    for created, sketch in sketches:
         frame = sketch["plane"]
 
         def world(p, f=frame):
@@ -134,19 +141,13 @@ def section(step, axis, offset):
                 elif c["type"] == "circle":
                     pts = arc_points(c["center_at"], c["radius"], 0.0, 2 * math.pi)
                 elif c["type"] == "arc":
-                    pts, cw = arc_candidates(c["center_at"], c["radius"], c["start_at"], c["end_at"])
-                    arcs.append((len(lines), pts, cw))
+                    pts = arc_from(c["center_at"], c["radius"], c["start_at"], c["end_at"])
                 else:
                     other[c["type"]] += 1
                     if "start_at" not in c or "end_at" not in c:
                         continue
                     pts = [c["start_at"], c["end_at"]]
                 lines.append((body, world, pts))
-    # 중간 점이 몸체 경계 위인 쪽. 반원 둘처럼 양쪽 다 경계 위면 반시계가 맞다.
-    on = on_boundary(step, [(lines[i][0], lines[i][1](p[len(p) // 2])) for i, ccw, cw in arcs for p in (ccw, cw)])
-    for n, (i, _, cw) in enumerate(arcs):
-        if not on[2 * n] and on[2 * n + 1]:
-            lines[i] = (*lines[i][:2], cw)
     if other:
         print("직선·호·원이 아닌 곡선(선분으로 대신하거나 뺌): "
               + ", ".join(f"{k} {v}개" for k, v in other.items()), file=sys.stderr)

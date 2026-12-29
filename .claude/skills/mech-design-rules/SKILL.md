@@ -21,7 +21,7 @@ description: 사용자의 기구 설계 원칙(MECH-S01~S46)으로 Fusion 360 �
 - 체결은 M2×8 접시머리. 머리 통로 깊이는 "상판 태핑홀에 약 4mm 물림"에서 역산한다 (MECH-S30 계산식).
 
 ## 검토할 때
-- **에이전트가 만든 STEP** (게시판 작업): `mech.md`·`shared/mech/detail.md` 절차대로 `measure.py` → `mech_check.py`, 단면도는 `scripts/fusion/section.py <조립 STEP>`. 사용자 문서를 건드리지 않는다 (D23).
+- **에이전트가 만든 STEP** (게시판 작업): `mech.md`·`shared/mech/detail.md` 절차대로 `measure.py` → `mech_check.py`, 단면도는 `python scripts/cad.py section <조립 STEP> <out.svg>`. 사용자 문서를 건드리지 않는다 (D23).
 - **사용자가 Fusion에 열어 둔 기존 모델** (대화형 검토, 사용자가 요청할 때만): 읽기 전용 도구 `scripts/fusion/model_review.py`.
   1. 구조: `python scripts/fusion/model_review.py structure --out <작업폴더>/structure.json` — 부품, 피처, 스케치 치수, 홀.
   2. 맞닿는 곳마다 단면: `python scripts/fusion/model_review.py section --axis x --at <mm> --out <작업폴더>/sec.json [--match 이름1,이름2]`

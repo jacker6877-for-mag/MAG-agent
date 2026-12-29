@@ -126,8 +126,12 @@ def run(_context):
             before = {root.occurrences.item(i).entityToken for i in range(root.occurrences.count)}
             im.importToTarget(im.createSTEPImportOptions(s["step"]), root)
             for i in range(root.occurrences.count):
-                if root.occurrences.item(i).entityToken not in before:
-                    root.occurrences.item(i).component.name = s["name"]
+                occ = root.occurrences.item(i)
+                if occ.entityToken not in before:
+                    kids = occ.childOccurrences  # SolidCraft 단품 STEP: 뿌리 아래 같은 이름이 한 겹 더 있어, 그대로 두면 Fusion이 "이름 (1)"로 바꾼다
+                    if kids.count == 1 and kids.item(0).component.name == s["name"]:
+                        kids.item(0).component.name = s["name"] + "_1"
+                    occ.component.name = s["name"]
         print("MEASURE:" + json.dumps(measure(design)))
     finally:
         doc.close(False)

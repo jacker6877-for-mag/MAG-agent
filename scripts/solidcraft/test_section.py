@@ -23,14 +23,22 @@ def component(name, *commands):
     return [cmd("component.create", name=name), *commands, cmd("component.activate", component="root")]
 
 
+# XZ 스케치 좌표 (y = -z)
+TONGUE = [[0, 0], [-2.65, 0], [-2.85, -0.2], [-2.85, -0.5], [-2.65, -0.7], [0, -0.7]]
+OCTAGON = [[5 * math.cos(i * math.pi / 4), 5 * math.sin(i * math.pi / 4)] for i in range(8)]
+
+
+def prism(points):
+    return [cmd("sketch.create", plane="XZ"), cmd("sketch.line", points=points, closed=True), cmd("sketch.finish"),
+            cmd("solid.extrude", distance=10, operation="new")]
+
+
 class ArcTest(unittest.TestCase):
-    def test_arc_side_follows_boundary(self):
-        arc = ([0, 0], 1.0, [1, 0], [0, 1])  # 중심, 반지름, 시작, 끝
-        for on_boundary, mid_y in ((lambda p: p[1] > 0, 0.707), (lambda p: p[1] < 0, -0.707)):
-            a, b = section.arc_candidates(*arc)
-            got = a if on_boundary(a[len(a) // 2]) else b
-            self.assertAlmostEqual(got[len(got) // 2][1], mid_y, delta=0.07)
-            self.assertEqual([[round(v, 6) + 0 for v in p] for p in (got[0], got[-1])], [[1, 0], [0, 1]])
+    def test_arc_is_counterclockwise_from_start(self):
+        for start, end, mid in (([1, 0], [0, 1], [0.707, 0.707]), ([0, 1], [1, 0], [-0.707, -0.707])):
+            pts = section.arc_from([0, 0], 1.0, start, end)
+            for got, want in zip(pts[len(pts) // 2], mid):
+                self.assertAlmostEqual(got, want, delta=0.07)
 
     def test_chord_error(self):
         pts = section.arc_points([0, 0], 30.0, 0.0, 2 * math.pi)
@@ -58,6 +66,18 @@ class SectionTest(unittest.TestCase):
                    + component("LAND_X", box(10, 10, 10, (50, 0, 0), "L")),
             # 단면 윤곽이 똑같은 두 몸체(y=5 평면에서 겹쳐 보임)
             "same": component("A", box(10, 10, 10)) + component("C", box(10, 10, 10, body="C")),
+            # USB-C 혀 끝처럼 모따기한 얇은 판: 네 꼭짓점이 한 원 위에 있고 y=0 면이 단면과 겹친다
+            "tongue": component("T", *prism(TONGUE)),
+            "octagon": component("O", *prism(OCTAGON)),
+            # 반원을 넘는 호(x>3을 깎은 원기둥)와 오목한 호(모서리를 원기둥으로 파낸 상자)
+            "arcs": component("MAJOR", cmd("solid.cylinder", radius=5, height=10, base=[0, 0, 0], axis="Y",
+                                           operation="new", body_name="M"),
+                              box(5, 20, 20, (3, -5, -10), "K"), cmd("solid.combine", target="M", tools=["K"],
+                                                                     operation="cut"))
+                    + component("CONCAVE", box(10, 10, 10, (20, 0, 0), "N"),
+                                cmd("solid.cylinder", radius=4, height=10, base=[20, 0, 10], axis="Y",
+                                    operation="new", body_name="H"),
+                                cmd("solid.combine", target="N", tools=["H"], operation="cut")),
         }
         for name, commands in parts.items():
             sc.run(commands, out=[cls.dir / f"{name}.step"])
@@ -112,6 +132,25 @@ class SectionTest(unittest.TestCase):
     def test_same_outline_both_kept(self):
         sec, _ = self.run_main("same", "--offset", "5")
         self.assertEqual({k: len(v["lines"]) for k, v in sec.items()}, {"A": 4, "C": 4})
+
+    def test_face_on_plane_keeps_straight_edges(self):
+        for part, name, points in (("tongue", "T", TONGUE), ("octagon", "O", OCTAGON)):
+            sec, _ = self.run_main(part, "--offset", "0")
+            lines = sec[name]["lines"]
+            self.assertEqual([len(line) for line in lines], [2] * len(points), part)  # 호·원이 되면 점이 많다
+            got = {tuple(p) for line in lines for p in line}
+            self.assertEqual(got, {(round(x, 3) + 0, round(-y, 3) + 0) for x, y in points}, part)
+
+    def test_major_and_concave_arcs(self):
+        sec, _ = self.run_main("arcs", "--offset", "5")
+        major = self.ranges(sec["MAJOR"])
+        self.assertAlmostEqual(major[0][0], -5, delta=0.01)
+        self.assertAlmostEqual(major[0][1], 3, delta=0.01)
+        self.assertEqual(self.ranges(sec["CONCAVE"]), [[20, 30], [0, 10]])
+        arc = max(sec["CONCAVE"]["lines"], key=len)
+        for x, z in arc:  # 반대쪽 호라면 상자 밖으로 나간다
+            self.assertAlmostEqual(math.hypot(x - 20, z - 10), 4, delta=0.01)
+            self.assertTrue(20 - 1e-3 <= x <= 24.001 and 5.999 <= z <= 10.001, (x, z))
 
     def test_plane_misses_body(self):
         sec, svg = self.run_main("plate", "--offset", "100")

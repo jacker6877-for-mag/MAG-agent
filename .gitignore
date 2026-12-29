@@ -25,3 +25,6 @@ dashboard/access.log*
 
 # 감시 알림 웹훅 주소 (사용자 데이터)
 shared/bus/watch.local.json
+
+# 공개하지 않는 평가 자료 (사용자 기존 보드 실측 등)
+docs/evaluations/_private/

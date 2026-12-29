@@ -80,6 +80,7 @@ events_done: 17           # 여기까지 본 events.jsonl 줄 수 = bus.py inbox
 ### 단계 시작 (main.start 6, main.step 4)
 - `python scripts/bus.py next --project-dir <P>` 출력(한 줄에 단계 하나) 중 `plan.yaml`에서 `state: ready`이고 `hold_on`의 단계가 모두 `checked`인 것마다:
   `python scripts/bus.py start <단계> --project-dir <P> --from main --goal "<goal>"` → 출력의 요청 번호를 `stages.<단계>.root`에, `state: started`.
+- `next`에 나오는데 `plan.yaml` `stages`에 없는 단계(계획을 쓴 뒤 `pipeline.yaml`에 생긴 단계)는 건너뛰지 않고 main.start 2~4의 방법대로 `stages`에 `state: ready`로 더하고 그 기능의 `stages`에도 넣은 뒤(쓴 다음 `bus.py inbox` 확인) 위와 같이 시작한다.
 - goal(한 줄): `단계 <이름> | 기능: F01 <이름>, F02 <이름> | 채울 값: <spec 경로>, … | 확인: <항목>; … | 계획: 98-Bus/main/plan.yaml`. 빈 칸은 `-`.
 - 게이트(`gate_*`)는 여기서 시작하지 않는다(아래 "게이트"). `no_owner`·`hold`는 건너뛴다. `status: paused`면 아무 단계도 시작하지 않는다.
 

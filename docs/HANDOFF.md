@@ -25,7 +25,7 @@
 - 충돌 우선순위 (제안: 안전 > DFM > 기구 기능 > 디자인 > 단가)
 - PART-S01에 "재고 충분 + JLCPCB Basic 우선" 추가 여부
 
-## 4. 현재 단계 (2026-12-27, PR #16 병합 69a743e)
+## 4. 현재 단계 (2026-12-29, PR #17 병합 3688b56)
 | 에이전트 | 상태 · 병합 | 핵심 한계 |
 |---|---|---|
 | 요구사항 | 완료 11-28, `interview-test` spec v3(계약 v6) 승인 12-26 | 스킬 4단계(`functions[]` 초안 → 승인 표)는 실측함. 새 인터뷰 전체를 v6으로 돌려 본 적은 없음 |
@@ -48,10 +48,10 @@
 6. **PCB 풋프린트·검증 잔여** — 사용자 결정 필요. ①U4 BQ25185가 KiCad 표준 풋프린트라 TI 권장보다 0.175mm 길다 → `hw` 풋프린트로 교체할지 ②CC1 비아 0.5/0.3 유지 여부 ③J5 Codex 재대조 ④`pcb-verify` 랜드 대조 제거 여부(sch-verify와 중복, 상태 불확실) ⑤`hw` 풋프린트 3D 모델: 12-27 끝. 원본 보드 D3·D4·U402·U403·U501에 반영(모델 줄만 바뀜, DRC 전후 같음, 백업 `01-Backup/261227_PCB_3d.zip`), 풋프린트 4종은 `sch-pcb-core` 9b0b642, `master` 병합 02816ee(push 안 함). 보드 해시가 바뀌어 R-20261227-0037 판정 파일의 해시와 다르다(구리·패드는 같음) ⑥디버그 패드(TP-M1~M4: EN·BOOT·TXD0·RXD0) 옆에 3.3V·GND 패드 추가, 지그 배열 확정(spec `mcu.debug_connector`). 파일: `shared/kicad/hw.pretty`, `.claude/agents/pcb-verify.md`, `scripts/footprint.py`. 완료: `pcb_verify.py footprint` 불일치 0. (L480, L408, L409, L455, L352)
 7. **`pcb.route` 게시판 실제 실행** — 사용자 결정 필요(유료). 지금 배선은 손 수정 1~44로 끝났고, `pcb.md` 절차 자체는 무인 실행으로 확인한 적 없음. 파일: `.claude/agents/pcb.md`, `shared/bus/topics.yaml`. 선행: 6 이후 권장. 완료: 사본 보드에서 L1 0건. (L334)
 8. **시제품 확인 목록** — 사용자 작업. 제작·주문 때 적층 7628/7628A를 두께 값으로 확인. 측정: I2S_MCLK 잡음, 마이크 잡음·직렬 22K 필요 여부(감도·THD), C409·C416 사이 GND 비아 납 흐름, ESP32 꺼지는 전압, 3.0~3.7V LED 색·밝기, 전원 끌 때 MIC1P/N 파형, LED 켤 때 +BAT·VDD_SYS 파형, 배터리 플러그 실물, ES8311 납땜(랜드 자료 없음, V029), B401+11uF 공진(V085), U5 발열(75℃ 이하면 만족, V255), LED 켤 때 돌입(V264), 배터리 감지 정확도(C304가 핀에서 19mm). 선행: 주문 결정. 완료: 결과를 5-1에 적음. (L407, L467, L131, L259)
-9. **대시보드 외부 개방** — 사용자 작업. `python dashboard/server.py --setup`, 공유기 8443 포트포워딩·방화벽, 인증서 기기별 설치(`dashboard/README.md`), 휴대폰·폴드 확인. 남은 소항목: 요금제 한도 표시 없음, 안 쓰는 `/api/agent`. 선행: 없음. 완료: `https://jacker1418.iptime.org:8443` 접속. (L423~431)
+9. **대시보드 외부 개방** — 사용자 작업. `python dashboard/server.py --setup`, 공유기 8443 포트포워딩·방화벽, 인증서 기기별 설치(`dashboard/README.md`), 휴대폰·폴드 확인. 남은 소항목: 요금제 한도 표시 없음, 안 쓰는 `/api/agent`. 선행: 없음. 완료: `https://jacker1418.iptime.org:8443` 접속. (L423~431) 뷰어(STEP·회로도·PCB) 범위는 미결정(12-23 질문: 보기 전용 권장 / 부품·넷 정보 / 치수 재기).
 10. **감시 설정 확인** — 사용자 결정 필요. `shared/bus/stages.yaml` 단계 목록(초안, `pcb.*` 포함) 확인, 디스코드 웹훅 주소를 `shared/bus/watch.local.json`(`discord_webhook`)에 사용자가 직접 넣기(에이전트는 안 만듦). 선행: 없음. 완료: 알림 1건 수신. (L441, L471)
 11. **설계 사유 보고서·시트 병렬 실행 결정** — 사용자 결정 필요. ①보고서(`scripts/sch_report.py`) 위치, 그림·계산표 추가 여부, `basis[].refs`를 `sch.md`에 적을지 ②시트 병렬 실행(부품 번호 잠금, 장부, 공용 라이브러리 쓰기, MCP 동시 사용 시험). 파일: `scripts/sch_report.py`, `scripts/bus_flow.py`, `scripts/sch_block.py`. 선행: 없음(`sch.md`를 같이 건드리던 4는 12-26 완료). 완료: 결정이 기록됨. (L136~142, L207)
-12. **회로 잔여 소항목 (상태 불확실)** — `codex.sch_review`, `parts_needed` 일괄 승인, `sch_check`가 오류로 끝나면 이전 결과 파일이 남음, 연습 폴더 `projects/sch-smoke`·`SPIKE-sch-ldo` 정리, 상위 시트 외부 커넥터 도형 표시·장부 위치 `<K>/agent/`·TLV75533 `pinmap` 5번 핀 확인. 12-16 이후 기록 없음. 선행: 없음. 완료: 항목별로 처리하거나 삭제 결정. (L112~113, L208~209)
+12. **회로 잔여 소항목 (상태 불확실)** — `codex.sch_review`, `parts_needed` 일괄 승인, `sch_check`가 오류로 끝나면 이전 결과 파일이 남음, 연습 폴더 `projects/sch-smoke`·`SPIKE-sch-ldo` 정리, 상위 시트 외부 커넥터 도형 표시·장부 위치 `<K>/agent/`·TLV75533 `pinmap` 5번 핀 확인. 12-16 이후 기록 없음. 선행: 없음. 완료: 항목별로 처리하거나 삭제 결정. (L112~113, L208~209) 기밀 표기가 있는 ES8311 사용 설명서(Waveshare 배포본)를 근거로 쓸지 미결정(12-25, `claude/awesome-feistel-b6f218` 597b1e8).
 13. **기구 interview-test 잔여 (12-26 확인 완료, 남은 것만)** — 사용자 확인 필요. ①배터리 플러그 실물 확인: 리드선 AWG24(사용자 12-16)가 PicoBlade 단자 범위 AWG26~32 밖이라 플러그가 51021 하우징인지 봐야 한다(회로 검증 unknown V078). 극성은 끝남(J4 1번 핀 = +). ②시제품에서 볼 것: J4 530470210 다리 2.3 ±0.5가 1.6T 기판 아래로 0.2~1.2mm 나옴(드릴 0.5는 Molex 권장 ø0.5 ±0.05와 같음). ③작업 폴더 `projects/interview-test/01-Case/_temp/T-261226-asm/`는 사용자 최종 확인 뒤 `_archive`로 압축. ④공용 `shared/mech/parts/EC21A1540401/`을 `make_part.py`로 다시 만들면 STEP이 외곽 모델로 되돌아간다(`dims.yaml`에 `step_source` 없음, 원본 가져오기가 12-13에 Fusion 오류) — 다시 만들 일이 생기면 그때 고친다. ⑤디버그 패드(TP-M1~M4 등) 위치를 `interface.yaml` `fixed_parts`에 넣기(`check_interface.py` 오류 1건, 6번 ⑥과 같이). 선행: 없음. 완료: ①은 사용자 답, ②는 시제품 기록. (L128, L98)
 14. **정리 소항목** — 루트 `fusion_hang_*.png` 5개(삭제는 사용자 승인), 프롬프트 감사 잔여 2건(`parts.md:82`의 형식 기준 파일이 git 제외 `projects/`에 있음, 사용자 수준 kicad 서브에이전트와 sch의 잠금 파일 규칙 충돌 가능), 체크리스트 보류 6항목(IP 시험·EVT/DVT/PVT·안전·수명·보안·유해물질, 필요할 때 추가). 선행: 없음. 완료: 항목별 처리. (L474, L508, L506)
 15. **병합된 `claude/*` 브랜치·워크트리 정리** — 사용자 결정 필요(삭제). 대상: `git branch --merged master`. 완료: `master`·`<에이전트>-core`·진행 중 브랜치만 남음.
@@ -72,6 +72,7 @@
 - 12-27 interview-test 배터리 감지 추가·비드 교체·U402 랜드 수정, sch.verify R-20261227-0032 fail 0·unknown 4(시제품), 재배선 원본 적용, pcb.verify R-20261227-0037 pass 51. waiver를 `calc`에도 적용(사용자 결정). 경과는 보관 파일 끝
 - 12-27 위 작업과 아래 마감, 풋프린트 3D 모델을 `main-core`로 PR에 올림(README도 갱신, 병합 전)
 - 12-27 interview-test 마감(옛 3번): 카드 5장 '보류'로 닫음(`blocked`), `sch-verify-core`·`sch-pcb-core`를 로컬 `master`에 병합(2944621, 0b00ab8, push 안 함), BOM `02-PCB/03-BOM/interview-test_BOM.csv`(45줄, 실장 150개)·PCB STEP `01-Case/03-PCB/interview-test.step` 냄. 주문 전 주의: U404 LCSC는 C2057350(조사 기록 C2863402는 SOIC-8이라 틀림), D3·D4 TSD05CDYFR은 JLCPCB에 없어 별도 구매
+- 12-29 PR #17(`main-core` → `master`, interview-test 회로·PCB 마감) 병합 3688b56, 로컬 `master`에 합침. 저장소 이름 `MAG-agent`
 
 ## 6. 참고: 사용자 환경
 - Windows PC, KiCad 10.0, Fusion 360, ESP-IDF, VS Code, GitHub, Notion, Synology NAS(Git 활용 검토), DDNS 보유

@@ -15,7 +15,7 @@
 
 | 절 | 쪽 | 뜻 |
 |---|---|---|
-| 바이패스 캡 | p.20 | 캡 거리 상한 5 mm |
+| 바이패스 캡 | p.20 | 캡 거리 5 mm 미만(모터 드라이버용) |
 | | | "The closer the bypass capacitor, the better (less than 0.5 cm, 0.2 in)" |
 | 바이패스 캡 | p.20 | 같은 면, 캡–핀 사이 비아 금지 |
 | | | "Make sure bypass capacitors are on the same layer as active components for best results. Do not place a via between the bypass capacitor pin and the IC supply or ground pin." |

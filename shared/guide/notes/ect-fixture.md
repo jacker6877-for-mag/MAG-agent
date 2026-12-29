@@ -15,9 +15,9 @@
 
 | 절 | 쪽 | 뜻 |
 |---|---|---|
-| 2 Test Point Spacing | p.4 | 50 mil 바늘끼리 중심 간 1.22 mm (표에서 줄 순서로 짝을 맞춤) |
+| 2 Test Point Spacing (표의 칸을 이어 붙임) | p.4 | 50 mil 바늘끼리 중심 간 1.22 mm (표에서 줄 순서로 짝을 맞춤) |
 | | | "C/L to C/L = .0480” edge-to-edge = .0080”" |
-| 2 Test Point Spacing | p.4 | 100 mil 바늘 중심 간 2.08 mm |
+| 2 Test Point Spacing (표의 칸을 이어 붙임) | p.4 | 100 mil 바늘 중심 간 2.08 mm |
 | | | "100 Mil ↔ 100 Mil C/L to C/L = .0820”" |
 | 3 | p.5 | 시험점–가장자리 1.27 mm |
 | | | "Test targets should be at least .050” away from the edge of the PCB" |

@@ -282,7 +282,7 @@ guidelines:
     text: "디커플링 캐패시터는 IN·GND 단자에 가장 가깝게, 루프 면적 최소"
     source: {doc: ds, page: 35, quote: "minimize the loop area formed by the bypass-capacitor connection"}
     stage: [place, route]
-    check: {kind: near, part_role: [CIN], pin: [IN, GND], why: "캐패시터 연결의 루프 면적도 확인"}
+    check: {kind: manual, part_role: [CIN], pin: [IN, GND], why: "루프 면적을 재는 종류가 없음. 캐패시터가 IN·GND 단자에 가장 가깝고 연결 루프가 작은지 확인 (거리는 cin_bypass_close가 잼)"}
   - id: layout_rtn_plane
     class: power
     text: "RTN은 구리 면 또는 섬으로"

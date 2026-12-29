@@ -285,18 +285,18 @@ dialog:has(.eda) .db { flex: 1; min-height: 0; display: flex; flex-direction: co
   .eda-over line.hit.p:hover { fill: none; }
 }
 .eda-over .hit.on { stroke: #ff3b00; stroke-width: .9; fill: rgba(255, 90, 0, .15); }
-.eda-over line.hit.on { fill: none; stroke: rgba(255, 60, 0, .75); stroke-width: 1; }
+.eda-over line.hit.on { fill: none; stroke: #ff3b00; stroke-width: .4; stroke-linecap: round; }  /* 넷: 선 자체를 덮는 굵기 */
 .eda-over .hl { stroke: #00e63c; stroke-linecap: round; fill: none; pointer-events: none; }
 .eda-over .hl.dot { fill: #00e63c; stroke: none; }
 .eda-over .hl.box { fill: rgba(0, 230, 60, .45); stroke-width: .25; }
 .eda-over .hl.pad { fill: #00e63c; stroke: #04310f; stroke-width: .05; }
 /* 넷 강조: 앞면 연녹색, 뒷면 진한 녹색 (안쪽 층·비아·관통 패드는 가운데 녹색) */
-.eda-over .hl.top { stroke: #9dffb0; }
-.eda-over .hl.bot { stroke: #0a7d2a; }
-.eda-over .hl.pad.top { fill: #9dffb0; stroke: #04310f; }
-.eda-over .hl.pad.bot { fill: #0a7d2a; stroke: #d6ffe0; }
+.eda-over .hl.top { stroke: #ffc21a; }  /* 앞면(빨강 구리) 위: 따뜻한 계열 */
+.eda-over .hl.bot { stroke: #2ff3ff; }  /* 뒷면(파랑 구리) 위: 차가운 계열 */
+.eda-over .hl.pad.top { fill: #ffc21a; stroke: #3d2a00; }
+.eda-over .hl.pad.bot { fill: #2ff3ff; stroke: #003a40; }
 .eda-names text { font-size: 10px; letter-spacing: 0; stroke-width: 1.2px; fill: #fff; stroke: rgba(0, 0, 0, .55); paint-order: stroke; text-anchor: middle; font-family: sans-serif; pointer-events: none; }
-.eda-over polygon.hit.sym.on { stroke: transparent; fill: transparent; }  /* 부품 강조는 윤곽 대신 심벌 그림(.symhl) */
+.eda-over .hit.sym.on { stroke: transparent; fill: transparent; }  /* 부품 강조는 윤곽 대신 심벌 그림(.symhl) */
 .eda-over .symhl { display: none; pointer-events: none; }
 .eda-over .symhl.on { display: inline; }
 .eda-over .symhl * { fill: none; stroke: #ff3b00; stroke-width: .55; stroke-linejoin: round; stroke-linecap: round; }

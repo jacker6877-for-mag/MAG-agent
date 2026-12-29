@@ -182,6 +182,16 @@ def thin_spots(hits):
     return out
 
 
+def load(steps, design):
+    """STEP들을 넣은 설계를 저장한다. → ([(steps 이름, 몸체, 배치 경로, 변환)], 배치된 몸체 이름표, LAND_ 컴포넌트의 몸체들)"""
+    res = sc.run([cmd("file.insert_step", path=s["step"], name=s["name"]) for s in steps]
+                 + [cmd("component.list", bodies=True), cmd("inspect.measure", names_only=True)], save=design)
+    names = {r["component"]: s["name"] for s, r in zip(steps, res)}  # 컴포넌트 id → steps의 이름
+    components = res[-2]["components"]
+    return ([(names[top], b, path, chain) for top, path, c, chain in placements(components) for b in c["bodies"]],
+            res[-1]["bodies"], {b for c in components if c["name"].startswith("LAND_") for b in c["bodies"]})
+
+
 def measure(steps):
     if not steps:
         raise ValueError("steps가 비어 있음")
@@ -191,15 +201,14 @@ def measure(steps):
             raise ValueError(f"STEP 파일 없음: {s['step']}")
     with tempfile.TemporaryDirectory() as tmp:
         design = Path(tmp) / "asm.sc"
-        res = sc.run([cmd("file.insert_step", path=s["step"], name=s["name"]) for s in steps]
-                     + [cmd("component.list", bodies=True), cmd("inspect.clearance", clearance=NEAR_MM)], save=design)
-        names = {r["component"]: s["name"] for s, r in zip(steps, res)}  # 컴포넌트 id → steps의 이름
-        clear = res[-1]
+        bodies, named, land = load(steps, design)
+        comp = {b: c for c, b, _, _ in bodies}
+        # 두께 0 랜드 면(LAND_)은 뺀다(section.py와 같은 규칙). 같은 부품 안의 쌍도 뺀다: 실제 PCB는 이 쌍만으로 결과가 잘린다
+        solids = [b["name"] for b in named if b["definition"] not in land]
+        clear = sc.run([cmd("inspect.clearance", bodies=solids, clearance=NEAR_MM, skip_within="component")],
+                       inp=design)[0] if solids else {"overlaps": [], "near": []}
         if clear.get("unchecked") or clear.get("truncated"):
             raise ValueError(f"간섭 검사를 다 하지 못함: {clear.get('unchecked') or '결과 잘림'}")
-        placed = placements(res[-2]["components"])
-        comp = {b: names[top] for top, _, c, _ in placed for b in c["bodies"]}
-        bodies = [(names[top], b, path, chain) for top, path, c, chain in placed for b in c["bodies"]]
         out = {"bodies": [{"comp": c, "name": b} for c, b, _, _ in bodies], "overlaps": [], "gaps": [], "walls": [],
                "std_parts": sorted({c for c, _, _, _ in bodies if c.startswith("BOLT_")}), "wall_samples": {}}
 
@@ -215,19 +224,25 @@ def measure(steps):
             if p := pair(n):
                 out["gaps"].append({**p, "d": round(n["distance_mm"], 4), "p1": r4(n["from"]), "p2": r4(n["to"])})
 
-        case = [x for x in bodies if x[0].startswith("CASE_")]
-        if not case:
-            return out
-        tol, mesh = meshes(design, sorted({b for _, b, _, _ in case}))
-        for name, body, path, chain in case:  # 몸체마다 따로 쏴서 호출 하나가 시간 제한을 넘지 않게 한다
-            pts, edge = capped_samples(mesh[body], chain)
-            got = thickness(design, [(body, path, pts)], tol)
-            count = out["wall_samples"].setdefault(name, {"rays": 0, "skipped": 0, "edge_mm": edge, "mesh_tol": tol})
-            count["edge_mm"] = max(count["edge_mm"], edge)
-            count["rays"] += len(got)
-            count["skipped"] += got.count(None)
-            out["walls"] += [{"comp": name, "min_mm": round(d, 4), "at": at}
-                             for d, at in thin_spots([g for g in got if g])]
+        # 벽 두께는 자기 몸체에 맞은 것만 쓰므로 그 STEP만 연다(광선 시간은 설계에 든 몸체 수만큼 늘어난다)
+        for i, s in enumerate(steps):
+            if not s["name"].startswith("CASE_"):
+                continue
+            design = Path(tmp) / f"case{i}.sc"
+            case, _, _ = load([s], design)
+            if not case:
+                raise ValueError(f"{s['name']}: 몸체 없음 ({s['step']})")
+            tol, mesh = meshes(design, sorted({b for _, b, _, _ in case}))
+            for name, body, path, chain in case:  # 몸체마다 따로 쏴서 호출 하나가 시간 제한을 넘지 않게 한다
+                pts, edge = capped_samples(mesh[body], chain)
+                got = thickness(design, [(body, path, pts)], tol)
+                count = out["wall_samples"].setdefault(name, {"rays": 0, "skipped": 0, "edge_mm": edge, "mesh_tol": tol})
+                count["edge_mm"] = max(count["edge_mm"], edge)
+                count["mesh_tol"] = max(count["mesh_tol"], tol)
+                count["rays"] += len(got)
+                count["skipped"] += got.count(None)
+                out["walls"] += [{"comp": name, "min_mm": round(d, 4), "at": at}
+                                 for d, at in thin_spots([g for g in got if g])]
         for name, count in out["wall_samples"].items():
             if count["skipped"] == count["rays"]:
                 raise ValueError(f"{name}: 벽 두께 광선이 하나도 성공하지 못함")

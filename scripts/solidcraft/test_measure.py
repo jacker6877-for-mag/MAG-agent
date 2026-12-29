@@ -80,6 +80,14 @@ class MeasureTest(unittest.TestCase):
                             cmd("solid.box", length=20, width=20, height=5, corner=[5, 5, 5], operation="new", body_name="U"),
                             cmd("solid.box", length=13, width=20, height=4.5, corner=[22, 5, 0], operation="new", body_name="L"),
                             cmd("solid.combine", target="B", tools=["U", "L"], operation="cut")]
+        # 실제 PCB STEP 모양: 한 부품 안에서 겹친 몸체 둘 + 겹쳐 놓인 두께 0 랜드 면 둘
+        land = [c for _ in range(2) for c in (
+            cmd("sketch.create", plane="XY"),
+            cmd("sketch.line", points=[[0, 0], [60, 0], [60, 30], [0, 30]], closed=True),
+            cmd("sketch.finish"), cmd("surface.patch", profiles=[0]))]
+        parts["pcb"] = [cmd("component.create", name="PART_U"), box(), box(x=20, body="B2"), cmd("component.activate", component="root"),
+                        cmd("component.create", name="LAND_U"), *land, cmd("component.activate", component="root")]
+        parts["land_near"] = [box(z=50), *parts["pcb"][4:]]
         for name, commands in parts.items():
             sc.run(commands, out=[cls.dir / f"{name}.step"])
 
@@ -109,6 +117,24 @@ class MeasureTest(unittest.TestCase):
         self.assertAlmostEqual(gap["d"], 0.9, delta=0.001)
         self.assertAlmostEqual(gap["p1"][2], 10, delta=0.001)
         self.assertAlmostEqual(gap["p2"][2], 10.9, delta=0.001)
+
+    def test_pcb_inner_pairs_and_land_skipped(self):
+        res = self.run_main(("PCB_MAIN", "pcb"), ("PART_A", "plate_z109"))
+        self.assertEqual(len(res["bodies"]), 5)  # Fusion처럼 목록에는 랜드 면도 남는다
+        self.assertEqual(res["overlaps"], [])
+        self.assertEqual([round(g["d"], 3) for g in res["gaps"]], [0.9, 0.9])
+
+    def test_land_not_paired(self):  # 몸체(z 50)와는 멀고 랜드 면(z 0)하고만 닿는다
+        res = self.run_main(("PCB_MAIN", "land_near"), ("PART_A", "plate"))
+        self.assertEqual((res["overlaps"], res["gaps"]), ([], []))
+
+    def test_case_without_body_exit2(self):
+        steps, err = self.dir / "empty.json", io.TextIOWrapper(io.BytesIO(), encoding="utf-8")
+        steps.write_text(json.dumps([{"name": "CASE_T", "step": str(self.dir / "plate.step")}]), encoding="utf-8")
+        with mock.patch.object(measure, "load", return_value=([], [], set())), contextlib.redirect_stderr(err):
+            self.assertEqual(measure.main(str(steps), str(self.dir / "o.json")), 2)
+        err.seek(0)
+        self.assertIn("CASE_T: 몸체 없음", err.read())
 
     def test_far_pair_omitted(self):
         self.assertEqual(self.run_main(("PART_A", "plate"), ("PART_B", "plate_z50"))["gaps"], [])

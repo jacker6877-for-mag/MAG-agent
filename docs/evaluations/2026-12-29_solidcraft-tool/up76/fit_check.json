@@ -75,14 +75,14 @@
    "status": "L2",
    "value": 0.0,
    "limit": 0.2,
-   "where": "CASE_TRAY ↔ PCB_MAIN (수평)"
+   "where": "CASE_TOPCAP ↔ PART_LEDRING (수평)"
   },
   {
    "rule": "MECH-S07",
    "status": "L2",
-   "value": 0.0,
-   "limit": 0.2,
-   "where": "CASE_TOPCAP ↔ PART_LEDRING (수평)"
+   "value": 0.005,
+   "limit": 0.1,
+   "where": "CASE_TRAY ↔ PCB_MAIN (수직)"
   },
   {
    "rule": "MECH-S07",
@@ -250,7 +250,7 @@
    "status": "ok",
    "value": 1.0,
    "limit": 1.0,
-   "where": "CASE_TRAY at [26.0161, 18.0246, 15.3441]"
+   "where": "CASE_TRAY at [-17.6331, -26.0544, 3.5833]"
   },
   {
    "rule": "MECH-S04",

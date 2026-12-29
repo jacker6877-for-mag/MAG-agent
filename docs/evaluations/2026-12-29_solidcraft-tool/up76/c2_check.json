@@ -194,7 +194,7 @@
    "status": "ok",
    "value": 1.0,
    "limit": 1.0,
-   "where": "CASE_TRAY at [0.1357, -33.9997, 13.52]"
+   "where": "CASE_TRAY at [-6.8102, -31.9319, 16.7167]"
   },
   {
    "rule": "MECH-S04",

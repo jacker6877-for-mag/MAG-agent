@@ -28,6 +28,7 @@
 - source가 datasheet면 모든 패드·구멍에 `p` 필수.
 - DXF 레이어(`mech_dxf.part_dxf`가 yaml에서 씀): `BODY`, `PADS`(실제 모양·회전), `DRILL`(tht 드릴·슬롯), `HOLES`, `SILK`(선폭 0.2), `PIN1`, `CENTER`(원점 십자 1mm), `OPENING`(있을 때).
 - STEP(`make_part.py`): 원본 STEP을 origin_shift만큼 옮기거나 body로 만들고, PCB 접촉면(z=0)에 스케치 `LAND_<mpn>`(패드·드릴·구멍·실크)와, STEP에 남도록 같은 모양의 두께 0 면 컴포넌트 `LAND_<mpn>`(실크는 폭 0.2 띠). 원본 STEP의 핀(z<0)도 body에 넣어야 bbox 검사(0.1mm)를 통과한다.
+- SolidCraft(`scripts/solidcraft/make_part.py`)로 만든 부품 STEP에는 두께 0 랜드 면(`LAND_<mpn>` 컴포넌트)이 없다. 랜드 스케치는 같은 이름의 `.sc`에만 있고, 랜드 패턴은 부품 DXF에 있다.
 - 확인 그림: `python scripts/mech_dxf.py svg <out.svg> <dxf...>`.
 - 배치 변환: side=bottom이면 x 반전 → rot° 반시계 → (x, y) 이동 (`mech_dxf.place_point`).
 

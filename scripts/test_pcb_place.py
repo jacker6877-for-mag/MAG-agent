@@ -61,12 +61,13 @@ class GuideCheckTest(unittest.TestCase):
         cls.tool = pcb_place
         cls.lim = yaml.safe_load(pcb_place.LIMITS.read_text(encoding="utf-8"))
 
-    def check(self, blocks, c1_xy=(1.5, 0.0), c1_top=True, deviations=(), c1_pads=None):
+    def check(self, blocks, c1_xy=(1.5, 0.0), c1_top=True, deviations=(), c1_pads=None, u1_pads=None):
         part = lambda xy, top: {"xy": xy, "top": top, "rot": 0, "locked": False, "hole": False, "no_courtyard": False,
                                 "value": "", "pads": [("1", *xy, "N1")],
                                 "polys": [[(xy[0] + dx, xy[1] + dy) for dx, dy in ((-.3, -.3), (.3, -.3), (.3, .3), (-.3, .3))]]}
         parts = {"U1": part((0.0, 0.0), True), "C1": part(c1_xy, c1_top)}
         parts["C1"]["pads"] = c1_pads or parts["C1"]["pads"]
+        parts["U1"]["pads"] = u1_pads or parts["U1"]["pads"]
         outline = [(-10, -10), (10, -10), (10, 10), (-10, 10)]
         out = {}
         for it in self.tool.run_check(outline, parts, blocks, [], self.lim, deviations)[0]:
@@ -81,11 +82,13 @@ class GuideCheckTest(unittest.TestCase):
         self.assertEqual((item["pass"], item["level"], item["value"], item["limit"]), (False, "L2", 3.0, 2.0))
         self.assertEqual(self.check(blocks).get("PL-GUIDE", []), [])   # 통과는 항목 없음(개수만)
         self.assertEqual(self.check(blocks, c1_top=False)["PL-GUIDE"][0]["value"], "다른 면")
-        side = with_(kind="same_side", near="U1", side=None, max_mm=None)
+        side = with_(kind="same_side", side=None, max_mm=None)
         self.assertEqual(self.check(side, c1_xy=(5.0, 0.0)).get("PL-GUIDE", []), [])   # 거리는 안 본다
         self.assertEqual(self.check(side, c1_top=False)["PL-GUIDE"][0]["value"], "다른 면")
         self.assertEqual(self.check(with_(part="C9"))["PL-GUIDE"][0]["value"], "부품 없음")
         self.assertEqual(self.check(with_(near="U1.9"))["PL-GUIDE"][0]["value"], "핀 없음")
+        for kind in ("near", "same_side"):   # 핀 번호가 없는 제약은 어느 패드든 재서 통과시키지 않는다
+            self.assertEqual(self.check(with_(kind=kind, near="U1"))["PL-GUIDE"][0]["value"], "핀 없음")
         self.assertEqual(self.check(with_(kind="manual")).get("PL-GUIDE", []), [])
 
         t = "X1/cap_close C1→U1.1"
@@ -121,6 +124,17 @@ class GuideCheckTest(unittest.TestCase):
                 self.assertEqual((item["pass"], item["value"], item["limit"]), (False, value, 2.0), cid)
         out = self.check(blocks, c1_pads=[("1", 1.6, 0.0, "N1"), ("2", 3.2, 0.0, "GND")])
         self.assertEqual((out.get("PL-NEAR"), out.get("PL-GUIDE")), (None, None))
+
+    def test_near_without_pin(self):
+        """핀 없는 place_near는 GND를 뺀 공유 넷으로, 공유 넷이 GND뿐이면 GND로 잰다"""
+        blocks = [{"id": "chg", "refs": ["U1", "C1"], "place_near": [{"part": "C1", "near": "U1"}]}]
+        near = lambda u1, c1: self.check(blocks, u1_pads=u1, c1_pads=c1).get("PL-NEAR")
+        u1 = [("1", 0.0, 0.0, "VCC"), ("2", 1.0, 0.0, "/GNDA")]
+        item = near(u1, [("1", 4.0, 0.0, "VCC"), ("2", 1.5, 0.0, "/GNDA")])[0]
+        self.assertEqual((item["pass"], item["value"]), (False, 4.0))
+        self.assertIsNone(near(u1, [("1", 1.5, 0.0, "VCC"), ("2", 5.0, 0.0, "/GNDA")]))
+        self.assertIsNone(near(u1, [("1", 4.0, 0.0, "OUT"), ("2", 1.5, 0.0, "/GNDA")]))
+        self.assertEqual(near(u1, [("1", 1.5, 0.0, "OUT")])[0]["value"], "같은 넷 패드 없음")
 
     def test_near_unconnected_pin(self):
         """넷이 없는 핀끼리는 빈 이름이 같아도 같은 넷이 아니다"""

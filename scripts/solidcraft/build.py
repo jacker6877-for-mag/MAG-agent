@@ -89,7 +89,8 @@ def main(script, params, concept, mode, out, views=False):
     count = res[-1].get("body_count") or len(res[-1]["bodies"])
     if count > sc.MAX_BODIES:
         print(f"SolidCraft 빌드 실패: 조립 몸체 {count}개는 {sc.MAX_BODIES}개 한도를 넘어 {step.name}을 뒤 단계에서 "
-              f"다 읽을 수 없음\n{sc.LAND_ACTION}", file=sys.stderr)
+              f"다 읽을 수 없음\n{sc.LAND_ACTION}\n"
+              f"{step.name}·{design.name}은 남겨 둠 (뒤 단계에서 읽을 수 없음)", file=sys.stderr)
         return 2
     try:
         if mode == "build":

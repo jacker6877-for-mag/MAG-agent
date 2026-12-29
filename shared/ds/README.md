@@ -43,9 +43,11 @@
 ```
 python scripts/ds_ref.py lint shared/ds/<mpn> [--pdf <문서id>=<pdf>]... [--strict] [--library]
 python scripts/ds_ref.py calc <calc.yaml> --ds shared/ds [--json]
+python scripts/ds_ref.py constraints --blocks <blocks.yaml> --fp <footprints.json> [--ds shared/ds] [--stage place,route] [--json]
 python scripts/ds_ref.py diff shared/ds/<mpn> <mpn>.codex_ref.yaml
 ```
 `diff`: Codex가 같은 PDF에서 따로 읽은 값(게시판 주제 `codex.parts_ref`가 쓴 `<mpn>.codex_ref.yaml`)과 묶음을 칸마다 대조한다 — `extract.yaml` 줄의 `min·typ·max·unit`, 지침의 `min·typ·max·unit`, 전형 회로 `conditions`·`parts` 값, `pinmap` 이름. 숫자는 0.1% 안, 단위는 `uF`=`µF`, 핀 이름은 `/` 별칭 중 하나가 같으면 일치. 내 칸이 비었는데 Codex가 값을 낸 것도 불일치다. 종료 1 = 불일치·Codex 미추출 있음. 대조하지 않는 것: quote, 전형 회로 `pins`의 연결, 지침의 글(수치 없는 지침).
+`constraints`: 보드 부품(`footprints.json` 묶음의 `refs`)마다 그 품번 묶음의 지침 중 `stage`가 `--stage`와 겹치는 것이 `blocks.yaml`의 블록 `constraints`(`{guideline: "<mpn>/<id>", for: <ref>, hash, …}`)나 `constraints_skip`(`{guideline, for, why}`, why 필수)에 있어야 한다. 없으면 빠진 제약, `hash`(지침의 `text`·`source.quote`·`check` 요약값)가 다르면 낡은 제약, 묶음에 없는 `guideline`은 따로 알리고 셋 중 하나라도 있으면 종료 1. 묶음 없는 품번은 알리기만 한다.
 종료 코드: 0 정상(위반·근거 없음 판정이 있어도 0), 1 형식·대조 문제, 2 사용법·파일 없음.
 `calc` 요약 줄: `통과 N (도구 재판정 T, 약한 근거 M: 전형·곡선 a, 대조 안 됨 b), 위반 N, 근거 없음 N, 사실 기록 N, 검사 실패 N`. `도구 재판정`(`pass_tool`)은 통과 가운데 도구가 판정을 다시 낸 것(R4, 숫자 R1)의 수다. 항목 줄 끝의 ` [typ,unchecked]`가 표시다.
 

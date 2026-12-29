@@ -1,6 +1,7 @@
 """ds_ref.py 시험: python -m unittest scripts.test_ds_ref"""
 import copy
 import hashlib
+import json
 import subprocess
 import sys
 import tempfile
@@ -576,6 +577,51 @@ class DiffTest(Base):  # Codex 독립 대조 (codex.parts_ref)
                            capture_output=True, text=True, encoding="utf-8")
         self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
         self.assertIn("불일치 rows.vdo.max: 묶음 238.0, Codex 1", r.stdout)
+
+
+class ConstraintTest(Base):
+    def bundle(self, mpn, guidelines):
+        (self.root / mpn).mkdir(exist_ok=True)
+        write(self.root / mpn, "ref.yaml", {"mpn": mpn, "guidelines": guidelines})
+        return self.root
+
+    def guideline(self, ds, mpn, gid):
+        return next(g for g in yaml.safe_load((ds / mpn / "ref.yaml").read_text(encoding="utf-8"))["guidelines"]
+                    if g["id"] == gid)
+
+    def test_constraint_problems(self):
+        ds = self.bundle("X1", [{"id": "cap_close", "stage": ["place"], "check": {"kind": "near", "part_role": ["CIN"], "pin": ["IN"]}},
+                                {"id": "vin", "stage": ["sch"]}])
+        h = ds_ref.gl_hash(self.guideline(ds, "X1", "cap_close"))
+        fp = [{"ref": "U1", "mpn": "X1"}, {"ref": "U2", "mpn": "X1"}, {"ref": "U3", "mpn": "NOBUNDLE"}]
+        c = lambda ref, **k: {"guideline": "X1/cap_close", "for": ref, "kind": "near", "part": "C1", "near": f"{ref}.1", "max_mm": 2.0, "hash": h, **k}
+        r = ds_ref.constraint_problems([{"id": "b", "constraints": [c("U1")]}], fp, ds)
+        self.assertEqual(r["missing"], ["U2 X1/cap_close"])            # 같은 품번 둘 중 하나만 묶음
+        self.assertEqual(r["no_bundle"], ["NOBUNDLE"])
+        r = ds_ref.constraint_problems([{"id": "b", "constraints": [c("U1"), c("U2", hash="00000000")]}], fp, ds)
+        self.assertEqual((r["missing"], r["stale"]), ([], ["U2 X1/cap_close"]))
+        r = ds_ref.constraint_problems([{"id": "b", "constraints": [c("U1")], "constraints_skip": [{"guideline": "X1/cap_close", "for": "U2", "why": ""}]}], fp, ds)
+        self.assertEqual(r["missing"], ["U2 X1/cap_close"])            # 빈 사유는 건너뛰기로 치지 않음
+        r = ds_ref.constraint_problems([{"id": "b", "constraints": [c("U1"), c("U2"), {**c("U1"), "guideline": "X1/none"}]}], fp, ds)
+        self.assertEqual(r["unknown"], ["U1 X1/none"])
+
+    def test_cli_constraints(self):
+        """footprints.json의 묶음(refs 목록)을 그대로 받고, 문제가 있으면 종료 1."""
+        self.bundle("X1", [{"id": "cap_close", "stage": ["place"]}])
+        blocks, fp = self.tmp / "blocks.yaml", self.tmp / "footprints.json"
+        fp.write_text(json.dumps({"groups": [{"mpn": "X1", "footprint": "a:b", "refs": ["U1", "U2"]}]}), encoding="utf-8")
+        run = lambda *a: subprocess.run([sys.executable, str(SCRIPT), "constraints", "--blocks", str(blocks), "--fp", str(fp),
+                                         "--ds", str(self.root), *a], capture_output=True, text=True, encoding="utf-8")
+        write(self.tmp, "blocks.yaml", {"blocks": [{"id": "b"}]})
+        r = run("--json")
+        self.assertEqual(r.returncode, 1, r.stderr)
+        self.assertEqual(json.loads(r.stdout)["missing"], ["U1 X1/cap_close", "U2 X1/cap_close"])
+        self.assertEqual(run("--stage", "route").returncode, 0)
+        write(self.tmp, "blocks.yaml", {"blocks": [{"id": "b", "constraints_skip": [
+            {"guideline": "X1/cap_close", "for": u, "why": "사유"} for u in ("U1", "U2")]}]})
+        self.assertEqual(run().returncode, 0)
+        blocks.unlink()
+        self.assertEqual(run().returncode, 2)
 
 
 class CliTest(Base):

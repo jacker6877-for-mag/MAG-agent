@@ -25,6 +25,11 @@ CHORD_MM = 0.002
 JOIN_MM = 0.01
 # 면에서 0.001 mm까지는 호·원으로 바뀌고 0.002부터 직선이었다(0.48.1 실측)
 FACE_OFF_MM = 0.005
+# 빠진 단면을 확인하려고 양옆을 자르는 거리. 첫 값은 면에서 FACE_OFF_MM 비켜 자른 평면에서도 그 면에 닿지 않는다.
+# 그 자리의 윤곽이 열려 있으면 다음 값으로 (CASE_TRAY x=0.5025의 옆 0.505가 그랬다)
+SIDES_MM = (0.0025, 0.02)
+PROBE_MM = 0.02    # 뺀 선에서 떨어진 확인점까지의 거리. 이보다 좁은 단면이 빠지면 잡지 못한다
+RETRY = "SolidCraft가 선을 빠뜨렸거나 평면이 모서리에 닿은 위치다: --offset을 0.02~0.05 옮겨 다시 실행"
 
 
 def arc_points(center, radius, a0, sweep):
@@ -194,26 +199,28 @@ def cut_offsets(design, axis_index, offset, bodies):
     return out
 
 
-def section(step, axis, offset):
-    """→ {이름표: {comp, lines}}. u는 axis y면 x, x면 y."""
-    bodies, components = names(step)
-    normal = 0 if axis == "x" else 1
-    owner = owners(bodies, components)
-    crossing = [(name, bbox) for name, _, bbox in bodies if not owner[name][1].startswith("LAND_")
-                and bbox["min"][normal] - 1e-6 <= offset <= bbox["max"][normal] + 1e-6]
-    plane = "YZ" if axis == "x" else "XZ"
-    sketches = [s for at, group in cut_offsets(step, normal, offset, crossing).items()
-                for s in intersect(step, plane, at, group)]
-    lines = []  # (몸체, 월드 변환, 스케치 점열)
-    for created, sketch in sketches:
+class BodyError(ValueError):
+    """(몸체 이름, 이유). section()이 부품 이름을 붙여 다시 올린다."""
+
+
+def inside(p, curves):
+    """점이 닫힌 윤곽들 안(재료)인지: 오른쪽으로 쏜 반직선이 선을 홀수 번 지나면 안이다."""
+    hits = 0
+    for _, pts in curves:
+        for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+            if (y0 > p[1]) != (y1 > p[1]) and x0 + (p[1] - y0) * (x1 - x0) / (y1 - y0) > p[0]:
+                hits += 1
+    return hits % 2 == 1
+
+
+def outlines(step, axis, at, bodies):
+    """→ {몸체: [(종류, (u, z) 점열)]}. 교선이 없는 몸체는 빈 목록."""
+    u = 1 if axis == "x" else 0
+    out = {b: [] for b in bodies}
+    for created, sketch in intersect(step, "YZ" if axis == "x" else "XZ", at, bodies):
         frame = sketch["plane"]
-
-        def world(p, f=frame):
-            return [o + p[0] * x + p[1] * y for o, x, y in zip(f["origin"], f["x_dir"], f["y_dir"])]
-
         curves = {c["id"]: c for c in sketch["curves"]}
         for body, ids in created.items():
-            got = []
             for c in (curves[i] for i in ids):
                 if c["type"] == "line":
                     pts = [c["start_at"], c["end_at"]]
@@ -225,18 +232,70 @@ def section(step, axis, offset):
                         and len(c["knots"]) == len(c["points_at"]) + c["degree"] + 1):
                     pts = spline_points(c)
                 else:
-                    raise ValueError(f"{owner[body][0]}의 {body}: 그릴 수 없는 단면 곡선 {c['type']}"
-                                     f" (유리식 {'weights' in c}, 주기 {bool(c.get('periodic'))})")
-                got.append((c["type"], pts))
-            got = drop_contact(got)
-            if ends := [[round(w[1 - normal], 3), round(w[2], 3)] for w in map(world, open_ends(got))]:
-                raise ValueError(f"{owner[body][0]}의 {body}: 단면 윤곽이 닫히지 않음, 끊긴 끝점 {len(ends)}개 {ends[:4]}. "
-                                 "SolidCraft가 선을 빠뜨렸거나 평면이 모서리에 닿은 위치다: --offset을 0.01 옮겨 다시 실행")
-            lines += [(body, world, pts) for _, pts in got]
+                    raise BodyError(body, f"그릴 수 없는 단면 곡선 {c['type']}"
+                                    f" (유리식 {'weights' in c}, 주기 {bool(c.get('periodic'))})")
+                out[body].append((c["type"], [[frame["origin"][k] + p[0] * frame["x_dir"][k] + p[1] * frame["y_dir"][k]
+                                               for k in (u, 2)] for p in pts]))
+    return out
+
+
+def closed(body, at, curves):
+    """접촉을 뺀 윤곽. 닫히지 않으면 BodyError."""
+    kept = drop_contact(curves)
+    if ends := [[round(v, 3) for v in p] for p in open_ends(kept)]:
+        raise BodyError(body, f"{at:.4f}에서 단면 윤곽이 닫히지 않음, 끊긴 끝점 {len(ends)}개 {ends[:4]}. " + RETRY)
+    return kept
+
+
+def check_lost(step, axis, at, suspects):
+    """suspects: {몸체: (평면이 낸 곡선, 남긴 윤곽)}. 평면이 모서리를 지나면 SolidCraft가 네 변 중 둘만 주어 진짜 단면이
+    접촉처럼 빠질 수 있다. 바로 양옆을 잘라 둘 다 재료인데 이 평면에만 없으면 BodyError. 진짜 접촉은 한쪽에만 재료가 있다."""
+    def side(body, sign):
+        for i, d in enumerate(SIDES_MM, 1):
+            o = at + sign * d
+            if (o, body) not in cuts:  # 첫 거리는 한 번에 자른다
+                cuts.update({(o, b): c for b, c in outlines(step, axis, o, list(suspects) if i == 1 else [body]).items()})
+            try:
+                return closed(body, o, cuts[o, body])
+            except BodyError:
+                if i == len(SIDES_MM):
+                    raise
+
+    cuts = {}
+    for body, (raw, kept) in suspects.items():
+        near = [side(body, -1), side(body, 1)]
+        lost = not kept and all(near)
+        for _, pts in (c for c in raw if c not in kept):
+            (x0, y0), (x1, y1) = pts[0], pts[-1]
+            size = math.dist(pts[0], pts[-1])
+            for s in (PROBE_MM, -PROBE_MM) if size else ():  # 뺀 선 가운데에서 양옆으로 조금 떨어진 점
+                p = [(x0 + x1) / 2 - s * (y1 - y0) / size, (y0 + y1) / 2 + s * (x1 - x0) / size]
+                lost = lost or all(inside(p, n) for n in near) and not inside(p, kept)
+        if lost:
+            raise BodyError(body, f"{at:.4f}에서 SolidCraft가 단면 선을 빠뜨림 (바로 양옆에는 단면이 있음). " + RETRY)
+
+
+def section(step, axis, offset):
+    """→ {이름표: {comp, lines}}. u는 axis y면 x, x면 y."""
+    bodies, components = names(step)
+    normal = 0 if axis == "x" else 1
+    owner = owners(bodies, components)
+    crossing = [(name, bbox) for name, _, bbox in bodies if not owner[name][1].startswith("LAND_")
+                and bbox["min"][normal] - 1e-6 <= offset <= bbox["max"][normal] + 1e-6]
     by_body = {}
-    for body, world, pts in lines:
-        by_body.setdefault(body, []).append(
-            [[round(w[1 - normal], 3) + 0, round(w[2], 3) + 0] for w in map(world, pts)])
+    try:
+        for at, group in cut_offsets(step, normal, offset, crossing).items():
+            suspects = {}
+            for body, raw in outlines(step, axis, at, group).items():
+                kept = closed(body, at, raw)
+                if len(kept) < len(raw) or not raw:
+                    suspects[body] = raw, kept
+                if kept:
+                    by_body.setdefault(body, []).extend([[round(v, 3) + 0 for v in p] for p in pts] for _, pts in kept)
+            check_lost(step, axis, at, suspects)
+    except BodyError as e:
+        body, why = e.args
+        raise ValueError(f"{owner[body][0]}의 {body}: {why}") from e
     out = {}
     for body, got in by_body.items():
         name, comp = owner[body]

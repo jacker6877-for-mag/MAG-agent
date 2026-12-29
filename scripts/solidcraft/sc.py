@@ -89,7 +89,13 @@ def _fine(path, folder):
         old = Path(path).read_bytes() if Path(path).suffix.lower() in (".step", ".stp") else b""
     except OSError:
         return str(path)  # 없는 파일은 본 실행이 알린다
-    new = UNCERTAINTY.sub(lambda m: m[1] + (STEP_TOL if float(m[2]) > float(STEP_TOL) else m[2]), old)
+
+    def lower(m):
+        try:
+            return m[1] + STEP_TOL if float(m[2]) > float(STEP_TOL) else m[0]
+        except ValueError:  # 깨진 숫자는 SolidCraft의 읽기에 맡긴다
+            return m[0]
+    new = UNCERTAINTY.sub(lower, old)
     if new == old:
         return str(path)
     copy = Path(tempfile.mkdtemp(dir=folder)) / Path(path).name

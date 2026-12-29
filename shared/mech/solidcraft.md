@@ -66,7 +66,7 @@
 - stderr의 `STEP 경고 …` 줄 읽는 법 → 형상을 잃은 경고(`left out: face #…`, `not imported: …`, `imported as surfaces: the outer shell is not closed`, `the rest are left out`)는 실행기가 코드 2로 멈춘다. 계속 진행하는 줄은 정리 알림이다. 예: `N faces not imported: its coincident boundary edges were collapsed within tolerance`는 STEP이 적은 공차 안에서 겹친 모서리 사이의 조각 면을 없앤 것이다(실제 다이얼에서 부피·겉넓이·경계 상자가 허용 0.01 mm 안에서 같았다).
   한계: 실행기는 경고 문구로 구분한다. 처음 보는 문구는 멈추지 않고 알리기만 하므로, `not imported`·`left out`이 든 낯선 줄이 있으면 `compare`로 확인한다.
   한계: STEP의 `ADVANCED_BREP_SHAPE_REPRESENTATION` 항목 참조가 깨져 있으면 SolidCraft가 경고 없이 몸체를 버린다(40개 중 1개, 경고 0건). 밖에서 받은 STEP은 `cad.py measure`가 찍는 `bodies` 수를 파일의 몸체 수와 맞춰 본다.
-- STEP이 적은 공차 → 실행기가 STEP을 읽을 때마다 `UNCERTAINTY_MEASURE_WITH_UNIT` 값을 `2.E-5`로 낮춘 임시 사본을 쓴다(원본은 그대로). Fusion STEP의 0.01을 그대로 읽으면 0.15 mm 이하 리브·홈의 단면 선이 빠지고, 0.01 mm보다 얕은 겹침이 접촉으로 나온다. `solidcraft-cli`나 MCP로 Fusion STEP을 직접 열어 재면 이 처리가 없으므로, 단면·간섭은 `cad.py`로 잰다.
+- STEP이 적은 공차 → 실행기가 STEP을 읽을 때마다 `UNCERTAINTY_MEASURE_WITH_UNIT` 값을 `2.E-5`로 낮춘 임시 사본을 쓴다(원본은 그대로). Fusion STEP의 0.01을 그대로 읽으면 0.15 mm 이하 리브·홈의 단면 선이 빠지고, 0.01 mm보다 얕은 겹침이 접촉으로 나온다. `solidcraft-cli`나 MCP로 Fusion STEP을 직접 열어 재면 이 처리가 없으므로, 단면·간섭은 `cad.py`로 잰다. 압축·XML STEP(`.step.gz`·`.stpZ`·`.stpx`), `POSITIVE_LENGTH_MEASURE`로 적은 공차, 괄호 안에 주석이 있는 공차, 깨진 숫자(`1.E`)는 낮추지 않고 그대로 읽는다.
   한계: 값을 mm로 본다. 길이 단위가 m인 STEP은 낮추지 않는다(지금까지 쓴 STEP은 모두 mm).
-- `단면 윤곽이 닫히지 않음`·`그릴 수 없는 단면 곡선`(코드 2) → 틀린 그림을 내지 않으려고 멈춘 것이다. 평면이 몸체 모서리에 딱 닿은 위치일 수 있으니 `--offset`을 0.01 옮겨 다시 자른다. 그래도 나면 그 몸체를 `compare`로 확인한다.
+- `단면 윤곽이 닫히지 않음`·`단면 선을 빠뜨림`·`그릴 수 없는 단면 곡선`(코드 2) → 틀린 그림을 내지 않으려고 멈춘 것이다. 평면이 몸체 모서리에 딱 닿은 위치일 수 있으니 `--offset`을 0.02~0.05 옮겨 다시 자른다(`CASE_TRAY` y=5는 0.01로는 못 벗어나고 0.02부터 된다). 그래도 나면 그 몸체를 `compare`로 확인한다.
 - 옛 `params.json`의 절대 경로가 없는 폴더를 가리키면 → 실제 폴더를 확인하고 사본에서 경로만 바꿔 쓴다(원본은 그대로).

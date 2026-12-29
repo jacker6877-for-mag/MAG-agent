@@ -357,7 +357,7 @@ SYM_ROT = {0: (1, 0, 0, -1), 90: (0, -1, -1, 0), 180: (-1, 0, 0, 1), 270: (0, 1,
 
 
 def _sheet_meta(tree, pin_net, net_names):
-    """회로도 한 장 → 누를 수 있는 부품 상자와 넷이 붙은 선. pin_net: (부품 번호, 핀 번호) → 넷 이름."""
+    """회로도 한 장 → 누를 수 있는 부품 상자, 넷이 붙은 선, 넷 이름표(라벨·전원 심벌) 상자. pin_net: (부품 번호, 핀 번호) → 넷 이름."""
     libs = {}
     for lib in _kids(_one(tree, "lib_symbols") or [], "symbol"):
         pins, pts = [], []
@@ -374,7 +374,7 @@ def _sheet_meta(tree, pin_net, net_names):
                     pts += [(unit, float(c[1]), float(c[2])) for c in _kids(_one(shape, "pts") or [], "xy")]
         libs[lib[1]] = (pins, pts)
     key = lambda x, y: (round(x, 2), round(y, 2))  # noqa: E731
-    syms, pin_at = [], {}
+    syms, pin_at, marks = [], {}, []  # marks: (상자, 닿는 점, 선이 없을 때 쓸 넷 이름)
     for sym in _kids(tree, "symbol"):
         lib = libs.get((_one(sym, "lib_name") or _one(sym, "lib_id") or [0, ""])[1])
         if not lib:
@@ -396,7 +396,16 @@ def _sheet_meta(tree, pin_net, net_names):
                 # 전원 심벌(#PWR…)은 넷리스트에 없다 → 값이 곧 넷 이름
                 pin_at[key(*place(lx, ly))] = _prop(sym, "Value") if ref.startswith("#") else pin_net.get((ref, num), "")
         pts = [place(lx, ly) for u, lx, ly in lib[1] if u in (0, unit)]
-        if pts and not ref.startswith("#"):
+        box = [round(min(p[0] for p in pts) - .6, 2), round(min(p[1] for p in pts) - .6, 2),
+               round(max(p[0] for p in pts) + .6, 2), round(max(p[1] for p in pts) + .6, 2)] if pts else None
+        if box and ref.startswith("#"):  # 전원 심벌·PWR_FLAG: 핀이 닿은 넷의 이름표로 누를 수 있게. 값 글자(GND 등)까지 덮는다
+            val = next((q for q in _kids(sym, "property") if q[1] == "Value"), None)
+            if val and _one(val, "at"):
+                vx, vy = _xy(val)
+                half = len(str(val[2])) * .7
+                box = [round(min(box[0], vx - half), 2), round(min(box[1], vy - 1.1), 2), round(max(box[2], vx + half), 2), round(max(box[3], vy + 1.1), 2)]
+            marks += [(box, key(*place(lx, ly)), _prop(sym, "Value") if ref.startswith("#PWR") else "") for u, _, lx, ly in lib[0] if u in (0, unit)][:1]
+        elif box:
             syms.append([ref, round(min(p[0] for p in pts) - .6, 2), round(min(p[1] for p in pts) - .6, 2),
                          round(max(p[0] for p in pts) + .6, 2), round(max(p[1] for p in pts) + .6, 2)])
     wires = [[key(float(c[1]), float(c[2])) for c in _kids(_one(w, "pts") or [], "xy")][:2] for w in _kids(tree, "wire")]
@@ -436,7 +445,24 @@ def _sheet_meta(tree, pin_net, net_names):
             hits = [n for n in net_names if n == lab[1] or n.endswith("/" + lab[1])]
             if g is not None and g not in named and len(hits) == 1:
                 named[g] = hits[0]
-    return {"syms": syms, "wires": [[named.get(find(a), ""), a[0], a[1], b[0], b[1]] for a, b in wires]}
+            # 글자 상자는 어림: 글자 수 × 크기. shortcut: 글꼴 폭을 재지 않는다, 상자가 눈에 띄게 어긋나면 SVG의 글자 위치를 읽는다
+            x, y = _xy(lab)
+            at = _one(lab, "at") or []
+            size = float((_one(_one(_one(lab, "effects") or [], "font") or [], "size") or [0, 1.27])[1])
+            w, hh = len(lab[1]) * size * 1.05 + (0 if kind == "label" else size * 2.5), size * (1.7 if kind == "label" else 1)
+            ang = int(float(at[3])) % 360 if len(at) > 3 else 0
+            box = {0: (x, y - hh, x + w, y + hh), 180: (x - w, y - hh, x, y + hh),
+                   90: (x - hh, y - w, x + hh, y), 270: (x - hh, y, x + hh, y + w)}.get(ang, (x, y - hh, x + w, y + hh))
+            if kind == "label":  # 글자가 선 위쪽(돌린 것은 왼쪽)에만 있다
+                box = (box[0], box[1], box[2], y + .3) if ang in (0, 180) else (box[0], box[1], x + .3, box[3])
+            marks.append(([round(v, 2) for v in box], key(x, y), hits[0] if len(hits) == 1 else ""))
+    tags = []
+    for box, p, fallback in marks:
+        g = group(p)
+        name = named.get(g, "") if g is not None else ""
+        if name or fallback:
+            tags.append([name or fallback, *box])
+    return {"syms": syms, "wires": [[named.get(find(a), ""), a[0], a[1], b[0], b[1]] for a, b in wires], "tags": tags}
 
 
 def _kicad_view(f, tmp):
@@ -602,7 +628,7 @@ def _converted(f, part=""):
     # KiCad는 폴더의 회로도·PCB를 함께 보여 주므로 어느 파일을 눌러도 같은 보관본을 쓴다
     files = sorted(g for g in f.parent.iterdir() if g.suffix.lower() in KICAD) if f.suffix.lower() in KICAD else [f]
     sig = "|".join(f"{g}|{g.stat().st_mtime_ns}|{g.stat().st_size}" for g in files)
-    out = VIEW_CACHE / hashlib.sha1(f"5|{sig}".encode()).hexdigest()
+    out = VIEW_CACHE / hashlib.sha1(f"7|{sig}".encode()).hexdigest()
     if not out.is_dir():
         with tempfile.TemporaryDirectory() as tmp:
             try:

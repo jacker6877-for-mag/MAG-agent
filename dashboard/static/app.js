@@ -358,8 +358,9 @@ function openArt(id, x) {
   if (x.view === '3d') {  // STEP: 서버가 바꿔 준 것을 view3d.js가 그린다. 옆 칸에 파츠 트리와 단면
     const canvas = h('canvas', { class: 'artview', 'aria-label': x.path }), panel = h('div', { class: 'v3d-side small' });
     view = h('div', { class: 'v3d' }, panel, canvas);
-    note = h('p', { class: 'muted small' }, '불러오는 중… (처음 여는 파일은 변환에 10초쯤 걸립니다)');
-    view3d(canvas, panel, src).then(() => { note.textContent = 'PC: 왼쪽 끌기 옮기기 · 오른쪽 끌기 돌리기 · 휠 확대 / 휴대폰: 한 손가락 옮기기 · 두 손가락 확대 · 세 손가락 돌리기 / 파츠를 누르면 트리에 표시'; },
+    const bar = h('progress', { max: '100', 'aria-label': '불러오기 진행' }), pct = h('span', {}, '서버에서 변환 중… (처음 여는 파일은 10초쯤)');  // 값이 없는 막대 = 진행률 모름
+    note = h('p', { class: 'muted small v3d-load' }, bar, pct);
+    view3d(canvas, panel, src, f => { bar.value = f * 100; pct.textContent = '내려받는 중 ' + Math.round(f * 100) + '%'; }).then(() => { note.classList.remove('v3d-load'); note.textContent = 'PC: 왼쪽 끌기 옮기기 · 오른쪽 끌기 돌리기 · 휠 확대 / 휴대폰: 한 손가락 옮기기 · 두 손가락 확대 · 세 손가락 돌리기 / 파츠를 누르면 트리에 표시'; },
       e => { note.textContent = '3D로 열지 못했습니다: ' + e.message; });
   }
   if (x.view === 'eda') {  // KiCad 회로도·PCB: vieweda.js가 나란히 보여 준다

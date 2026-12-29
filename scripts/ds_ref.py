@@ -750,12 +750,13 @@ def gl_hash(g):
 
 
 def constraint_problems(blocks, fp, ds_root, stages=("place", "route")):
-    """보드 부품의 지침이 blocks의 constraints에 묶였는지. fp = [{ref, mpn}] 또는 footprints.json의 groups({refs, mpn})."""
+    """보드 부품의 지침이 blocks의 constraints에 묶였는지. fp = [{ref, mpn}] 또는 footprints.json의 groups({refs, mpn}).
+    hashes = 제약에 적을 값(요구 대상 지침과 낡은 제약의 지침)."""
     cons = [c for b in _dicts(blocks) for c in _dicts(b.get("constraints"))]
     done = {(c.get("guideline"), c.get("for")) for c in cons}
     done |= {(c.get("guideline"), c.get("for")) for b in _dicts(blocks) for c in _dicts(b.get("constraints_skip"))
              if not sm._blank(c.get("why"))}
-    res = {"missing": [], "stale": [], "unknown": [], "no_bundle": []}
+    res = {"missing": [], "stale": [], "unknown": [], "no_bundle": [], "hashes": {}}
     bundles = {}  # mpn -> {"<mpn>/<id>": 지침} | None(묶음 없음)
 
     def bundle(mpn):
@@ -772,16 +773,18 @@ def constraint_problems(blocks, fp, ds_root, stages=("place", "route")):
         if gls is None:
             res["no_bundle"].append(mpn)
             continue
+        need = {key: g for key, g in gls.items() if set(g.get("stage") or ()) & set(stages)}
+        res["hashes"].update((key, gl_hash(g)) for key, g in need.items())
         for ref in part.get("refs") or [part.get("ref")]:
-            res["missing"] += [f"{ref} {key}" for key, g in gls.items()
-                               if set(g.get("stage") or ()) & set(stages) and (key, ref) not in done]
+            res["missing"] += [f"{ref} {key}" for key in need if (key, ref) not in done]
     for c in cons:
         key = str(c.get("guideline"))
         g = (bundle(key.rpartition("/")[0]) or {}).get(key)
         if g is None:
             res["unknown"].append(f"{c.get('for')} {key}")
-        elif c.get("hash") != gl_hash(g):
+        elif str(c.get("hash")) != gl_hash(g):
             res["stale"].append(f"{c.get('for')} {key}")
+            res["hashes"][key] = gl_hash(g)
     res["no_bundle"] = sorted(set(res["no_bundle"]))
     return res
 
@@ -831,7 +834,8 @@ def main(argv=None):
             print(json.dumps(r, ensure_ascii=False, indent=2))
         else:
             for k, label in (("missing", "빠진 제약"), ("stale", "낡은 제약"), ("unknown", "묶음에 없는 지침"), ("no_bundle", "묶음 없음")):
-                print("\n".join(f"{label}: {x}" for x in r[k]) or f"{label} 없음")
+                tail = (lambda x: f" (hash {r['hashes'][x.split(' ', 1)[1]]})") if k in ("missing", "stale") else (lambda x: "")
+                print("\n".join(f"{label}: {x}{tail(x)}" for x in r[k]) or f"{label} 없음")
         return 1 if r["missing"] or r["stale"] or r["unknown"] else 0
     if a.cmd == "diff":
         try:

@@ -86,7 +86,7 @@ dashboard/
 - **흐름 화살표**: 요청 파일의 `from`(요청을 올린 에이전트, 예: `mech`가 올린 `parts.select`) → 주제 담당. 요청 사이의 부모·자식은 `parent`·`root`.
 - **결과 JSON**: 파일 이름은 `<요청 ID>.<실행 번호>.json`이고 한 요청에 여러 개다. 요약에는 요청 파일의 `result`가 가리키는 마지막 것을, 요청 상세에는 `<요청 ID>.*.json` 전부를 실행 순으로 보여 준다. 요청에 속하지 않는 결과(`T-REQ-001.json` 등)는 그 `agent`의 결과로 붙인다.
 - **비용**: 사건의 `cost_usd`는 그 실행 한 번의 값이다(`bus_flow._run_cost`가 세션 누적값에서 뺀다). 그대로 더한다. `running →` 전이에만 값이 있다.
-- **토큰**: `~/.claude/projects` 아래에서 이 저장소 경로로 시작하는 폴더(`C--Users-Jacker-Desk-Desktop-Project-00--Claude-Agents*`)만 센다.
+- **토큰**: `~/.claude/projects` 아래에서 이 저장소 경로로 시작하는 폴더(`C--Users-<user>-Desktop-Project-00--Claude-Agents*`)만 센다.
 - **프로젝트 목록**: `98-Bus/events.jsonl`이 있는 프로젝트만. 게시판이 없는 프로젝트(`modular-power`)는 나오지 않는다.
 
 - 읽는 중에 파일이 바뀌어 JSON이 깨져 있으면 그 파일은 건너뛰고 다음 갱신 때 다시 읽는다. 잠금 파일(`bus.lock`)은 건드리지 않는다.

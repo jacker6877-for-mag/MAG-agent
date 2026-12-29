@@ -132,6 +132,8 @@ guidelines:
     min: 10
     unit: uF
     source: {doc: hdg, page: 8, quote: "at least 10 μF capacitor at the main power entrance"}
+    stage: [sch, place]
+    check: {kind: manual, why: "전원 입구(커넥터)와 ESD 다이오드·10 µF 캐패시터가 전형 회로 parts에 없음(C1·C3은 모듈 3V3 쪽). 전원 입구 가까이 놓였는지 확인"}
   - id: adc_filter_cap
     class: signal
     text: "ADC를 쓰는 핀은 핀–GND에 0.1 µF 필터 캐패시터 (정확도 향상, hdg)"
@@ -160,6 +162,8 @@ guidelines:
     typ: 90
     unit: "Ω"
     source: {doc: hdg, page: 33, quote: "Maintain a differential pair impedance of 90"}
+    stage: [route]
+    check: {kind: manual, pin: [IO19, IO20], why: "차동 임피던스·같은 길이·나란한 배선을 함께 요구해 선폭 하나로 잴 수 없음"}
   - id: ant_gain_max
     class: signal
     text: "외부 안테나 최대 이득 2.33 dBi 이하 (인증 시험 안테나 이득). 다르면 추가 시험(EMC 등) 필요할 수 있음"
@@ -212,10 +216,14 @@ guidelines:
     class: startup
     text: "외부 간섭에 의한 재부팅을 막도록 CHIP_PU(EN) 배선을 최대한 짧게 (hdg)"
     source: {doc: hdg, page: 11, quote: "make the CHIP_PU trace as short as possible"}
+    stage: [place, route]
+    check: {kind: manual, pin: [EN], why: "배선 길이를 재는 종류가 없고 문서에 길이 수치가 없음. EN에 붙는 부품 위치와 배선 길이를 확인"}
   - id: power_monitor
     class: startup
     text: "느린 전원 상승·하강(배터리 충전 등), 잦은 전원 on/off, 불안정 전원이면 RC만으로 부족할 수 있음 — 전원 감시(리셋) IC 자리를 두고 문턱은 약 3.0 V (hdg. 3.0은 맨 위 글자 주의로 수치 칸 없음)"
     source: {doc: hdg, page: 12, quote: "the threshold of the power monitor chip is recommended to be around 3.0 V"}
+    stage: [sch, place]
+    check: {kind: manual, why: "전원 감시 IC 자리를 둘지는 회로에서 정함. 자리가 있으면 위치는 문서에 없으므로 배치에서 캡처로 확인"}
   - id: dc_vih
     class: threshold
     text: "입력 High 문턱 VIH 최소 0.75 × VDD, 최대 VDD + 0.3 (VDD = 그 핀 전원 영역 전압; 상대 값이라 수치 칸 없음, 표 6-3)"
@@ -288,6 +296,8 @@ guidelines:
     class: signal
     text: "USB D-(GPIO19)·D+(GPIO20)에 직렬 저항(초기값 22/33 Ω)과 GND 캐패시터(처음엔 미실장) 자리를 칩·모듈 가까이 둔다 (hdg)"
     source: {doc: hdg, page: 22, quote: "(initial value can be 22/33 Ω) and capacitors to ground on the traces"}
+    stage: [sch, place]
+    check: {kind: near, part_role: [R4, R6, C5, C6], pin: [IO19, IO20]}
   - id: usb_dp_pullup
     class: signal
     text: "전원 투입 때 USB_D+가 High·Low로 흔들림 — 안정된 초기 상태가 필요하면 외부 풀업 저항 권장 (hdg)"
@@ -296,6 +306,8 @@ guidelines:
     class: signal
     text: "USB 차동 배선은 비아 최소화(쓰면 전환마다 GND 귀환 비아 한 쌍), 아래에 연속 기준층(GND), 둘레 GND 구리 (hdg)"
     source: {doc: hdg, page: 33, quote: "Ensure there is a continuous reference layer"}
+    stage: [route]
+    check: {kind: plane, pin: [IO19, IO20], why: "연속 기준층 외에 비아 최소화·전환마다 GND 귀환 비아 한 쌍·둘레 GND 구리도 확인"}
   - id: rf_antenna_connected
     class: protection
     text: "RF를 켜면 안테나를 반드시 연결 — 안테나 없이 동작하면 불안정·RF 회로 손상 가능. RF가 필요 없으면 펌웨어에서 RF 스택을 초기화하지 않음 (hdg)"
@@ -308,6 +320,8 @@ guidelines:
     class: power
     text: "EPAD를 GND에 납땜하는 것은 필수가 아니나 열 성능에 유리. 납땜하면 페이스트 양을 맞춤(많으면 다른 핀 접합 불량)"
     source: {doc: ds, page: 41, quote: "Soldering the EPAD to the ground of the base board is not a must"}
+    stage: [route]
+    check: {kind: plane, pin: [EPAD], why: "선택 사항. 납땜하면 EPAD를 접지 구리에 잇고 페이스트 양을 맞춤"}
   - id: no_ultrasonic
     class: protection
     text: "초음파 용접기·세척기 진동에 노출하지 않음 (모듈 안 크리스털 공진·고장)"

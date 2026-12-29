@@ -65,4 +65,9 @@ assert any(e["path"] == "functions" for e in mut(lambda s: s.update(functions="x
 assert any(e["path"] == "functions[0]" for e in mut(lambda s: s["functions"][0]["from"].append("power.rails"))["block"]), "원천이 아닌 경로"
 assert any(e["path"] == "functions[0]" for e in mut(lambda s: s["functions"][0].update(needs=[]))["block"])
 assert [p for p, _, _ in c.function_sources({"comms": {"wireless": {"value": ["WiFi", "없음"]}}, "outputs": {"display": {"value": ["없음"]}}})] == ["comms.wireless[0]"]
-print("ok 25/25")
+# mechanical.cad_tool (선택): 없으면 통과, fusion·solidcraft만 허용
+assert not any(e["path"] == "mechanical.cad_tool" for e in mut(lambda s: s["mechanical"].pop("cad_tool", None))["block"])
+assert not any(e["path"] == "mechanical.cad_tool" for e in mut(lambda s: s["mechanical"].update(cad_tool="solidcraft"))["block"])
+assert any(e["path"] == "mechanical.cad_tool" and e["owner"] == "requirements" and "fusion" in e["why"] and "solidcraft" in e["why"]
+           for e in mut(lambda s: s["mechanical"].update(cad_tool="Fusion360"))["block"])
+print("ok 28/28")

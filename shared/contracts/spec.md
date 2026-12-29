@@ -7,7 +7,7 @@
 | 대상 파일 | `projects/<프로젝트>/00-Spec/spec.yaml` (사람용 `spec.md`는 계약 대상 아님) |
 | 필드 규칙 원본 | `shared/contracts/spec.contract.yaml` — **이 문서와 다르면 YAML이 우선** |
 | 검사 | `python scripts/check_spec_contract.py <spec.yaml> [--json out.json]` (종료 코드 0 = 수신 가능, 1 = 되돌림) |
-| 자체 검사 | `python scripts/test_check_spec_contract.py` (25건) |
+| 자체 검사 | `python scripts/test_check_spec_contract.py` (28건) |
 
 ## 1. 언제 검사하나
 - **생산자**: 4단계 승인 요청 **전**에 실행한다. block이 있으면 승인을 묻지 않고 먼저 해결한다.
@@ -24,6 +24,7 @@
 "없음" = 키 없음, `null`, `""`, 빈 목록. "미정" = `state: undecided|accepted_undecided` 또는 값이 `undecided`/`미정…`.
 `allow_empty` 필드(등록부)는 빈 목록이 "해당 없음"이라는 뜻이라 유효하다. 단, 키 자체는 있어야 한다.
 `each_requires` 필드는 목록의 항목마다 필수 키를 검사한다. "해당 없음"은 빈 목록이 아니라 `[없음]`으로 명시한다.
+`mechanical.cad_tool`(선택): `fusion` 또는 `solidcraft`, 없으면 `fusion`. 다른 값은 block. 소비자 mech(`scripts/cad.py`).
 
 ### block 필드 (요약)
 `meta.project·version·status(=approved)·approved`, `overview.product_type·purpose`, `power.sources·input_range.min_V·max_V`,

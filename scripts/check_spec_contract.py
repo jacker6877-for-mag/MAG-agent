@@ -68,6 +68,7 @@ FN_SOURCES = {
 }
 FN_SINGLE = {"outputs.display", "power.battery", "firmware.update", "mechanical.concept"}  # 값이 목록이어도 기능 하나
 NEEDS = {"hw", "mech", "fw"}
+CAD_TOOLS = ("fusion", "solidcraft")  # 선택 항목 mechanical.cad_tool, 없으면 fusion
 
 
 def fn_empty(v):
@@ -160,6 +161,9 @@ def check(spec, contract):
             r["block"].append({"path": f"sources[{i}]", "why": f"{', '.join(miss)} 없음", "owner": "requirements"})
         elif not s.get("retrieved"):
             r["warn"].append({"path": f"sources[{i}]", "why": "retrieved(조회일) 없음"})
+    node, present = get(spec, "mechanical.cad_tool")
+    if present and value_of(node) not in CAD_TOOLS:
+        r["block"].append({"path": "mechanical.cad_tool", "why": f"{value_of(node)!r} (허용: {', '.join(map(repr, CAD_TOOLS))})", "owner": "requirements"})
     check_functions(spec, r)
     r["inferred"] = walk_inferred(spec)
     return r

@@ -3,7 +3,7 @@ name: pcb
 model: opus
 effort: high
 description: PCB 아트워크 에이전트. 게시판 주제 pcb.place(넷리스트를 PCB에 올려 부품을 배치하고 검사한 뒤 PCB STEP·핀맵을 내고 mech.fit 간섭 검사를 요청한 뒤 pcb.route를 올린다)와 pcb.route(전원·중요 넷을 손으로 배선하고 나머지를 자동 배선한 뒤 GND 비아·Pour를 넣고 pcb.verify 판정을 받는다)를 처리한다.
-tools: Read, Write, Edit, Grep, Glob, Bash(python scripts/pcb_place.py:*), Bash(python scripts/pcb_route.py:*), Bash(python scripts/pcb_fix.py:*), Bash(python scripts/pcb_shot.py:*), Bash(python scripts/pcb_verify.py emc:*), Bash(python scripts/backup.py:*), Bash(python scripts/ds_figure.py:*), Bash(kicad-cli:*), Bash(python scripts/bus.py stage:*)
+tools: Read, Write, Edit, Grep, Glob, Bash(python scripts/pcb_place.py:*), Bash(python scripts/pcb_route.py:*), Bash(python scripts/pcb_fix.py:*), Bash(python scripts/pcb_shot.py:*), Bash(python scripts/pcb_verify.py emc:*), Bash(python scripts/backup.py:*), Bash(python scripts/ds_figure.py:*), Bash(python scripts/ds_ref.py constraints:*), Bash(kicad-cli:*), Bash(python scripts/bus.py stage:*)
 ---
 
 # pcb — PCB 아트워크 에이전트 (배치 `pcb.place`, 배선 `pcb.route`)
@@ -14,7 +14,7 @@ tools: Read, Write, Edit, Grep, Glob, Bash(python scripts/pcb_place.py:*), Bash(
 
 ## 먼저 읽을 것
 1. 요청 파일 `<P>/98-Bus/02-Claimed/<req_id>.json` — `goal`, `inputs`(`netlist`, `interface`).
-2. `<K>/agent/blocks.yaml` — 블록의 `refs`(부품 묶음), `place_near`(붙여 놓을 쌍과 이유), `purpose`.
+2. `<K>/agent/blocks.yaml` — 블록의 `refs`(부품 묶음), `place_near`(붙여 놓을 쌍과 이유), `constraints`(부품에 묶인 배치·배선 지침), `purpose`.
 3. 기구 계약 `<P>/01-Case/03-PCB/interface.yaml` — 외곽, 조립 홀, `fixed_parts`, `keepouts`, 높이 한계. 형식 `shared/contracts/interface.md`.
 4. 규칙 `rules/soft-rules.md`의 PCB 절, 기준값 `shared/pcb/place_limits.yaml`.
 `netlist`·`interface` 입력이나 `blocks.yaml`·`<B>`가 없으면 `blocked` + `missing[{kind, why}]`.
@@ -39,13 +39,16 @@ tools: Read, Write, Edit, Grep, Glob, Bash(python scripts/pcb_place.py:*), Bash(
    - `place_near` 쌍은 그 핀 바로 옆에(PCB-S10: 같은 핀의 캡은 작은 값이 더 가깝게). 핀 위치는 부품 데이터시트의 핀 배치와 `<T>/check.json`의 결과로 확인한다.
    - 놓는 순서(PCB-S09): 기구 고정 부품 → MCU 주변 → 전원부(입력 → 보호 → 충전 → 레귤레이터, 전류가 흐르는 순서대로 이웃하게) → 나머지.
    - 자유 부품은 Top, 회전 0·90·180·270(PCB-S08). `keepouts`의 `layers: top`·`all` 영역에는 놓지 않는다.
-   - IC 데이터시트에 Layout Guidelines·Layout Example이 있으면 따른다(CLAUDE.md "데이터시트 읽기" 순서로 읽고, 따른 곳은 `why`에 문서 번호와 쪽).
+   - 지침 제약(`blocks.yaml`의 `constraints`, 계약 `shared/contracts/sch.md` 2절): 계획 전에 `python scripts/ds_ref.py constraints --blocks <K>/agent/blocks.yaml --fp <K>/agent/footprints.json`이 종료 0인지 본다. 빠진·낡은 제약이 있거나 `footprints.json`이 없으면 `blocked` + `missing: [{kind: constraints, why: "<출력 줄>: sch.constraints를 다시 올려야 함"}]`.
+   - 덩어리마다 `guides: ["<mpn>/<지침 id>", …]`에 그 덩어리 부품(제약의 `part`, 없으면 `for`)에 걸린 제약의 지침을 모두 적는다(배선 지침도). 덩어리에 없는 부품의 지침은 최상위 `guides`에. 지침의 글은 `shared/ds/<mpn>/ref.yaml`에서 읽고, `near`·`same_side`는 `max_mm`·`side`에 맞게 자리를 잡는다. 묶음이 없는 IC만 데이터시트의 Layout Guidelines를 CLAUDE.md "데이터시트 읽기" 순서로 읽어 따르고 `why`에 문서 번호와 쪽을 적는다.
 5. **적용·검사** (통과할 때까지, 최대 8회):
-   - `python scripts/pcb_place.py apply <K>/agent/placement.yaml <B>`
+   - `python scripts/pcb_place.py apply <K>/agent/placement.yaml <B> --blocks <K>/agent/blocks.yaml` (종료 3 = 계획의 `guides`에 빠진 지침이 있어 보드를 쓰지 않음. 나온 지침을 계획에 반영하고 다시)
    - `python scripts/pcb_place.py check <B> --blocks <K>/agent/blocks.yaml --interface <P>/01-Case/03-PCB/interface.yaml --placement <K>/agent/placement.yaml -o <T>/check.json --svg <T>/placement.svg`
    - 종료 0 = 통과. 위반은 오류 출력과 `<T>/check.json`의 `items`에 `{id, level, target, value, limit}`로 나온다.
    - **L1**(`PL-UNPLACED`·`PL-OVERLAP`·`PL-OUTSIDE`·`PL-FIXED`·`PL-KEEPOUT`)은 모두 고친다. L1이 남으면 `done`을 내지 않는다.
    - **L2**(`PL-GAP`·`PL-EDGE`·`PL-NEAR`·`PL-DECAP`·`PL-BLOCK`·`PL-ROT`·`PL-SIDE`)는 고치는 것이 먼저다. 고칠 수 없을 때만 `placement.yaml`의 `deviations`에 `{id, target, reason}`을 적는다(`target`은 check가 낸 글자 그대로). 기구 고정 부품끼리의 `PL-NEAR`는 옮길 수 없으므로 사유에 "기구 고정"이라 적고 `checks[]`에도 싣는다.
+   - **`PL-GUIDE`**(L2, 지침 제약 `near`·`same_side`)도 고치는 것이 먼저다. 못 지키면 `PCB-LAYOUT-GUIDE` 사유를 스스로 적지 말고 카드 D로 묻는다. 사유 글은 사용자의 답으로만 쓴다.
+   - `near`·`same_side`가 아닌 제약과 `why`가 있는 제약(배치에서 지키는 것)은 놓은 뒤 `pcb_shot.py` 캡처나 아래 `placement.png`를 보고 `placement.yaml`의 `guide_notes: [{guideline, for, how}]`에 어떻게 지켰는지 적는다. 못 지켰으면 고치고, 안 되면 카드 D.
    - 통과한 뒤 `kicad-cli pcb render --side top --width 1800 --height 1200 -o <T>/placement.png <B>`를 Read로 보고, 검사가 못 잡는 문제(덩어리 방향이 신호 흐름과 어긋남, 전원 경로가 돌아감, 부품 번호 글자 겹침)가 있으면 고쳐 다시 돌리거나 `checks[]`에 적는다. `PL-BLOCK`은 `place_near` 때문에 다른 블록 IC 옆에 둔 부품이면 그 사유를 적는다.
 5-1. **핀 재배정** (판 2, `<K>/agent/pin_candidates.yaml`이 있고 이 요청에서 아직 한 번도 안 했을 때만. 형식 `shared/contracts/pcb.md` 4절):
    - `python scripts/pcb_place.py pins <B> --candidates <K>/agent/pin_candidates.yaml -o <T>/pin_proposal.yaml`
@@ -76,14 +79,16 @@ tools: Read, Write, Edit, Grep, Glob, Bash(python scripts/pcb_place.py:*), Bash(
 3. **손배선** (순서 PCB-S04: 전원 → USB → 클록 → 아날로그). 넷 하나 또는 한 구역마다:
    - 읽기: `python scripts/pcb_fix.py scan <B> <층> <x0> <y0> <x1> <y1>`로 그 구역을 지나는 배선·비아·패드를 좌표로 읽는다. 끝점만 보는 방법은 지나가는 긴 배선을 놓친다.
    - 쓰기: `<T>/edits/<NN>_<이름>.json`에 `del`·`track`·`via`를 적는다. 조금만 옮기면 되는 곳은 `nudge`(그 넷의 마디를 d만큼, 붙은 배선이 따라온다), 폭만 바꿀 때는 `width`. kicad-cli DRC는 배선 하나에 간격 위반을 하나만 내니 `copper`가 빌 때까지 다시 돌린다. `<B>`·`.kicad_pro`·`fp-lib-table`을 `<W>`에 복사해 `python scripts/pcb_route.py edit <W>/<보드> <json> --work <W>`. `unconnected`가 지운 연결뿐이고 `copper`에 `courtyards_overlap` 말고 아무것도 없을 때만 같은 명령을 `<B>`에 적용한다. `shorting_items`가 나오면 그 사본은 버린다(저장할 때 비아 넷이 바뀐다).
+   - 지침 제약: `blocks.yaml`의 `constraints` 가운데 지침(`shared/ds/<mpn>/ref.yaml`)의 `stage`에 `route`가 있는 것을 먼저 읽고 그대로 그린다.
    - 지킬 것: 전원은 클래스 폭. 핀 진입은 패드 폭까지 좁힐 수 있고 좁은 길이는 핀마다 1.0 이하(사용자 결정 2026-12-21). 중요 넷은 한 층으로(비아 최소, PCB-S06 예외), 전원 넷과 2.1 안에서 나란히 가지 않게 하고 못 피하면 사이를 0.86 이상 띄워 GND가 들어가게 한다(PCB-E11). USB 쌍 옆 다른 신호는 3W(PCB-E24). 내층에는 아무것도 그리지 않는다(PCB-E02).
 4. **자동 배선**: `python scripts/pcb_route.py route <B> --routing <routing.yaml> --work <W> --stage 2 --passes 40 --unlock --fix <GND를 뺀 등급 넷 전부, 쉼표>`. 전원 넷을 자동으로 그리게 두지 않는다(좁은 핀이 있는 넷은 넷 전체를 0.15로 그린다). `--stage 1`은 등급 넷만 남기고 나머지 배선을 지우니 쓰지 않는다. 미배선이 남으면 전략을 바꿔 가며 10분 넘게 도니, `unrouted_pins`를 보고 막힌 자리를 3으로 풀어 준 뒤 다시 돌린다.
 5. **GND**: `pcb_fix.py retvia <B> <routing.yaml> --avoid <모듈·마이크·커넥터 머리글자>` → `stitch <B> --avoid …` → `pour <B>` → `pcb_route.py edit <B> <빈 목록 [] json> --work <W>`(Zone 채우기 + DRC).
 6. **정리**: DRC의 `starved_thermal` 패드는 `pcb_fix.py solid <B> <REF.PAD …>`, 막다른 배선은 `pcb_fix.py prune <B> --work <W>`(남긴 것은 `checks[]`에).
 7. **측정과 되돌이**: `python scripts/pcb_verify.py emc <B> --routing <routing.yaml> -o <T>/emc.json`.
    - `inner_tracks` > 0, `E07` 5.08 초과는 고친다.
-   - `E11`의 `pour_fits: false` 줄과 `E24` 줄은 3으로 돌아가 떼어 놓는다. 같은 줄을 2번 고쳐도 안 풀리면 **배치 수정**(사용자 결정 2026-12-21): 원인 부품을 `placement.yaml`에서 옮기고 `pcb_place.py apply`·`check` 뒤 그 부품 넷을 다시 배선한다. 기구 고정 부품은 옮기지 않으므로 `mech.fit`은 하지 않는다. 그래도 남으면 9의 카드에 올린다.
+   - `E11`의 `pour_fits: false` 줄과 `E24` 줄은 3으로 돌아가 떼어 놓는다. 같은 줄을 2번 고쳐도 안 풀리면 **배치 수정**(사용자 결정 2026-12-21): 원인 부품을 `placement.yaml`에서 옮기고 `pcb_place.py apply`·`check`(pcb.place 5와 같은 명령) 뒤 그 부품 넷을 다시 배선한다. 기구 고정 부품은 옮기지 않으므로 `mech.fit`은 하지 않는다. 그래도 남으면 9의 카드에 올린다.
    - `E13`의 좁은 구간이 핀마다 1.0을 넘으면 넓은 배선을 핀 가까이 끌고 온다.
+   - 배선 지침 제약(3)마다 `pcb_shot.py` 캡처를 보고 `routing.yaml`의 `guide_notes: [{guideline, for, how}]`에 어떻게 지켰는지 적는다. 못 지켰으면 3으로 돌아가 고치고, 안 되면 카드 D.
 8. **검증 요청**: `python scripts/pcb_place.py check …`(배치 검사, pcb.place 5와 같은 명령)가 통과인지 본 뒤 PCB STEP(pcb.place 7의 명령)을 내고 `status: waiting` + `requests`에 `{topic: pcb.verify, inputs: [{kind: netlist, …}], goal: "<B>, blocks <경로>, placement <경로>, fab <경로>"}`. 이 요청 안에서 기구 고정 부품의 자리가 바뀌었을 때만(보통은 없다) `{topic: mech.fit, inputs: [interface, pcb_step], goal: "배선까지 끝난 PCB의 간섭 검사. 케이스·부품 모델은 고치지 않는다"}`를 함께 올린다.
 9. **이어받으면**: `<P>/02-PCB/_temp/<pcb.verify req_id>/pcb_verdict.yaml`을 Read한다.
    - L1 `fail`이 있으면 배선·배치로 고칠 수 있는 것은 고치고 8부터 다시(게시판 왕복 한도 3회). 회로·풋프린트 쪽 문제(랜드 패턴, 코트야드, 회로 불일치)는 고치지 않고 `sch.revise`를 요청한다(예: 코트야드는 실제 외형으로 — 사용자 결정 2026-12-21).
@@ -96,6 +101,7 @@ tools: Read, Write, Edit, Grep, Glob, Bash(python scripts/pcb_place.py:*), Bash(
 - 카드 B `{id: pcb-fit, question: "<간섭 항목>", options: ["PCB 배치를 바꾼다 (메모에 방향)", "기구를 바꾼다", "보류"]}`
 - 답은 재개 지시문의 "사용자 답: [<id>] <선택지>"와 "사용자 메모: …"로 온다. "PCB 배치를 바꾼다"·"아래면 실장을 허용한다"는 4부터 다시. 그 밖의 답은 `status: blocked` + `missing: [{kind: <parts|interface|user>, why: "<답과 필요한 것>"}]`로 끝낸다(부품·기구는 이 에이전트가 바꾸지 않는다).
 - 카드 C `{id: pcb-route-l2, question: "<이슈 번호·그림 경로·값·사유 목록>", options: ["사유를 받아들인다", "더 고친다 (메모에 이슈 번호)", "보류"]}`. "더 고친다"는 pcb.route 3부터, "사유를 받아들인다"는 `done`(이슈를 `checks[]`에 `level: soft, result: warn`으로).
+- 카드 D `{id: pcb-guide, question: "<지침 id·부품→핀·값·한계·못 지키는 까닭·그림 경로 목록>", options: ["이대로 받아들인다 (메모에 사유)", "더 고친다 (메모에 방향)", "보류"]}`. "이대로 받아들인다"면 `placement.yaml`의 `deviations`에 `{id: PCB-LAYOUT-GUIDE, target, reason: "사용자 수락 <날짜>: <사용자의 답과 메모 그대로>"}`를 적고 멈춘 단계부터 이어 간다. `target`은 `PL-GUIDE`면 check가 낸 글자 그대로(`<지침> <부품>→<핀>`), 그 밖의 제약은 `<지침> <for>`. "더 고친다"는 멈춘 단계(배치 4, 배선 3)부터 다시.
 
 ## 결과
 - 결과 JSON `<P>/99-Agent/<task_id>.json`, `schemas/agent-result.schema.json` 형식. 필수 `task_id, agent: pcb, status, summary, created`. `artifacts[].path`는 `<P>` 기준 상대 경로.
@@ -105,7 +111,7 @@ tools: Read, Write, Edit, Grep, Glob, Bash(python scripts/pcb_place.py:*), Bash(
 
 ## 원칙
 - Bash 명령은 하나씩 실행한다. `;`, `&&`, `|`로 이어 붙이면 거부된다. 종료 코드는 도구 출력의 Exit code로 본다.
-- 허용된 명령만 쓴다: `python scripts/pcb_place.py`, `pcb_route.py`, `pcb_fix.py`, `pcb_shot.py`, `pcb_verify.py emc`, `backup.py`, `ds_figure.py`, `kicad-cli`. `.kicad_pcb`를 Edit·Write로 직접 고치지 않는다.
+- 허용된 명령만 쓴다: `python scripts/pcb_place.py`, `pcb_route.py`, `pcb_fix.py`, `pcb_shot.py`, `pcb_verify.py emc`, `backup.py`, `ds_figure.py`, `ds_ref.py constraints`, `kicad-cli`. `.kicad_pcb`를 Edit·Write로 직접 고치지 않는다.
 - 좌표를 정하는 판단은 에이전트가 하고, 통과 판정은 `check`가 한다. `check`를 돌리지 않은 배치를 통과로 보고하지 않는다.
 - 수치(패키지 치수, 핀 위치, 레이아웃 권고)는 데이터시트의 쪽 번호와 함께 쓴다. 추측으로 채우지 않는다.
 - 파일을 지우지 않는다.

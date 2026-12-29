@@ -99,6 +99,7 @@ class RegistryTest(unittest.TestCase):
         self.assertEqual(t["sch.netlist"], {"owner": "sch", "needs": ["spec", "interface"]})
         self.assertEqual(t["sch.revise"], {"owner": "sch", "needs": ["netlist"]})
         self.assertEqual(t["sch.sheet"], {"owner": "sch", "needs": ["sch_plan"]})
+        self.assertEqual(t["sch.constraints"], {"owner": "sch", "needs": ["netlist"]})
         for tool in ("sch_plan", "sch_text_overlap", "sch_pin_check"):
             self.assertIn(f"Bash(python scripts/{tool}.py:*)", ag["allowed_tools"])
         st = self.reg["stages"]
@@ -108,6 +109,13 @@ class RegistryTest(unittest.TestCase):
         self.assertEqual(t["parts.ref"], {"owner": "parts", "needs": [], "returns": "parts_ref"})
         self.assertEqual(t["codex.parts_ref"], {"owner": "codex", "needs": ["ds_ref"], "returns": "ref_diff_json"})
         self.assertIn("Bash(python scripts/ds_ref.py:*)", self.reg["agents"]["parts"]["allowed_tools"])
+
+    def test_constraints_tool_allowed(self):  # 지침 제약 확인: sch-verify는 ds_ref.py 전체가 이미 허용돼 있다
+        repo, pat = Path(__file__).resolve().parent.parent, "Bash(python scripts/ds_ref.py constraints:*)"
+        for name in ("sch", "pcb", "pcb-verify"):
+            self.assertIn(pat, self.reg["agents"][name]["allowed_tools"], name)
+        for name in ("pcb", "pcb-verify"):  # 정의 frontmatter의 도구 목록도 같아야 한다
+            self.assertIn(pat, (repo / f".claude/agents/{name}.md").read_text(encoding="utf-8").split("---")[1], name)
 
     def test_pcb_registered(self):
         t, ag = self.reg["topics"]["pcb.place"], self.reg["agents"]["pcb"]
@@ -452,6 +460,13 @@ class PostTest(unittest.TestCase):
         self.assertEqual(req["status"], "blocked")
         self.assertEqual(req["missing"], [{"kind": "file", "path": "a\x00b.txt", "why": "경로 오류"}])
         self.assertEqual(req["detail"], "a\x00b.txt: 경로 오류")
+
+    def test_post_constraints(self):
+        net = {"kind": "netlist", "path": self.SPEC["path"]}
+        req, err = self.post("sch.constraints", [net])
+        self.assertIsNone(err)
+        self.assertEqual(req["status"], "open")
+        self.assertEqual(self.post("sch.constraints", [])[0]["missing"], [{"kind": "netlist", "why": "필수 입력 없음"}])
 
     def test_detail_lists_whys(self):
         req, _ = self.post("sch.netlist", [{"kind": "spec", "path": "없음.yaml"}])
@@ -1450,6 +1465,17 @@ class PipelineTest(unittest.TestCase):
         self.provide("parts_ref")
         self.assertIn("schematic", self.ready())
 
+    def test_constraints_between_netlist_and_pcb(self):
+        for k in ("parts_verified", "interface"):
+            self.provide(k)
+        self.assertNotIn("constraints", self.ready())
+        self.provide("netlist")
+        self.assertIn("constraints", self.ready())
+        self.assertNotIn("pcb", self.ready())  # 지침을 부품에 묶은 뒤에 배치한다
+        self.provide("constraints")
+        self.assertNotIn("constraints", self.ready())
+        self.assertIn("pcb", self.ready())
+
     def test_start_unready_raises(self):
         with self.assertRaises(ValueError) as cm:
             self.start("pcb")
@@ -1511,7 +1537,7 @@ class PipelineTest(unittest.TestCase):
                 {"type": "pcb_step", "path": "01-Case/pcb_step.yaml"}]
 
     def _pcb_in_review(self, arts, extra=None):
-        for k in ("parts_verified", "interface", "kicad_pcb", "pinmap", "pcb_step"):
+        for k in ("parts_verified", "interface", "constraints", "kicad_pcb", "pinmap", "pcb_step"):
             self.provide(k)
         self.assertNotIn("pcb", self.ready())  # gives가 모두 있다
         self.provide("parts_verified", "v2\n")

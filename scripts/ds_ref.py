@@ -9,7 +9,7 @@ lint: 형식 검사. --pdf를 주면 sha256과, 그 문서를 가리키는 quote
 calc: 식(R4)과 숫자로 적은 정격(R1)을 다시 판정해 적힌 값·판정과 대조하고, ref가 실제로 있는지,
       전형 회로 조건 밖의 R2 통과에 받침 항목이 있는지 본다. 쓰는 묶음마다 lint를 돌린다.
 diff: Codex가 같은 PDF에서 따로 읽은 값과 묶음의 수치·단위·핀 이름을 대조한다 (종료 1 = 불일치·미추출 있음).
-constraints: 보드 부품의 지침이 blocks.yaml의 constraints에 묶였는지 본다 (종료 1 = 빠진·낡은·묶음에 없는 제약).
+constraints: 보드 부품의 지침이 blocks.yaml의 constraints에 묶였는지, 제약의 kind·max_mm·why가 지침과 같은지 본다 (종료 1 = 빠진·낡은·묶음에 없는·어긋난 제약).
 종료 코드: 0 = 정상(위반·근거 없음 판정이 있어도 0), 1 = 형식·대조 문제, 2 = 사용법·파일 없음.
 """
 import argparse
@@ -749,6 +749,24 @@ def gl_hash(g):
     return hashlib.sha1(body.encode("utf-8")).hexdigest()[:8]
 
 
+PLACE_LIMITS = Path(__file__).resolve().parent.parent / "shared" / "pcb" / "place_limits.yaml"
+BULK = ("PCB-G01c", 20)  # 벌크 캡 예외: 제약의 basis와 그 한계 (rules/pcb-emc-rules.md)
+
+
+def _constraint_mismatch(c, check, near_max):
+    """제약의 kind·max_mm·why가 지침의 check와 다른 점"""
+    out = []
+    if c.get("kind") != check.get("kind"):
+        out.append(f"kind {c.get('kind')} (지침 {check.get('kind')})")
+    elif c["kind"] == "near":
+        allowed = [check["max"]] if check.get("max") is not None else [near_max] + [BULK[1]] * (c.get("basis") == BULK[0])
+        if c.get("max_mm") not in allowed:
+            out.append(f"max_mm {c.get('max_mm')} (허용 {'·'.join(map(str, allowed))})")
+    if check.get("why") and c.get("why") != check["why"]:
+        out.append("why가 지침의 check.why와 다름")
+    return out
+
+
 def constraint_problems(blocks, fp, ds_root, stages=("place", "route")):
     """보드 부품의 지침이 blocks의 constraints에 묶였는지. fp = [{ref, mpn}] 또는 footprints.json의 groups({refs, mpn}).
     hashes = 제약에 적을 값(요구 대상 지침과 낡은 제약의 지침)."""
@@ -756,7 +774,8 @@ def constraint_problems(blocks, fp, ds_root, stages=("place", "route")):
     done = {(c.get("guideline"), c.get("for")) for c in cons}
     done |= {(c.get("guideline"), c.get("for")) for b in _dicts(blocks) for c in _dicts(b.get("constraints_skip"))
              if not sm._blank(c.get("why"))}
-    res = {"missing": [], "stale": [], "unknown": [], "no_bundle": [], "hashes": {}}
+    res = {"missing": [], "stale": [], "unknown": [], "mismatch": [], "no_bundle": [], "hashes": {}}
+    near_max = _load(PLACE_LIMITS)["near_max"]
     bundles = {}  # mpn -> {"<mpn>/<id>": 지침} | None(묶음 없음)
 
     def bundle(mpn):
@@ -783,9 +802,13 @@ def constraint_problems(blocks, fp, ds_root, stages=("place", "route")):
         g = (bundle(key.rpartition("/")[0]) or {}).get(key)
         if g is None:
             res["unknown"].append(f"{c.get('for')} {key}")
-        elif str(c.get("hash")) != gl_hash(g):
+            continue
+        if str(c.get("hash")) != gl_hash(g):
             res["stale"].append(f"{c.get('for')} {key}")
             res["hashes"][key] = gl_hash(g)
+        if isinstance(g.get("check"), dict):
+            pair = f" {c['part']}→{c['near']}" if c.get("part") and c.get("near") else ""
+            res["mismatch"] += [f"{c.get('for')} {key}{pair}: {m}" for m in _constraint_mismatch(c, g["check"], near_max)]
     res["no_bundle"] = sorted(set(res["no_bundle"]))
     return res
 
@@ -834,10 +857,10 @@ def main(argv=None):
         if a.json:
             print(json.dumps(r, ensure_ascii=False, indent=2))
         else:
-            for k, label in (("missing", "빠진 제약"), ("stale", "낡은 제약"), ("unknown", "묶음에 없는 지침"), ("no_bundle", "묶음 없음")):
+            for k, label in (("missing", "빠진 제약"), ("stale", "낡은 제약"), ("unknown", "묶음에 없는 지침"), ("mismatch", "어긋난 제약"), ("no_bundle", "묶음 없음")):
                 tail = (lambda x: f" (hash {r['hashes'][x.rsplit(' ', 1)[1]]})") if k in ("missing", "stale") else (lambda x: "")
                 print("\n".join(f"{label}: {x}{tail(x)}" for x in r[k]) or f"{label} 없음")
-        return 1 if r["missing"] or r["stale"] or r["unknown"] else 0
+        return 1 if r["missing"] or r["stale"] or r["unknown"] or r["mismatch"] else 0
     if a.cmd == "diff":
         try:
             r = diff(a.ds_dir, _load(a.codex_yaml))

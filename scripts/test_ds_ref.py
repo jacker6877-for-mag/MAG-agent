@@ -610,6 +610,29 @@ class ConstraintTest(Base):
             r = ds_ref.constraint_problems([{"id": "b", "constraints": [c("U1", hash=12345678)]}], fp, ds)
         self.assertEqual(r["stale"], [])
 
+    def test_constraint_mismatch(self):
+        """제약의 kind·why·max_mm이 지침과 다르면 mismatch"""
+        near = {"kind": "near", "part_role": ["CIN"], "pin": ["IN"]}
+        ds = self.bundle("X1", [{"id": "cap", "stage": ["place"], "check": near},
+                                {"id": "cap3", "stage": ["place"], "check": {**near, "max": 3, "why": "RTN까지 짧게"}},
+                                {"id": "gnd", "stage": ["route"], "check": {"kind": "plane", "pin": ["GND"]}}])
+        def run(gid, **k):
+            c = {"guideline": f"X1/{gid}", "for": "U1", "kind": "near", "part": "C1", "near": "U1.1", "max_mm": 2.0,
+                 "hash": ds_ref.gl_hash(self.guideline(ds, "X1", gid)), **k}
+            return ds_ref.constraint_problems([{"id": "b", "constraints": [c]}], [], ds)["mismatch"]
+        why = {"why": "RTN까지 짧게"}
+        for ok in (run("cap"), run("cap", max_mm=20, basis="PCB-G01c"), run("cap3", max_mm=3.0, **why),
+                   run("gnd", kind="plane", part=None, near=None, max_mm=None)):
+            self.assertEqual(ok, [])
+        for bad, word in ((run("cap", kind="same_side"), "kind"), (run("cap", max_mm=20), "max_mm"), (run("cap", max_mm=None), "max_mm"),
+                          (run("cap", max_mm=20, basis="PCB-G01a"), "max_mm"), (run("cap", max_mm=15, basis="PCB-G01c"), "max_mm"),
+                          (run("cap3", max_mm=2.0, **why), "max_mm"), (run("cap3", max_mm=20, basis="PCB-G01c", **why), "max_mm"),
+                          (run("cap3", max_mm=3), "why"), (run("cap3", max_mm=3, why="다른 글"), "why"),
+                          (run("gnd", kind="manual", max_mm=None), "kind")):
+            self.assertEqual(len(bad), 1, bad)
+            self.assertIn(word, bad[0])
+            self.assertTrue(bad[0].startswith("U1 X1/"), bad)
+
     def test_constraint_stage_string(self):  # stage를 목록이 아니라 글자로 적은 지침도 빠뜨리지 않는다
         ds = self.bundle("X1", [{"id": "cap_close", "stage": "place"}, {"id": "vin", "stage": "sch"}])
         r = ds_ref.constraint_problems([], [{"ref": "U1", "mpn": "X1"}], ds)
@@ -638,6 +661,14 @@ class ConstraintTest(Base):
         self.assertIn(f"낡은 제약: U1 U2 X1/cap_close (hash {h})", run().stdout)
         write(self.tmp, "blocks.yaml", {"blocks": [{"id": "b"}]})
         self.assertEqual(run("--stage", "route").returncode, 0)
+        self.bundle("X2", [{"id": "cap", "stage": ["place"], "check": {"kind": "near", "part_role": ["CIN"], "pin": ["IN"]}}])
+        write(self.tmp, "blocks.yaml", {"blocks": [{"id": "b", "constraints": [   # 어긋난 제약만 있어도 종료 1
+            {"guideline": "X2/cap", "for": "U3", "kind": "near", "part": "C1", "near": "U3.1", "max_mm": 5,
+             "hash": ds_ref.gl_hash(self.guideline(self.root, "X2", "cap"))}]}]})
+        r = run("--stage", "route")
+        self.assertEqual(r.returncode, 1, r.stdout)
+        self.assertIn("어긋난 제약: U3 X2/cap C1→U3.1: max_mm 5", r.stdout)
+        self.assertEqual(len(json.loads(run("--stage", "route", "--json").stdout)["mismatch"]), 1)
         write(self.tmp, "blocks.yaml", {"blocks": [{"id": "b", "constraints_skip": [
             {"guideline": "X1/cap_close", "for": u, "why": "사유"} for u in ("U1", "U2")]}]})
         self.assertEqual(run().returncode, 0)

@@ -61,7 +61,7 @@ async function viewEda(root, src, path) {
   let sel = null, sheet = Math.max(0, sheets.findIndex(s => path.endsWith('/' + s.name + '.kicad_sch') || path === s.name + '.kicad_sch'));
   if (sheet === 0 && sheets.length > 1 && !sheets[0].syms.length) sheet = 1;  // 맨 위 장이 시트 상자뿐이면 첫 하위 시트부터
   const info = el('span', { className: 'muted small' }, '회로도나 PCB에서 부품·선을 누르면 양쪽에 표시됩니다.');
-  let P = null, Sp = null, hlG = null;
+  let P = null, Sp = null, hlG = null, lift = null;
 
   const select = (kind, name, from) => {
     sel = kind ? { kind, name } : null;
@@ -71,6 +71,7 @@ async function viewEda(root, src, path) {
     paintSch();
     if (!pcb) return;
     hlG.replaceChildren();
+    if (lift) lift(kind === 'net' ? name : null);
     let b = null;
     const grow = (x0, y0, x1, y1) => { b = b ? [Math.min(b[0], x0), Math.min(b[1], y0), Math.max(b[2], x1), Math.max(b[3], y1)] : [x0, y0, x1, y1]; };
     const tone = lay => lay === 'F.Cu' ? ' top' : lay === 'B.Cu' ? ' bot' : '';  // 넷 강조: 앞면 연녹색, 뒷면 진한 녹색
@@ -106,7 +107,7 @@ async function viewEda(root, src, path) {
   const tabs = el('div', { className: 'eda-tabs eda-sheets' });
   const paintSch = () => {
     if (!Sp) return;
-    for (const n of Sp.over.children) n.classList.toggle('on', !!sel && n.dataset.kind === sel.kind && n.dataset.name === sel.name);
+    for (const n of [...Sp.over.children, ...Sp.blend.children]) n.classList.toggle('on', !!sel && n.dataset.kind === sel.kind && n.dataset.name === sel.name);
   };
   const schBox = el('div', { className: 'eda-col sch' });
   const focusSch = () => {  // 선택한 것이 회로도 칸에 보이게
@@ -134,9 +135,11 @@ async function viewEda(root, src, path) {
     for (const [ref, x0, y0, x1, y1, hull, shapes] of s.syms) {
       symhl(shapes, 'ref', ref);
       const n = hull && hull.length >= 6 ? sv('polygon', { points: hull.join(' '), class: 'hit sym' }) : sv('rect', { x: x0, y: y0, width: x1 - x0, height: y1 - y0, class: 'hit' }); n.dataset.kind = 'ref'; n.dataset.name = ref; Sp.over.append(n); }
-    for (const [name, x0, y0, x1, y1, shapes] of s.tags) { if (shapes) symhl(shapes, 'net', name); const n = sv('rect', { x: x0, y: y0, width: x1 - x0, height: y1 - y0, class: 'hit' + (shapes ? ' sym' : '') }); n.dataset.kind = 'net'; n.dataset.name = name; Sp.over.append(n); }  // 라벨·전원 심벌
+    // 라벨은 글자 자체를 강조한다: 상자를 '밝은 쪽만 남기기'로 섞으면 어두운 글자만 주황으로 바뀌고 종이는 그대로다
+    Sp.blend = sv('svg', { viewBox: s.box.join(' '), class: 'eda-over eda-blend' });
+    for (const [name, x0, y0, x1, y1, shapes] of s.tags) { if (shapes) symhl(shapes, 'net', name); else { const t = sv('rect', { x: x0, y: y0, width: x1 - x0, height: y1 - y0 }); t.dataset.kind = 'net'; t.dataset.name = name; Sp.blend.append(t); } const n = sv('rect', { x: x0, y: y0, width: x1 - x0, height: y1 - y0, class: 'hit sym' }); n.dataset.kind = 'net'; n.dataset.name = name; Sp.over.append(n); }  // 라벨·전원 심벌
     Sp.pick = hit => select(hit.dataset.kind || null, hit.dataset.name);  // 빈 곳을 누르면 선택이 풀린다
-    Sp.inner.append(img(s.file), Sp.over);
+    Sp.inner.append(img(s.file), Sp.blend, Sp.over);
     Sp.wrap.append(el('button', { type: 'button', className: 'eda-focus small', textContent: '쪽 전체', title: '회로도 쪽 전체 보기', onpointerdown: e => e.stopPropagation(), onclick: () => Sp.fit(...Sp.home) }));
     schBox.replaceChildren(tabs, Sp.wrap);
     [...tabs.children].forEach((b, i) => b.classList.toggle('on', i === k));
@@ -179,6 +182,7 @@ async function viewEda(root, src, path) {
       t.setAttribute('y', 3.6);  // 세로 가운데: 10px 글자의 대문자 높이(약 7.2)의 절반만큼 기준선을 내린다
       t.textContent = text; g.append(t); g.style.display = 'none'; into.append(g);
       lod.push({ g, k: 7 / (fs * mm) });
+      return g;
     };
     for (const [ref, land] of Object.entries(pcb.pads || {})) {
       const fn = (meta.pinfn || {})[ref] || {}, seen = {};
@@ -200,10 +204,17 @@ async function viewEda(root, src, path) {
       const short = name.slice(name.lastIndexOf('/') + 1);
       for (const [x1, y1, x2, y2, w, layer] of g.l) {
         if (layer in layerAt) cand.push([Math.min(w * .7, .6, (Math.hypot(x2 - x1, y2 - y1) - w * .3) / (short.length * .62 + .4)),  // 높이는 배선 폭 안, 길이는 토막 안(양 끝 여유)
-          short, (x1 + x2) / 2, (y1 + y2) / 2, Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI, layerAt[layer]]);
+          short, (x1 + x2) / 2, (y1 + y2) / 2, Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI, layerAt[layer], name]);
       }
     }
-    for (const [fs, short, x, y, ang, i] of cand.sort((p, q) => q[0] - p[0])) label(nameG[i], short, x, y, ang, fs, [i]);
+    const byNet = {}, nameTop = sv('g', { class: 'eda-names top' });
+    for (const [fs, short, x, y, ang, i, name] of cand.sort((p, q) => q[0] - p[0])) { const g = label(nameG[i], short, x, y, ang, fs, [i]); if (g) (byNet[name] ||= []).push([g, nameG[i]]); }
+    let lifted = [];
+    lift = name => {  // 강조한 넷의 이름은 강조 도형 위로 올린다 (가려지지 않게), 선택이 바뀌면 제자리로
+      for (const [g, home] of lifted) home.append(g);
+      lifted = name && byNet[name] || [];
+      for (const [g] of lifted) nameTop.append(g);
+    };
     lod.sort((p, q) => p.k - q.k);
     let upTo = 0;
     P.onView = k => {  // 배율이 바뀌면 넘어선 것만 켜고 끈다
@@ -211,7 +222,7 @@ async function viewEda(root, src, path) {
       while (upTo > 0 && lod[upTo - 1].k > k) lod[--upTo].g.style.display = 'none';
     };
     let namesOn = true, pinsOn = true;
-    const sync = () => { nameG.forEach((g, i) => { g.style.display = namesOn && !imgs[i].hidden ? '' : 'none'; pinG[i].style.display = pinsOn && !imgs[i].hidden ? '' : 'none'; }); pinAll.style.display = pinsOn ? '' : 'none'; };
+    const sync = () => { nameG.forEach((g, i) => { g.style.display = namesOn && !imgs[i].hidden ? '' : 'none'; pinG[i].style.display = pinsOn && !imgs[i].hidden ? '' : 'none'; }); pinAll.style.display = pinsOn ? '' : 'none'; nameTop.style.display = namesOn ? '' : 'none'; };
     const layerCell = (name, ...kids) => { const n = el('span', { className: 'eda-layer' }, ...kids); n.dataset.layer = name; return n; };  // 층 색은 style.css가 이름으로 고른다
     pcb.layers.forEach((l, i) => {
       imgs[i].style.zIndex = l.name.endsWith('.Cu') ? pcb.layers.length - i : pcb.layers.length + i;  // 앞면 구리가 뒷면 구리 위, 실크·외곽은 그 위
@@ -232,7 +243,7 @@ async function viewEda(root, src, path) {
       for (const [x, y, rad] of g.c) tag(sv('circle', { cx: x, cy: y, r: Math.max(rad, .2), class: 'hit p' }), 'net', name);
     }
     hlG = sv('g', {});
-    P.over.append(hitG, hlG, ...pinG, pinAll);  // 핀 글자는 강조 위에
+    P.over.append(hitG, hlG, nameTop, ...pinG, pinAll);  // 핀 글자는 강조 위에
     // 넷 이름은 그 층 그림 바로 위에 둔다 → 위층 구리에 가려진 배선의 이름이 위층 위에 떠 보이지 않는다
     const nameS = nameG.map((g, i) => { const o = sv('svg', { viewBox: pcb.box.join(' '), class: 'eda-over' }); o.style.zIndex = imgs[i].style.zIndex; o.style.pointerEvents = 'none'; o.append(g); return o; });
     sync();

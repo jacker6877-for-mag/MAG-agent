@@ -1,0 +1,112 @@
+"""STEP 몸체 10,000개 한도: 버려진 몸체가 있으면 실행기가 코드 2 (경고를 흉내 낸 시험)와 랜드 면 삭제(실제 CLI)."""
+import contextlib
+import io
+import json
+import subprocess
+import sys
+import tempfile
+import unittest
+from pathlib import Path
+from unittest import mock
+
+sys.path.insert(0, str(Path(__file__).parents[2]))
+from scripts import cad  # noqa: E402
+from scripts.solidcraft import build, case_lib, measure, sc, section  # noqa: E402
+
+LOST = "more than 10000 bodies: the rest are left out (×855)"
+OPEN = "solid '본체1 (2)': imported as an open body (the shell is not closed)"
+
+
+def fake_cli(warnings, body_count=1):
+    def run(cmd, **kw):
+        steps = json.loads(Path(cmd[2]).read_text(encoding="utf-8"))
+        res = [{"warnings": warnings} if s["command"] == "file.insert_step" else
+               {"bodies": [], "body_count": body_count, "components": []} for s in steps]
+        Path(cmd[cmd.index("--json-out") + 1]).write_text(json.dumps(res), encoding="utf-8")
+        for i, a in enumerate(cmd):
+            if a in ("--out", "--save"):
+                Path(cmd[i + 1]).write_text("x", encoding="utf-8")
+        return subprocess.CompletedProcess(cmd, 0, stdout="", stderr="")
+    return run
+
+
+class LimitTest(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.dir = Path(tmp.name)
+        self.step = self.dir / "big.step"
+        self.step.write_text("#1=MANIFOLD_SOLID_BREP('a',#2);\n#3=SHELL_BASED_SURFACE_MODEL('b',(#4));\n",
+                             encoding="utf-8")
+
+    def call(self, fake, fn, *args):
+        out, err = (io.TextIOWrapper(io.BytesIO(), encoding="utf-8") for _ in range(2))  # 실행기가 reconfigure를 부른다
+        with mock.patch.object(sc.subprocess, "run", side_effect=fake), contextlib.redirect_stderr(err), \
+                contextlib.redirect_stdout(out):
+            with mock.patch.object(sc, "CLI", "c"), mock.patch.object(measure.sc, "CLI", "c"), \
+                    mock.patch.object(cad.sc, "CLI", "c"):
+                code = fn(*args)
+        err.flush()
+        return code, err.buffer.getvalue().decode("utf-8")
+
+    def assert_lost(self, got):
+        code, err = got
+        self.assertEqual(code, 2, err)
+        for part in ("big.step", "2개", "left out", "LAND_"):
+            self.assertIn(part, err)
+
+    def test_section(self):
+        self.assert_lost(self.call(fake_cli([LOST, OPEN]), section.main, [str(self.step), str(self.dir / "s.svg")]))
+
+    def test_compare(self):
+        self.assert_lost(self.call(fake_cli([LOST]), cad.main, ["compare", str(self.step), str(self.step)]))
+
+    def test_measure(self):
+        steps = self.dir / "steps.json"
+        steps.write_text(json.dumps([{"name": "A", "step": str(self.step)}]), encoding="utf-8")
+        self.assert_lost(self.call(fake_cli([LOST]), measure.main, str(steps), str(self.dir / "m.json")))
+
+    def test_insert_in_script_removes_truncated_output(self):
+        out = self.dir / "o.step"
+        with mock.patch.object(sc, "CLI", "c"), mock.patch.object(sc.subprocess, "run", side_effect=fake_cli([LOST])):
+            with self.assertRaisesRegex(sc.ScError, "big.step"):
+                sc.run([case_lib.cmd("file.insert_step", path=str(self.step))], out=[out])
+        self.assertFalse(out.exists())
+
+    def test_other_warnings_go_to_stderr(self):
+        err = io.StringIO()
+        with mock.patch.object(sc, "CLI", "c"), contextlib.redirect_stderr(err), \
+                mock.patch.object(sc.subprocess, "run", side_effect=fake_cli([OPEN, OPEN.replace("(2)", "(4)")])):
+            sc.run([case_lib.cmd("file.insert_step", path=str(self.step))])
+        self.assertIn(OPEN, err.getvalue())
+        self.assertIn("2건", err.getvalue())
+        self.assertNotIn("(4)", err.getvalue())
+
+    def test_build_over_limit(self):
+        script = self.dir / "c.py"
+        script.write_text("def commands(P, concept, mode):\n    return []\n", encoding="utf-8")
+        (self.dir / "p.json").write_text("{}", encoding="utf-8")
+        code, err = self.call(fake_cli([], body_count=10001), build.main, str(script), str(self.dir / "p.json"), "A",
+                              "build", str(self.dir / "c.png"))
+        self.assertEqual(code, 2, err)
+        for part in ("10001", "LAND_"):
+            self.assertIn(part, err)
+
+    @unittest.skipUnless(sc.CLI, "solidcraft-cli 없음")
+    def test_drop_land(self):
+        part, cmd = self.dir / "part.step", case_lib.cmd
+        sc.run([cmd("component.create", name="PART_U"), case_lib.box(0, 0, 0, 2, 2, 1, "U"),
+                cmd("component.activate", component="root"), cmd("component.create", name="LAND_U"),
+                cmd("sketch.create", plane="XY"), cmd("sketch.line", points=[[0, 0], [5, 0], [5, 5]], closed=True),
+                cmd("sketch.finish"), cmd("surface.patch", profiles=[0]), cmd("component.activate", component="root")],
+               out=[part])
+        insert = cmd("file.insert_step", path=str(part), name="P")
+        names = [cmd("inspect.measure", names_only=True)]
+        self.assertEqual(len(sc.run([insert, *names])[-1]["bodies"]), 2)
+        # 같은 부품을 두 번 넣어도 넣을 때마다 지울 수 있다
+        steps = [insert, *case_lib.drop_land(part), insert, *case_lib.drop_land(part)]
+        self.assertEqual(len(sc.run([*steps, *names])[-1]["bodies"]), 2)
+
+
+if __name__ == "__main__":
+    unittest.main()

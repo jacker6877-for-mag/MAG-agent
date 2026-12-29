@@ -86,6 +86,11 @@ def main(script, params, concept, mode, out, views=False):
     except sc.ScError as e:
         print(f"SolidCraft 빌드 실패: {e}", file=sys.stderr)
         return 2
+    count = res[-1].get("body_count") or len(res[-1]["bodies"])
+    if count > sc.MAX_BODIES:
+        print(f"SolidCraft 빌드 실패: 조립 몸체 {count}개는 {sc.MAX_BODIES}개 한도를 넘어 {step.name}을 뒤 단계에서 "
+              f"다 읽을 수 없음\n{sc.LAND_ACTION}", file=sys.stderr)
+        return 2
     try:
         if mode == "build":
             export_parts(design, parts)

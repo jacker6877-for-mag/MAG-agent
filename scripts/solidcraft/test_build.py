@@ -95,7 +95,7 @@ class BuildTest(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
         parts = {p.stem: p for p in (self.dir / "case_parts").glob("*.step")}
         self.assertEqual(sorted(parts), ["CASE_TRAY", "PCB_B"])
-        self.assertEqual(len(volume(out.with_suffix(".step"))[0]), 3)
+        self.assertEqual(len(volume(out.with_suffix(".step"))[0]), 2)  # 랜드 면은 본보기가 지운다
         self.assertEqual(len(volume(parts["PCB_B"])[0]), 1)  # 랜드 면은 빠진다
         res = measure.measure([{"name": n, "step": str(p)} for n, p in parts.items()])
         self.assertEqual(len(res["overlaps"]), 1)
@@ -108,7 +108,7 @@ class BuildTest(unittest.TestCase):
             b = sc.run([{"command": "inspect.measure", "params": {}}], inp=out.with_suffix(".step"))[0]["bodies"]
             return len(b), round(max(x["bbox"]["max"][2] for x in b), 3)
 
-        self.assertEqual([top(m) for m in ("build", "explode", "step1", "step2")], [(3, 20), (3, 43), (1, 20), (3, 20)])
+        self.assertEqual([top(m) for m in ("build", "explode", "step1", "step2")], [(2, 20), (2, 43), (1, 20), (2, 20)])
         self.assertFalse((self.dir / "explode_parts").exists())
         self.assertEqual(self.build([], mode="explode")[0].returncode, 1)  # 띄울 부품이 없으면 조립된 그림을 내지 않는다
 

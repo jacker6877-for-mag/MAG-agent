@@ -19,7 +19,7 @@
 - 실제 프로젝트(`projects/`)의 KiCad 파일·`<K>/agent/*.yaml`은 고치지 않는다. Task 7은 `_temp` 복사본으로만 잰다.
 - "가깝게"는 **부품 패드와 대상 핀 패드의 중심 사이 최소 거리**다(`pcb_place.py` `PL-NEAR`와 같은 계산).
 - 제약의 `max_mm`: 문서에 숫자가 있으면 그 값, 없으면 `shared/pcb`의 기존 한계 `near_max`(2.0). `PCB-G` 기준값은 Task 8의 조사·승인 뒤에만 바꾼다. 출처 없는 숫자를 새로 넣지 않는다.
-- 공유 라이브러리 틀(설계 문서 5.6): `shared/ds/`·`shared/guide/`에는 PDF·그림·3D 모델, 프로젝트 이름·경로, 사용자 보드 실측값을 넣지 않는다. 인용은 한 항목 300자 이내. 새 코드는 두 폴더의 위치를 기존 상수 한 곳에서 읽는다.
+- 공유 라이브러리 틀(설계 문서 5.6): `shared/ds/`·`shared/guide/`에는 PDF·그림·3D 모델, 프로젝트 이름·경로, 사용자 보드 실측값을 넣지 않는다. 인용은 한 항목 80자 이내(기존 `QUOTE_MAX`). 새 코드는 두 폴더의 위치를 기존 상수 한 곳에서 읽는다.
 - 지침 키는 `"<mpn>/<지침 id>"` 한 가지 표기만 쓴다.
 - `stage` 값: `sch | mech | place | route`. `check.kind` 값: `near | same_side | order | width | plane | via | keepout | area | figure | manual`.
 - 단일 창구(설계 문서 5.7)의 조회 명령 `ds_ref.py find`는 2단계 계획에 넣는다. 1단계의 지시문(Task 6)은 묶음·제약 경로를 직접 적는다.
@@ -64,7 +64,7 @@ def test_stage_check_fields(self):
 
 - [ ] **Step 2: 실패 확인** — `python -m unittest scripts.test_ds_ref -k stage_check` → FAIL.
 - [ ] **Step 3: `lint`에 검사 추가** — 문제 문구는 `ref: <지침 id>.stage가 목록 밖: …` 형식(기존 `class` 검사와 같은 꼴). 규칙: `stage`는 `STAGES`의 부분집합인 목록, `stage`에 `place|route|mech`가 있으면 `check` 필수, `check.kind`는 `CHECK_KINDS`, `near`·`same_side`는 `part_role`과 `pin` 필수, `manual`은 `why` 필수, `max`가 있으면 숫자.
-- [ ] **Step 3b: 라이브러리 규칙 검사** — 같은 `lint`에 세 가지를 더하고 시험 하나씩: `source.quote`가 300자를 넘으면 `인용이 300자를 넘음`, 묶음 폴더에 `.pdf`·`.png`·`.jpg`·`.step`·`.stp`·`.wrl` 파일이 있으면 `라이브러리에 둘 수 없는 파일`, `ref.yaml` 글 값에 `projects/`가 있으면 `프로젝트 경로가 들어 있음`.
+- [ ] **Step 3b: 라이브러리 규칙 검사** — 같은 `lint`에 세 가지를 더하고 시험 하나씩: (인용 길이는 기존 80자 제한이 있어 더하지 않는다) 묶음 폴더에 `.pdf`·`.png`·`.jpg`·`.step`·`.stp`·`.wrl` 파일이 있으면 `라이브러리에 둘 수 없는 파일`, `--library`를 줬을 때만 `ref.yaml` 글 값의 `projects/`를 `프로젝트 경로가 들어 있음`으로 낸다(부품 에이전트가 쓰는 `--strict`와 따로).
 - [ ] **Step 4: 통과 확인** — `python -m unittest scripts.test_ds_ref` → 전부 OK(기존 30개 포함).
 - [ ] **Step 5: README 형식 설명 추가 후 커밋** — `git commit -m "ds_ref: 지침에 stage·check 칸과 lint"`.
 

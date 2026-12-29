@@ -134,5 +134,67 @@ class ScTest(unittest.TestCase):
         self.assertTrue(step.is_file())
 
 
+def plates(path, comps):
+    """comps: [(컴포넌트, 몸체 이름, x)] 10x5x2 판을 만들어 STEP으로 낸다. 컴포넌트가 None이면 루트에 몸체만."""
+    cmds = []
+    for comp, body, x in comps:
+        if comp:
+            cmds.append({"command": "component.create", "params": {"name": comp}})
+        cmds.append({"command": "solid.box", "params": {"length": 10, "width": 5, "height": 2, "corner": [x, 0, 0],
+                                                        "name": body, "body_name": body}})
+        if comp:
+            cmds.append({"command": "component.activate", "params": {"component": "root"}})
+    sc.run(cmds, out=[str(path)])
+    return str(path)
+
+
+@unittest.skipUnless(sc.CLI, "solidcraft-cli 없음")
+class CompareTest(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.tmp = tempfile.TemporaryDirectory()
+        d = Path(cls.tmp.name)
+        base = [("A", "a", 0), ("B", "b", 20), ("C", "c", 40)]
+        cls.a = plates(d / "a.step", base)
+        cls.moved = plates(d / "moved.step", [base[0], ("B", "b", 20.5), base[2]])
+        cls.near = plates(d / "near.step", [base[0], ("B", "b", 20.005), base[2]])
+        cls.less = plates(d / "less.step", base[:2])
+        cls.renamed = plates(d / "renamed.step", [("A", "본체1", 0), ("B", "본체2", 20), ("C", "본체3", 40)])
+        cls.one = plates(d / "one.step", [(None, "CASE_TRAY", 0)])
+        cls.other = plates(d / "other.step", [(None, "본체1", 0)])
+
+    @classmethod
+    def tearDownClass(cls):
+        cls.tmp.cleanup()
+
+    def compare(self, a, b, *extra):
+        out = Path(self.tmp.name) / "r.json"
+        with contextlib.redirect_stdout(io.StringIO()):
+            code = cad.main(["compare", a, b, "--json", str(out), *extra])
+        return code, json.loads(out.read_text(encoding="utf-8"))
+
+    def test_same_file(self):
+        code, r = self.compare(self.a, self.a)
+        self.assertEqual((code, r["same"], r["tol_mm"]), (0, True, 0.01))
+
+    def test_moved_body(self):
+        code, r = self.compare(self.a, self.moved)
+        self.assertEqual(code, 1)
+        self.assertEqual([d["comp"] for d in r["diff"]], ["B"])
+
+    def test_missing_component(self):
+        code, r = self.compare(self.a, self.less)
+        self.assertEqual((code, r["only_a"], r["only_b"], r["diff"]), (1, ["C"], [], []))
+
+    def test_within_tol(self):
+        self.assertEqual(self.compare(self.a, self.near, "--tol", "0.01")[0], 0)
+
+    def test_body_names_ignored(self):
+        self.assertEqual(self.compare(self.a, self.renamed)[0], 0)
+
+    def test_single_parts_pair_despite_file_name(self):
+        self.assertEqual(self.compare(self.one, self.other)[0], 0)
+
+
 if __name__ == "__main__":
     unittest.main()

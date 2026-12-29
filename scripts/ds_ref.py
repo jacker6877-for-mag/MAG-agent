@@ -307,7 +307,7 @@ def lint(ds_dir, pdfs=None, stats=None, strict=False, library=False):
     unverified = sum(1 for q in quotes if q[1] not in pdfs)
     if strict and unverified:
         out.append(f"미확인 quote {unverified}개 (--strict)")
-    if library and any("projects/" in t for t in _texts(ref)):  # 공개 라이브러리로 내보낼 때만
+    if library and any("projects/" in t.replace("\\", "/") for t in _texts(ref)):  # 공개 라이브러리로 내보낼 때만
         out.append("ref: 프로젝트 경로가 들어 있음 (projects/)")
     if stats is not None:
         stats["unverified"] = unverified

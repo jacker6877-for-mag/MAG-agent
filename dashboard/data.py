@@ -1,11 +1,17 @@
 """대시보드 데이터 읽기 (읽기 전용). 게시판·git·세션 기록에서 화면용 dict를 만든다."""
 import datetime as dt
+import hashlib
 import json
+import math
 import os
 import re
+import shutil
 import subprocess
+import tempfile
+from array import array
 from collections import defaultdict
 from pathlib import Path
+from xml.etree import ElementTree
 
 import yaml
 
@@ -261,6 +267,351 @@ VIEWABLE = {".png": ("img", "image/png"), ".jpg": ("img", "image/jpeg"), ".jpeg"
 VIEWABLE.update({e: ("frame", "text/plain; charset=utf-8")
                  for e in (".yaml", ".yml", ".json", ".md", ".txt", ".csv", ".xml", ".py", ".rpt", ".cir")})
 ART_MAX = 20 * 1024 * 1024
+# KiCad 회로도·PCB는 kicad-cli로 시트별·층별 SVG를 만들고 부품 위치·넷 형상을 뽑아 화면의 동시 보기(vieweda.js)에 보낸다
+KICAD = (".kicad_sch", ".kicad_pcb")
+VIEWABLE.update({e: ("eda", "application/json") for e in KICAD})
+PCB_EXTRA = ("F.SilkS", "B.SilkS", "F.Fab", "B.Fab", "Edge.Cuts")  # 구리 층 말고 보여 줄 층
+PART_TYPE = {".svg": "image/svg+xml", ".json": "application/json; charset=utf-8", ".bin": "application/octet-stream"}
+PART_RE = re.compile(r"[A-Za-z0-9._-]{1,60}")
+KICAD_CLI = shutil.which("kicad-cli") or r"C:\Program Files\KiCad\10.0\bin\kicad-cli.exe"
+# STEP은 solidcraft-cli로 삼각형으로 바꿔 화면의 3D 보기(view3d.js)에 보낸다. 그 프로그램이 없는 PC에서는 "미리보기 없음"
+STEP_CLI = shutil.which("solidcraft-cli")
+if STEP_CLI:
+    VIEWABLE.update({e: ("3d", "application/octet-stream") for e in (".step", ".stp")})
+VIEW_CACHE = Path(tempfile.gettempdir()) / "dashboard-view"  # shortcut: 지우지 않고 쌓인다, 커지면 오래된 것부터 지우기
+
+
+def _sexp(text):
+    """KiCad S-식 → 중첩 리스트. 따옴표 글자와 낱말 모두 str로 둔다."""
+    stack = [[]]
+    for m in re.finditer(r'\(|\)|"((?:[^"\\]|\\.)*)"|[^\s()]+', text):
+        if m[0] == "(":
+            stack.append([])
+        elif m[0] == ")":
+            done = stack.pop()
+            stack[-1].append(done)
+        else:
+            stack[-1].append(m[1] if m[1] is not None else m[0])
+    return stack[0][0]
+
+
+def _kids(node, name):
+    return [c for c in node if isinstance(c, list) and c and c[0] == name]
+
+
+def _one(node, name):
+    return next(iter(_kids(node, name)), None)
+
+
+def _xy(node, name="at"):
+    c = _one(node, name)
+    return (float(c[1]), float(c[2])) if c else (0.0, 0.0)
+
+
+def _prop(node, name):
+    return next((c[2] for c in _kids(node, "property") if c[1] == name), "")
+
+
+def _pcb_meta(tree):
+    """PCB → 층 이름, 풋프린트 상자(부품 강조), 넷별 배선·비아·패드(넷 강조). 좌표는 mm, SVG와 같은 틀."""
+    table = {c[1]: c[2] for c in _kids(tree, "net") if len(c) > 2}  # 옛 형식: (net 5 "GND")
+
+    def net(node):
+        c = _one(node, "net")
+        name = (table.get(c[1], "") if len(c) == 2 and c[1] in table else c[-1]) if c and len(c) > 1 else ""
+        return name.replace("{slash}", "/")  # PCB 파일은 이름 속 /를 이렇게 적는다. 넷리스트와 맞춘다
+    nets = defaultdict(lambda: {"l": [], "c": []})
+    r3 = lambda v: round(v, 3)  # noqa: E731
+    for seg in _kids(tree, "segment") + _kids(tree, "arc"):
+        pts = [_xy(seg, k) for k in ("start", "mid", "end") if _one(seg, k)]
+        w = float((_one(seg, "width") or [0, 0.2])[1])
+        for (x1, y1), (x2, y2) in zip(pts, pts[1:]):  # 호는 두 토막 직선으로 그린다
+            nets[net(seg)]["l"].append([r3(x1), r3(y1), r3(x2), r3(y2), w])
+    for via in _kids(tree, "via"):
+        x, y = _xy(via)
+        nets[net(via)]["c"].append([r3(x), r3(y), float((_one(via, "size") or [0, 0.6])[1]) / 2])
+    fps = {}
+    for fp in _kids(tree, "footprint"):
+        at = _one(fp, "at") or ["at", 0, 0]
+        x, y, a = float(at[1]), float(at[2]), math.radians(float(at[3]) if len(at) > 3 else 0)
+        box = [x - .5, y - .5, x + .5, y + .5]
+        for pad in _kids(fp, "pad"):
+            px, py = _xy(pad)
+            sx, sy = _xy(pad, "size")
+            ax, ay = x + px * math.cos(a) + py * math.sin(a), y - px * math.sin(a) + py * math.cos(a)
+            h = max(sx, sy) / 2
+            box = [min(box[0], ax - h), min(box[1], ay - h), max(box[2], ax + h), max(box[3], ay + h)]
+            if net(pad):
+                nets[net(pad)]["c"].append([r3(ax), r3(ay), min(sx, sy) / 2])
+        ref = _prop(fp, "Reference")
+        if ref:
+            fps[ref] = [r3(v) for v in box]
+    nets.pop("", None)
+    layers = [(c[1], c[3] if len(c) > 3 else c[1]) for c in (_one(tree, "layers") or [])[1:]
+              if isinstance(c, list) and len(c) > 2 and (c[1].endswith(".Cu") or c[1] in PCB_EXTRA)]
+    return layers, fps, dict(nets)
+
+
+# 심벌 방향 → 화면 좌표 행렬 (x1, y1, x2, y2). 라이브러리 좌표는 Y가 위, 시트는 Y가 아래
+SYM_ROT = {0: (1, 0, 0, -1), 90: (0, -1, -1, 0), 180: (-1, 0, 0, 1), 270: (0, 1, 1, 0)}
+
+
+def _sheet_meta(tree, pin_net, net_names):
+    """회로도 한 장 → 누를 수 있는 부품 상자와 넷이 붙은 선. pin_net: (부품 번호, 핀 번호) → 넷 이름."""
+    libs = {}
+    for lib in _kids(_one(tree, "lib_symbols") or [], "symbol"):
+        pins, pts = [], []
+        for sub in _kids(lib, "symbol"):
+            unit = int(sub[1].rsplit("_", 2)[-2]) if sub[1].rsplit("_", 2)[-2:-1] and sub[1].rsplit("_", 2)[-2].isdigit() else 0
+            for pin in _kids(sub, "pin"):
+                pins.append((unit, (_one(pin, "number") or [0, ""])[1], *_xy(pin)))
+                pts.append((unit, *_xy(pin)))
+            for shape in sub:
+                if isinstance(shape, list) and shape[0] in ("rectangle", "polyline", "circle", "arc", "bezier"):
+                    for k in ("start", "end", "center", "mid"):
+                        if _one(shape, k):
+                            pts.append((unit, *_xy(shape, k)))
+                    pts += [(unit, float(c[1]), float(c[2])) for c in _kids(_one(shape, "pts") or [], "xy")]
+        libs[lib[1]] = (pins, pts)
+    key = lambda x, y: (round(x, 2), round(y, 2))  # noqa: E731
+    syms, pin_at = [], {}
+    for sym in _kids(tree, "symbol"):
+        lib = libs.get((_one(sym, "lib_name") or _one(sym, "lib_id") or [0, ""])[1])
+        if not lib:
+            continue
+        at = _one(sym, "at") or ["at", 0, 0, 0]
+        x, y = float(at[1]), float(at[2])
+        x1, y1, x2, y2 = SYM_ROT.get(int(float(at[3])) % 360 if len(at) > 3 else 0, SYM_ROT[0])
+        mirror = (_one(sym, "mirror") or [0, ""])[1]
+        if mirror == "x":
+            x2, y2 = -x2, -y2
+        elif mirror == "y":
+            x1, y1 = -x1, -y1
+        unit = int((_one(sym, "unit") or [0, 1])[1])
+        inst = _one(_one(_one(sym, "instances") or [], "project") or [], "path")  # shortcut: 여러 번 쓰인 시트는 첫 번째 것의 번호
+        ref = (_one(inst, "reference") or [0, ""])[1] if inst else _prop(sym, "Reference")
+        place = lambda lx, ly: (x + x1 * lx + y1 * ly, y + x2 * lx + y2 * ly)  # noqa: E731
+        for u, num, lx, ly in lib[0]:
+            if u in (0, unit):
+                # 전원 심벌(#PWR…)은 넷리스트에 없다 → 값이 곧 넷 이름
+                pin_at[key(*place(lx, ly))] = _prop(sym, "Value") if ref.startswith("#") else pin_net.get((ref, num), "")
+        pts = [place(lx, ly) for u, lx, ly in lib[1] if u in (0, unit)]
+        if pts and not ref.startswith("#"):
+            syms.append([ref, round(min(p[0] for p in pts) - .6, 2), round(min(p[1] for p in pts) - .6, 2),
+                         round(max(p[0] for p in pts) + .6, 2), round(max(p[1] for p in pts) + .6, 2)])
+    wires = [[key(float(c[1]), float(c[2])) for c in _kids(_one(w, "pts") or [], "xy")][:2] for w in _kids(tree, "wire")]
+    wires = [w for w in wires if len(w) == 2]
+    up = {}
+
+    def find(p):
+        up.setdefault(p, p)
+        while up[p] != p:
+            up[p] = up[up[p]]
+            p = up[p]
+        return p
+
+    def on(p, w):  # 점이 선 위에 있나
+        (ax, ay), (bx, by) = w
+        return (abs((bx - ax) * (p[1] - ay) - (by - ay) * (p[0] - ax)) < 1e-6
+                and min(ax, bx) - .01 <= p[0] <= max(ax, bx) + .01 and min(ay, by) - .01 <= p[1] <= max(ay, by) + .01)
+
+    def group(p):  # 점이 닿는 선 묶음. 없으면 None
+        if p in up:
+            return find(p)
+        return next((find(w[0]) for w in wires if on(p, w)), None)
+    for a, b in wires:
+        up[find(a)] = find(b)
+    for j in _kids(tree, "junction"):  # 접점은 지나가는 선을 모두 잇는다
+        hit = [find(w[0]) for w in wires if on(key(*_xy(j)), w)]
+        for h in hit[1:]:
+            up[find(h)] = find(hit[0])
+    named = {}
+    for p, name in pin_at.items():
+        g = group(p)
+        if g is not None and name:
+            named[g] = name
+    for kind in ("label", "global_label", "hierarchical_label"):
+        for lab in _kids(tree, kind):
+            g = group(key(*_xy(lab)))
+            hits = [n for n in net_names if n == lab[1] or n.endswith("/" + lab[1])]
+            if g is not None and g not in named and len(hits) == 1:
+                named[g] = hits[0]
+    return {"syms": syms, "wires": [[named.get(find(a), ""), a[0], a[1], b[0], b[1]] for a, b in wires]}
+
+
+def _kicad_view(f, tmp):
+    """KiCad 프로젝트 → 동시 보기 자료 폴더: meta.json, 시트별 sch-<n>.svg, 층별 pcb-<n>.svg."""
+    # kicad-cli가 원본 폴더에 잠금 파일을 잠깐 만들어 작업 중인 에이전트와 부딪칠 수 있다 → 사본에서 변환
+    # shortcut: 같은 폴더의 하위 시트만 복사한다, 하위 폴더에 시트를 두는 프로젝트가 생기면 폴더째 복사로 바꾼다
+    src, out = tmp / "src", tmp / "out"
+    src.mkdir()
+    out.mkdir()
+    for g in f.parent.iterdir():
+        if g.suffix.lower() in (*KICAD, ".kicad_pro") or g.name.endswith("-lib-table"):
+            shutil.copy2(g, src)
+    name = next((g.stem for g in src.glob("*.kicad_pro")), f.stem)
+    sch = src / f"{name}.kicad_sch" if (src / f"{name}.kicad_sch").is_file() else (src / f.name if f.suffix.lower() == ".kicad_sch" else None)
+    pcb = src / f"{name}.kicad_pcb" if (src / f"{name}.kicad_pcb").is_file() else (src / f.name if f.suffix.lower() == ".kicad_pcb" else None)
+
+    def cli(*args):
+        subprocess.run([KICAD_CLI, *args], capture_output=True, timeout=60, check=True)
+
+    def box(svg):
+        m = re.search(r'viewBox="([^"]+)"', svg.read_text("utf-8", errors="replace")[:2000])
+        return [float(v) for v in m[1].split()] if m else [0, 0, 297, 210]
+    meta = {"sheets": [], "parts": {}, "pins": {}}
+    if sch:
+        cli("sch", "export", "svg", "-e", "-o", str(tmp / "s"), str(sch))
+        cli("sch", "export", "netlist", "--format", "kicadxml", "-o", str(tmp / "net.xml"), str(sch))
+        xml = ElementTree.parse(tmp / "net.xml").getroot()
+        meta["parts"] = {c.get("ref"): [c.findtext("value") or "", c.findtext("footprint") or ""] for c in xml.iter("comp")}
+        pin_net = {(n.get("ref"), n.get("pin")): net.get("name") for net in xml.iter("net") for n in net.iter("node")}
+        meta["pins"] = {net.get("name"): len(list(net.iter("node"))) for net in xml.iter("net")}
+
+        def sheets(path, title, stem):  # 시트를 위에서부터. SVG 이름은 <루트>-<시트 이름>-<하위 시트 이름>.svg
+            tree = _sexp(path.read_text("utf-8", errors="replace"))
+            svg = tmp / "s" / f"{stem}.svg"
+            if svg.is_file():
+                n = len(meta["sheets"])
+                shutil.copy2(svg, out / f"sch-{n}.svg")
+                meta["sheets"].append({"name": title, "file": f"sch-{n}.svg", "box": box(svg), **_sheet_meta(tree, pin_net, meta["pins"])})
+            for sub in _kids(tree, "sheet"):
+                child = path.parent / _prop(sub, "Sheetfile")
+                if child.is_file() and len(meta["sheets"]) < 50:
+                    sheets(child, _prop(sub, "Sheetname"), f"{stem}-{_prop(sub, 'Sheetname')}")
+        sheets(sch, sch.stem, sch.stem)
+    if pcb:
+        layers, fps, nets = _pcb_meta(_sexp(pcb.read_text("utf-8", errors="replace")))
+        cli("pcb", "export", "svg", "--mode-multi", "--page-size-mode", "0", "--exclude-drawing-sheet",
+            "-l", ",".join(n for n, _ in layers), "-o", str(tmp / "p"), str(pcb))
+        shown = []
+        for n, (layer, user) in enumerate(layers):
+            svg = tmp / "p" / f"{pcb.stem}-{user.replace('.', '_')}.svg"
+            if svg.is_file():
+                shutil.copy2(svg, out / f"pcb-{n}.svg")
+                shown.append({"name": layer, "file": f"pcb-{n}.svg"})
+        if shown:
+            xs = [v for b in fps.values() for v in b[0::2]] or [0, 297]
+            ys = [v for b in fps.values() for v in b[1::2]] or [0, 210]
+            meta["pcb"] = {"layers": shown, "box": box(out / shown[0]["file"]), "fit": [min(xs), min(ys), max(xs), max(ys)],
+                           "fps": fps, "nets": nets}
+    if not meta["sheets"] and "pcb" not in meta:
+        raise ValueError("회로도도 PCB도 변환하지 못함")
+    (out / "meta.json").write_text(json.dumps(meta, ensure_ascii=False, separators=(",", ":")), "utf-8")
+    return out
+
+
+def _step_tree(f):
+    """STEP의 조립 트리 → {바디 이름: 트리 경로}. 바디 이름은 solidcraft-cli가 붙이는 것과 같게 만든다:
+    트리를 위에서부터(자기 솔리드 먼저, 그다음 하위 부품) 돌며 같은 이름의 n번째에 " (n)"을 붙인다
+    (2026-12-29 interview-test 조립품 84개를 면 개수로 대조해 확인)."""
+    # shortcut: 이름에 작은따옴표가 든 STEP은 이름이 잘린다, 그런 파일이 나오면 STEP 문자열 파서를 쓴다
+    text = f.read_text("utf-8", errors="replace")
+    ent = {int(m[1]): (m[2], m[3]) for m in re.finditer(r"#(\d+)\s*=\s*([A-Z_0-9]*)\s*\((.*?)\)\s*;", text, re.S)}
+
+    def refs(i):
+        return [int(x) for x in re.findall(r"#(\d+)", ent[i][1])]
+
+    def text_of(i, n):  # n번째 따옴표 글자. \X2\…\X0\ 는 UTF-16 글자
+        raw = (ent[i][1].split("'") + [""] * 4)[2 * n + 1]
+        return re.sub(r"\\X2\\([0-9A-F]+)\\X0\\", lambda m: bytes.fromhex(m[1]).decode("utf-16-be"), raw)
+
+    def of(kind):
+        return [i for i in sorted(ent) if ent[i][0] == kind]
+    rep, link, kids, child = {}, defaultdict(list), defaultdict(list), set()
+    for i in of("SHAPE_DEFINITION_REPRESENTATION"):
+        shape, r = refs(i)[:2]
+        pd = refs(shape)[-1]
+        if ent[pd][0] == "PRODUCT_DEFINITION":
+            rep[pd] = r
+    for i in of("SHAPE_REPRESENTATION_RELATIONSHIP"):
+        x, y = refs(i)[-2:]
+        link[x].append(y)
+        link[y].append(x)
+    for i in of("NEXT_ASSEMBLY_USAGE_OCCURRENCE"):
+        parent, c = refs(i)[:2]
+        kids[parent].append((text_of(i, 1), c))
+        child.add(c)
+
+    def product(pd):
+        return text_of(pd, 1) or text_of(refs(refs(pd)[0])[0], 1) or "부품"
+    seen, paths = defaultdict(int), {}
+
+    def walk(pd, path):
+        solids = [x for r in [rep.get(pd)] + link[rep.get(pd)] if r in ent
+                  for x in refs(r) if x in ent and ent[x][0] == "MANIFOLD_SOLID_BREP"]
+        for x in solids:
+            name = text_of(x, 0)
+            seen[name] += 1
+            key = name if seen[name] == 1 else f"{name} ({seen[name]})"
+            paths[key] = path if len(solids) == 1 and not kids[pd] else path + [key]  # 바디 하나짜리 부품은 부품 이름만
+        for name, c in kids[pd]:
+            walk(c, path + [name or product(c)])
+    for pd in rep:
+        if pd not in child:
+            walk(pd, [product(pd)])
+    return paths
+
+
+def _step_mesh(f, tmp):
+    """STEP → 3D 보기용 본문: uint32 머리말 길이 + 머리말 JSON(4바이트 맞춤) + float32 좌표 + uint32 색인.
+    머리말: {"nv": 꼭짓점 수, "ni": 색인 수, "parts": [{"path": 트리 경로, "n": 색인 수}, …]}"""
+    subprocess.run([STEP_CLI, "run", "--in", str(f), "--out", str(tmp / "m.obj"), "--quiet"],
+                   capture_output=True, timeout=25, check=True)
+    pos, idx, names, starts = array("f"), array("I"), [], []
+    with open(tmp / "m.obj", encoding="utf-8", errors="replace") as fh:
+        for line in fh:
+            if line.startswith("v "):
+                pos.extend(map(float, line.split()[1:4]))
+            elif line.startswith("f "):
+                v = [int(t.split("/")[0]) - 1 for t in line.split()[1:]]
+                for k in range(1, len(v) - 1):  # 삼각형이 아니면 부채꼴로 나눈다
+                    idx.extend((v[0], v[k], v[k + 1]))
+            elif line.startswith("o "):
+                names.append(line[2:].strip())
+                starts.append(len(idx))
+    if not idx or max(idx) >= len(pos) // 3:
+        raise ValueError("빈 모델이거나 색인이 맞지 않음")
+    names, starts = names or ["모델"], starts or [0]
+    try:
+        tree = _step_tree(f)
+    except Exception:  # 트리를 못 읽어도 모델은 보여 준다
+        tree = {}
+    if set(tree) != set(names):  # 이름이 하나라도 안 맞으면 트리를 믿지 않고 바디 이름만 늘어놓는다
+        tree = {}
+    parts = [{"path": tree.get(n, [n]), "n": b - a} for n, a, b in zip(names, starts, starts[1:] + [len(idx)])]
+    head = json.dumps({"nv": len(pos) // 3, "ni": len(idx), "parts": parts}, ensure_ascii=False).encode("utf-8")
+    head += b" " * (-len(head) % 4)
+    out = tmp / "out"
+    out.mkdir()
+    (out / "view.bin").write_bytes(array("I", [len(head)]).tobytes() + head + pos.tobytes() + idx.tobytes())
+    return out
+
+
+# 확장자 → (변환 함수, 조각 이름을 안 주면 보낼 조각). 변환 결과는 조각 파일이 든 폴더
+CONVERT = {".kicad_sch": (_kicad_view, "meta.json"), ".kicad_pcb": (_kicad_view, "meta.json"),
+           ".step": (_step_mesh, "view.bin"), ".stp": (_step_mesh, "view.bin")}
+
+
+def _converted(f, part=""):
+    """바꿔서 보여 주는 파일의 조각 → (본문, Content-Type). 실패하면 None. 같은 내용이면 전에 만든 것을 다시 쓴다."""
+    make, first = CONVERT[f.suffix.lower()]
+    part = part or first
+    if not PART_RE.fullmatch(part) or Path(part).suffix not in PART_TYPE:
+        return None
+    # KiCad는 폴더의 회로도·PCB를 함께 보여 주므로 어느 파일을 눌러도 같은 보관본을 쓴다
+    files = sorted(g for g in f.parent.iterdir() if g.suffix.lower() in KICAD) if f.suffix.lower() in KICAD else [f]
+    sig = "|".join(f"{g}|{g.stat().st_mtime_ns}|{g.stat().st_size}" for g in files)
+    out = VIEW_CACHE / hashlib.sha1(f"4|{sig}".encode()).hexdigest()
+    if not out.is_dir():
+        with tempfile.TemporaryDirectory() as tmp:
+            try:
+                made = make(f, Path(tmp))
+                VIEW_CACHE.mkdir(exist_ok=True)
+                shutil.move(made, out)  # 다 만든 것만 보관함에 넣는다
+            except (OSError, ValueError, subprocess.SubprocessError, ElementTree.ParseError):
+                return None
+    return (read_bytes(out / part), PART_TYPE[Path(part).suffix]) if (out / part).is_file() else None
 
 
 def _art_file(root, project, path):
@@ -277,15 +628,19 @@ def _art_file(root, project, path):
     return None
 
 
-def artifact(root, project, rid, n):
+def artifact(root, project, rid, n, part=""):
     """마지막 결과의 n번째 산출물 → (본문, Content-Type). 볼 수 없으면 None. rid는 ID_RE로 검사한 값이어야 한다.
-    결과 JSON에 적힌 경로만 열기 때문에 임의 경로를 받지 않는다."""
+    결과 JSON에 적힌 경로만 열기 때문에 임의 경로를 받지 않는다. part는 바꿔서 보여 주는 파일의 조각 이름."""
     d = request_detail(root, project, rid)
     arts = d["results"][-1].get("artifacts") if d and d["results"] else None
     if not isinstance(arts, list) or not 0 <= n < len(arts) or not isinstance(arts[n], dict):
         return None
     f = _art_file(root, project, arts[n].get("path"))
-    return (read_bytes(f), VIEWABLE[f.suffix.lower()][1]) if f else None
+    if not f:
+        return None
+    if f.suffix.lower() in CONVERT:
+        return _converted(f, part)
+    return (read_bytes(f), VIEWABLE[f.suffix.lower()][1])
 
 
 def agent_detail(repo, ref, name, reg):

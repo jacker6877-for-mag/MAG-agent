@@ -351,12 +351,25 @@ async function openCommit(sha, branch) {
       h('ul', { class: 'plain mono' }, c.files.map(f => h('li', null, `+${f.add} −${f.del}  ${f.path}`)))) : null);
 }
 
-// 결과물 바로 보기: 그림은 그대로, 문서·글은 틀 안에서 연다.
+// 결과물 바로 보기: 그림은 그대로, 문서·글은 틀 안에서, STEP은 3D로, KiCad 회로도·PCB는 나란히 보기로 연다.
 function openArt(id, x) {
   const dlg = $('req'), src = `/api/artifact?project=${encodeURIComponent(S.project)}&id=${encodeURIComponent(id)}&n=${x.n}`;
+  let view, note = null;
+  if (x.view === '3d') {  // STEP: 서버가 바꿔 준 것을 view3d.js가 그린다. 옆 칸에 파츠 트리와 단면
+    const canvas = h('canvas', { class: 'artview', 'aria-label': x.path }), panel = h('div', { class: 'v3d-side small' });
+    view = h('div', { class: 'v3d' }, panel, canvas);
+    note = h('p', { class: 'muted small' }, '불러오는 중… (처음 여는 파일은 변환에 10초쯤 걸립니다)');
+    view3d(canvas, panel, src).then(() => { note.textContent = '돌리기: 가운데 단추 끌기(Shift+끌기) · 두 손가락 끌기 / 옮기기: 끌기 · 한 손가락 / 확대: 휠 · 두 손가락 벌리기'; },
+      e => { note.textContent = '3D로 열지 못했습니다: ' + e.message; });
+  }
+  if (x.view === 'eda') {  // KiCad 회로도·PCB: vieweda.js가 나란히 보여 준다
+    view = h('div', { class: 'eda' });
+    note = h('p', { class: 'muted small' }, '불러오는 중… (처음 여는 프로젝트는 변환에 5초쯤 걸립니다)');
+    viewEda(view, src, String(x.path).replace(/\\/g, '/')).then(() => { note.remove(); }, e => { note.textContent = '열지 못했습니다: ' + e.message; });
+  }
   fill(dlg, h('div', { class: 'dh' }, h('strong', { class: 'mono' }, x.path), h('button', { onclick: () => dlg.close() }, '닫기')),
-    h('div', { class: 'db' }, x.summary ? h('p', { class: 'muted small' }, x.summary) : null,
-      x.view === 'img' ? h('img', { class: 'artview', src, alt: x.summary || x.path })
+    h('div', { class: 'db' }, x.summary ? h('p', { class: 'muted small' }, x.summary) : null, note,
+      view ? view : x.view === 'img' ? h('img', { class: 'artview', src, alt: x.summary || x.path })
         // 틀에 sandbox 속성을 달면 로그인 쿠키(SameSite=Strict)가 안 실려 빈 화면이 된다. 가두는 것은 서버 응답의 CSP sandbox가 한다.
         : h('iframe', { class: 'artview', src, title: x.path })));
   if (!dlg.open) dlg.showModal();

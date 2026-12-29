@@ -1,0 +1,70 @@
+{
+ "bodies": [
+  {
+   "comp": "CASE_TRAY",
+   "name": "본체1"
+  },
+  {
+   "comp": "CASE_TOPCAP",
+   "name": "본체1"
+  },
+  {
+   "comp": "PART_BATTERY",
+   "name": "본체1"
+  }
+ ],
+ "overlaps": [],
+ "gaps": [
+  {
+   "a": "CASE_TRAY",
+   "b": "CASE_TOPCAP",
+   "d": 0.0,
+   "p1": [
+    -32.65,
+    2.5573,
+    15.05
+   ],
+   "p2": [
+    -32.65,
+    2.5573,
+    15.05
+   ]
+  },
+  {
+   "a": "CASE_TRAY",
+   "b": "PART_BATTERY",
+   "d": 0.0,
+   "p1": [
+    15.0,
+    15.0,
+    0.8
+   ],
+   "p2": [
+    15.0,
+    15.0,
+    0.8
+   ]
+  }
+ ],
+ "walls": [
+  {
+   "comp": "CASE_TRAY",
+   "min_mm": 1.0,
+   "at": [
+    -18.2076,
+    -25.1314,
+    5.35
+   ]
+  },
+  {
+   "comp": "CASE_TOPCAP",
+   "min_mm": 1.0,
+   "at": [
+    -8.7,
+    -26.0,
+    21.2801
+   ]
+  }
+ ],
+ "std_parts": []
+}

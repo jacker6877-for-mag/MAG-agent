@@ -8,10 +8,9 @@ import unittest
 from pathlib import Path
 from unittest import mock
 
-sys.path.insert(0, str(Path(__file__).parent))
-sys.path.insert(0, str(Path(__file__).parent.parent))
-import measure  # noqa: E402
-import mech_check  # noqa: E402
+sys.path.insert(0, str(Path(__file__).parents[2]))  # fusion/test_measure.py의 `measure`와 겹치지 않게 패키지로 import
+from scripts import mech_check  # noqa: E402
+from scripts.solidcraft import measure  # noqa: E402
 sc = measure.sc
 cmd = measure.cmd
 
@@ -39,10 +38,21 @@ class PickTest(unittest.TestCase):
                 self.assertEqual(measure.pick("d.sc", ["a", "b", "c", "bad", "d"]), [["a"], ["b"], ["c"], None, ["d"]])
 
     def test_other_error_not_split(self):
-        with mock.patch.object(sc, "run", side_effect=sc.ScError("시간 초과")) as run:
-            with self.assertRaises(sc.ScError):
-                measure.pick("d.sc", ["a", "b"])
-        self.assertEqual(run.call_count, 1)
+        for message in ("시간 초과", "단계 1 (view.pick): out of memory"):
+            with self.subTest(message), mock.patch.object(sc, "run", side_effect=sc.ScError(message)) as run:
+                with self.assertRaises(sc.ScError):
+                    measure.pick("d.sc", ["a", "b"])
+                self.assertEqual(run.call_count, 1)
+
+    def test_edge_grows_to_cap(self):
+        mesh = {"positions": [[0, 0, 0], [40, 0, 0], [0, 30, 0]], "triangles": [[0, 1, 2]]}
+        self.assertEqual(measure.capped_samples(mesh, [])[1], 2)
+        with mock.patch.object(measure, "MAX_SAMPLES", 100):
+            pts, edge = measure.capped_samples(mesh, [])
+        self.assertLessEqual(len(pts), 100)
+        self.assertGreater(edge, 2)
+        with mock.patch.object(measure, "MAX_SAMPLES", 0):
+            self.assertEqual(len(measure.capped_samples(mesh, [])[0]), 1)
 
 
 @unittest.skipUnless(sc.CLI, "solidcraft-cli 없음")
@@ -65,6 +75,11 @@ class MeasureTest(unittest.TestCase):
                        cmd("component.activate", component="root"),
                        cmd("occurrence.copy", component="PIN", translate=[5.5, 0, 0])],
         }
+        # 위·아래 포켓이 x 22..25에서 겹쳐 0.5 mm 벽이 평면 가운데에 남는 블록
+        parts["pockets"] = [box(),
+                            cmd("solid.box", length=20, width=20, height=5, corner=[5, 5, 5], operation="new", body_name="U"),
+                            cmd("solid.box", length=13, width=20, height=4.5, corner=[22, 5, 0], operation="new", body_name="L"),
+                            cmd("solid.combine", target="B", tools=["U", "L"], operation="cut")]
         for name, commands in parts.items():
             sc.run(commands, out=[cls.dir / f"{name}.step"])
 
@@ -107,13 +122,30 @@ class MeasureTest(unittest.TestCase):
     def test_wall_curved(self):
         res = self.run_main(("CASE_T", "tube"))
         self.assertAlmostEqual(min(w["min_mm"] for w in res["walls"]), 0.8, delta=0.01)
-        self.assertEqual(res["wall_samples"]["CASE_T"]["skipped"], 0)
+        count = res["wall_samples"]["CASE_T"]  # 끝 고리면의 현 조각이 구멍 안에 걸친 표본만 빠진다
+        self.assertLess(count["skipped"], count["rays"] * 0.05)
+
+    def test_wall_mid_face(self):
+        res = self.run_main(("CASE_T", "pockets"))
+        self.assertAlmostEqual(min(w["min_mm"] for w in res["walls"]), 0.5, delta=0.01)
+        self.assertEqual(res["wall_samples"]["CASE_T"]["edge_mm"], 2)
+        self.assertEqual(res["wall_samples"]["CASE_T"]["mesh_tol"], measure.MESH_TOL)
+
+    def test_all_rays_failed_exit2(self):
+        steps = self.dir / "none.json"
+        steps.write_text(json.dumps([{"name": "CASE_T", "step": str(self.dir / "shell.step")}]), encoding="utf-8")
+        err = io.TextIOWrapper(io.BytesIO(), encoding="utf-8")
+        with mock.patch.object(measure, "pick", side_effect=lambda d, rays: [None] * len(rays)), \
+                contextlib.redirect_stderr(err):
+            self.assertEqual(measure.main(str(steps), str(self.dir / "o.json")), 2)
+        err.seek(0)
+        self.assertIn("CASE_T", err.read())
 
     def test_repeated_part(self):
         res = self.run_main(("CASE_R", "repeat"), ("PART_A", "plate_z50"))
         self.assertEqual([b["comp"] for b in res["bodies"]], ["CASE_R", "CASE_R", "PART_A"])
         self.assertEqual(res["gaps"], [])  # 같은 컴포넌트 안의 쌍은 뺀다
-        self.assertEqual(res["wall_samples"]["CASE_R"], {"rays": 24, "skipped": 0})
+        self.assertEqual(res["wall_samples"]["CASE_R"]["skipped"], 0)
         self.assertEqual([w["min_mm"] for w in res["walls"]], [5.0, 5.0])
 
     def test_ray_from_face_fails_alone(self):  # 실제 CLI: 면 위에서 출발한 광선만 None

@@ -2,8 +2,8 @@
 (steps.json: [{"name": "CASE_TOP", "step": "<경로>"}, ...]). 결과 형식은 fusion/measure.py와 같고 wall_samples만 더한다.
 종료 코드: 0 = 성공, 2 = SolidCraft/측정 실패(메시지는 stderr). 열린 문서 측정(--open)은 없다.
 
-벽 두께: CASE_ 몸체의 메시 삼각형마다 중심을 광선으로 실제 면에 투영한 뒤 면 안쪽으로 광선을 쏜다.
-삼각형 사이의 얇은 곳은 놓칠 수 있다. 건너뛴 표본 수는 wall_samples에 남긴다.
+벽 두께: CASE_ 몸체의 메시 삼각형을 변 2 mm 이하로 나눠 조각 중심을 광선으로 실제 면에 투영한 뒤 면 안쪽으로 광선을 쏜다.
+표본 사이의 얇은 곳은 놓칠 수 있다. wall_samples에 표본 수·건너뛴 수·쓴 변 한도(edge_mm)·메시 오차(mesh_tol)를 남긴다.
 """
 import json
 import math
@@ -22,6 +22,8 @@ IN_MM = 0.001      # 면 위에서 출발한 광선은 단계 전체가 실패�
 MESH_TOL = 0.2     # 삼각형 수 한도를 넘으면 두 배씩 키운다
 NEAR_OFF = 0.05    # 투영 광선을 처음 띄우는 거리(mm). 좁은 틈 건너편에서 출발하지 않게 작게 잡는다
 MAX_RAYS = 1024    # view.pick 한 번의 한도
+EDGE_MM = 2        # 표본 조각의 변 한도(mm). 몸체의 표본이 MAX_SAMPLES를 넘으면 1씩 키운다
+MAX_SAMPLES = 8192
 
 
 def cmd(command, **params):
@@ -70,8 +72,22 @@ def to_world(p, chain):
     return p
 
 
-def samples(mesh, chain):
-    """삼각형마다 (중심, 바깥 법선). 방향은 메시 부호 부피로 한 번에 정한다(닫힌 메시라 모든 삼각형이 같은 감김)."""
+def centres(tri, edge):
+    """가장 긴 변을 반씩 잘라 모든 변이 edge 이하가 되면 조각의 중심."""
+    stack = [tri]
+    while stack:
+        t = stack.pop()
+        i = max(range(3), key=lambda i: math.dist(t[i], t[(i + 1) % 3]))
+        a, b, c = t[i], t[(i + 1) % 3], t[(i + 2) % 3]
+        if math.dist(a, b) <= edge:
+            yield [(a[k] + b[k] + c[k]) / 3 for k in range(3)]
+        else:
+            mid = [(a[k] + b[k]) / 2 for k in range(3)]
+            stack += [(a, mid, c), (mid, b, c)]
+
+
+def samples(mesh, chain, edge):
+    """조각마다 (중심, 바깥 법선). 방향은 메시 부호 부피로 한 번에 정한다(닫힌 메시라 모든 삼각형이 같은 감김)."""
     pos = [to_world(p, chain) for p in mesh["positions"]]
     sign = 1 if sum(dot(pos[a], cross(pos[b], pos[c])) for a, b, c in mesh["triangles"]) >= 0 else -1
     out = []
@@ -79,8 +95,19 @@ def samples(mesh, chain):
         n = cross(sub(pos[b], pos[a]), sub(pos[c], pos[a]))
         length = math.sqrt(dot(n, n))
         if length > 1e-12:
-            out.append(([(pos[a][i] + pos[b][i] + pos[c][i]) / 3 for i in range(3)], [sign * x / length for x in n]))
+            normal = [sign * x / length for x in n]
+            out += [(p, normal) for p in centres((pos[a], pos[b], pos[c]), edge)]
     return out
+
+
+def capped_samples(mesh, chain):
+    """(표본, 쓴 변 한도). 더 키워도 삼각형 수 아래로는 줄지 않으므로 거기서 멈춘다."""
+    edge = EDGE_MM
+    while True:
+        out = samples(mesh, chain, edge)
+        if len(out) <= MAX_SAMPLES or len(out) <= len(mesh["triangles"]):
+            return out, edge
+        edge += 1
 
 
 def pick(design, rays):
@@ -92,7 +119,7 @@ def pick(design, rays):
                      inp=design)
     except sc.ScError as e:
         failed = re.search(r"단계 (\d+) \(view\.pick\)", str(e))
-        if not failed:
+        if not failed or "1001" not in str(e):  # 1001 = 면 위에서 출발한 광선. 다른 오류는 올린다
             raise
         if len(rays) == 1:
             return [None]
@@ -192,15 +219,18 @@ def measure(steps):
         if not case:
             return out
         tol, mesh = meshes(design, sorted({b for _, b, _, _ in case}))
-        targets = [(b, path, samples(mesh[b], chain)) for _, b, path, chain in case]
-        found = iter(thickness(design, targets, tol))
-        for (name, _, _, _), (_, _, pts) in zip(case, targets):
-            got = [next(found) for _ in pts]
-            count = out["wall_samples"].setdefault(name, {"rays": 0, "skipped": 0})
+        for name, body, path, chain in case:  # 몸체마다 따로 쏴서 호출 하나가 시간 제한을 넘지 않게 한다
+            pts, edge = capped_samples(mesh[body], chain)
+            got = thickness(design, [(body, path, pts)], tol)
+            count = out["wall_samples"].setdefault(name, {"rays": 0, "skipped": 0, "edge_mm": edge, "mesh_tol": tol})
+            count["edge_mm"] = max(count["edge_mm"], edge)
             count["rays"] += len(got)
             count["skipped"] += got.count(None)
             out["walls"] += [{"comp": name, "min_mm": round(d, 4), "at": at}
                              for d, at in thin_spots([g for g in got if g])]
+        for name, count in out["wall_samples"].items():
+            if count["skipped"] == count["rays"]:
+                raise ValueError(f"{name}: 벽 두께 광선이 하나도 성공하지 못함")
         return out
 
 

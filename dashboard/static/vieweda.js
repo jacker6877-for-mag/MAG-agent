@@ -108,7 +108,7 @@ async function viewEda(root, src, path) {
     if (!Sp) return;
     for (const n of Sp.over.children) n.classList.toggle('on', !!sel && n.dataset.kind === sel.kind && n.dataset.name === sel.name);
   };
-  const schBox = el('div', { className: 'eda-col' });
+  const schBox = el('div', { className: 'eda-col sch' });
   const focusSch = () => {  // 선택한 것이 회로도 칸에 보이게
     const s = sheets[sheet], hit = sel.kind === 'ref' ? s.syms.filter(x => x[0] === sel.name).map(x => x.slice(1)) : [...s.tags.filter(x => x[0] === sel.name).map(x => x.slice(1)), ...s.wires.filter(x => x[0] === sel.name).map(x => [Math.min(x[1], x[3]), Math.min(x[2], x[4]), Math.max(x[1], x[3]), Math.max(x[2], x[4])])];
     if (!hit.length) return;
@@ -143,13 +143,13 @@ async function viewEda(root, src, path) {
   sheets.forEach((s, k) => tabs.append(el('button', { type: 'button', className: 'small', textContent: s.name, onclick: () => showSheet(k) })));
 
   /* PCB */
-  const pcbBox = el('div', { className: 'eda-col' });
+  const pcbBox = el('div', { className: 'eda-col pcb' });
   if (pcb) {
     P = pane(pcb.box);
     const imgs = pcb.layers.map(l => img(l.file)), boxes = [];
     const layerRow = el('div', { className: 'eda-layers small' });
     // 층 조절은 접을 수 있게: 좁거나 낮은 화면(휴대폰)에서는 접힌 채로 열어 PCB 그림에 자리를 준다
-    const layerBox = el('details', { className: 'eda-layerbox', open: !matchMedia('(max-width: 900px), (max-height: 600px)').matches }, el('summary', { textContent: '층 조절' }), layerRow);
+    const layerBox = el('details', { className: 'eda-layerbox', open: !matchMedia('(max-width: 1000px), (max-height: 700px)').matches }, el('summary', { textContent: '층 조절' }), layerRow);
     // 배선 위 넷 이름과 패드 위 핀 번호·이름: 층마다 묶어 그 층이 보일 때만.
     // 글자는 배선 폭·패드에 들어가는 크기로 쓰고, 확대해서 화면에서 읽을 만해진(7px) 것만 보인다
     const nameG = pcb.layers.map(() => sv('g', { class: 'eda-names' })), pinG = pcb.layers.map(() => sv('g', { class: 'eda-names' })), pinAll = sv('g', { class: 'eda-names' });
@@ -258,7 +258,15 @@ async function viewEda(root, src, path) {
     if (sheets.length) gotoSch();
   } });
   find.setAttribute('list', 'eda-names');
-  root.replaceChildren(el('div', { className: 'eda-bar' }, find, names, el('button', { type: 'button', className: 'ghost small', textContent: '선택 풀기', onclick: () => { find.value = ''; select(null); } }), info),
+  // 한쪽만 크게 보기: 화면이 좁으면(휴대폰·폴드) 나란히 둔 두 그림이 모두 작다
+  const show = m => {
+    root.dataset.show = m;
+    for (const b of modeBtns) { b.classList.toggle('on', b.dataset.m === m); b.setAttribute('aria-pressed', b.dataset.m === m); }
+    requestAnimationFrame(() => { if (m !== 'pcb' && Sp) Sp.fit(...Sp.home); if (m !== 'sch' && P) P.fit(...P.home); });  // 칸 크기가 바뀌었으니 다시 맞춘다
+  };
+  const modeBtns = [['sch', '회로'], ['both', '나란히'], ['pcb', 'PCB']].map(([m, t]) => { const b = el('button', { type: 'button', textContent: t, onclick: () => show(m) }); b.dataset.m = m; b.classList.toggle('on', m === 'both'); return b; });
+  const modeSeg = sheets.length && pcb ? el('div', { className: 'eda-seg', ariaLabel: '보기' }, ...modeBtns) : null;
+  root.replaceChildren(el('div', { className: 'eda-bar' }, find, names, el('button', { type: 'button', className: 'ghost small', textContent: '선택 풀기', onclick: () => { find.value = ''; select(null); } }), modeSeg, info),
     el('div', { className: 'eda-split' }, sheets.length ? schBox : null, pcb ? pcbBox : null));
   if (sheets.length) showSheet(sheet);
 }

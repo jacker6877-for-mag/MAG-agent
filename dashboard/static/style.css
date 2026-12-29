@@ -321,6 +321,7 @@ dialog:has(.eda) .db { flex: 1; min-height: 0; display: flex; flex-direction: co
 .eda-layer[data-layer="B.SilkS"] { --layer: #e8b2a7; }
 .eda-layer[data-layer="F.CrtYd"] { --layer: #ff26e2; }
 .eda-layer[data-layer="B.CrtYd"] { --layer: #26e9ff; }
+[data-show=sch] > .eda-split > .eda-col.pcb, [data-show=pcb] > .eda-split > .eda-col.sch { display: none; }  /* 한쪽만 크게 보기 */
 .eda-layerbox { flex: none; }
 .eda-layerbox > summary { min-height: var(--ctl); display: flex; align-items: center; gap: 6px; cursor: pointer; font-size: .8125rem; color: var(--muted); list-style: none; }
 .eda-layerbox > summary::-webkit-details-marker { display: none; }

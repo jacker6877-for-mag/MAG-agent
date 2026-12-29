@@ -22,7 +22,8 @@ check : 배치 검사(겹침·외곽·고정 부품 대조·금지 영역 L1, �
         부품 간 0.5mm는 둘 다 큰 부품(패드 3개 이상·홀)이고 다른 블록일 때만, 나머지는 겹치지만 않으면 통과.
         --placement의 deviations에 사유가 적힌 L2 위반은 통과로 친다. 지침 제약(PL-GUIDE, near·same_side)은
         id PCB-LAYOUT-GUIDE의 사유가 "사용자 수락"으로 시작하는 거리 위반만 통과(부품·핀·같은 넷 패드 없음, 다른 면은 통과 못 함).
-        place_near(PL-NEAR)와 PL-GUIDE의 거리는 대상 핀과 같은 넷의 패드끼리 잰 중심 간 최소값이고, 같은 넷 패드가 없으면 실패. 기준값은
+        place_near(PL-NEAR)와 PL-GUIDE의 거리는 대상 핀과 같은 넷의 패드끼리 잰 중심 간 최소값이고, 같은 넷 패드가 없으면 실패.
+        핀 번호 없는 near는 PL-GUIDE에서 "핀 없음" 실패, PL-NEAR에서는 GND를 뺀 공유 넷으로(공유 넷이 GND뿐이면 GND로) 잰다. 기준값은
         shared/pcb/place_limits.yaml. 통과하면 종료 코드 0, 아니면 1. --svg로 배치 그림(위반은 빨강).
 pins  : 핀 재배정 제안. pin_candidates.yaml({ref, nets: [{net, candidates: [핀 번호…]}]})의 후보 안에서
         핀 → 상대 부품 거리 합이 줄어드는 자리 바꿈만 낸다. 보드도 회로도도 고치지 않는다(반영은 sch.revise 요청).
@@ -687,7 +688,9 @@ def run_check(outline, parts, blocks, iface_parts, lim, deviations=(), keepouts=
             if not tgt:
                 add("PL-NEAR", "L2", f"{pn['part']}→{pn['near']}", "핀 없음", lim["near_max"], False)
                 continue
-            d = same_net_d(parts, pn["part"], tgt)
+            # shortcut: GND 판정은 넷 이름에 GND가 드는지만 본다. 접지 넷 이름이 VSS 등이면 접지 패드끼리의 거리로 통과할 수 있다, 그런 보드가 나오면 넷 등급으로 바꾼다
+            d = None if pin else same_net_d(parts, pn["part"], [x for x in tgt if "GND" not in x[3].upper()])
+            d = same_net_d(parts, pn["part"], tgt) if d is None else d
             if d is None:
                 add("PL-NEAR", "L2", f"{pn['part']}→{pn['near']}", "같은 넷 패드 없음", lim["near_max"], False)
                 continue
@@ -707,7 +710,7 @@ def run_check(outline, parts, blocks, iface_parts, lim, deviations=(), keepouts=
             elif part in unplaced or ref in unplaced:   # PL-UNPLACED가 이미 잡는다
                 continue
             else:
-                tgt = [x for x in parts[ref]["pads"] if not pin or x[0] == pin]
+                tgt = [x for x in parts[ref]["pads"] if pin and x[0] == pin]
                 if not tgt:
                     value, ok = "핀 없음", False
                 elif (c.get("side") == "same" or c["kind"] == "same_side") and parts[part]["top"] != parts[ref]["top"]:

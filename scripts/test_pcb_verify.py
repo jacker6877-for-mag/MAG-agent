@@ -67,7 +67,7 @@ class GuidelineTest(unittest.TestCase):
     def test_guideline_items(self):
         blocks, v = self.blocks(), self.good_verdict()
         self.assertEqual(self.baseline_problems, [])
-        self.assertIn("지침 판정 없음: U1 X1/cap_close", self.problems(v, blocks))
+        self.assertIn("지침 판정 없음: U1 X1/cap_close C1→U1.1", self.problems(v, blocks))
         item = self.item(kind="critical", guideline="X1/cap_close", target="U1 C1→U1.1 거리", files=[])
         self.assertEqual(self.problems(self.with_item(v, item), blocks), self.baseline_problems)   # near만이면 캡처 불필요
         bad = self.with_item(v, {**item, "waived": "배치 공간 부족"})
@@ -80,11 +80,25 @@ class GuidelineTest(unittest.TestCase):
 
     def test_guideline_target_whole_token(self):
         v = self.with_item(self.good_verdict(), self.item(kind="place", guideline="X1/cap_close", target="U10 C1→U10.1"))
-        self.assertIn("지침 판정 없음: U1 X1/cap_close", self.problems(v, self.blocks()))
+        self.assertIn("지침 판정 없음: U1 X1/cap_close C1→U1.1", self.problems(v, self.blocks()))
+        loose = self.blocks(kind="plane", part=None, near=None)   # part·near가 없는 제약은 for로 찾는다
+        self.assertIn("지침 판정 없음: U1 X1/cap_close", self.problems(v, loose))
+        self.assertEqual(self.problems(self.with_item(self.good_verdict(), self.item(kind="place", guideline="X1/cap_close", target="U1 접지 면")), loose), [])
+
+    def test_guideline_items_per_pair(self):
+        """역할–핀 짝마다 판정이 있어야 한다: 한 짝의 항목으로 나머지 짝이 통과하지 않는다"""
+        blocks = [{"id": "chg", "constraints": [self.blocks(part=p, near=n)[0]["constraints"][0]
+                                                for p, n in (("C1", "U1.1"), ("C1", "U1.2"), ("C2", "U1.1"), ("C1", "U1.10"))]}]
+        it = lambda pair: self.item(kind="place", guideline="X1/cap_close", target=f"U1 {pair}")
+        v = self.with_item(self.good_verdict(), it("C1→U1.10"))
+        self.assertEqual(self.problems(v, blocks), [f"지침 판정 없음: U1 X1/cap_close {p}" for p in ("C1→U1.1", "C1→U1.2", "C2→U1.1")])
+        for pair in ("C1→U1.1", "C1→U1.2", "C2→U1.1"):
+            v = self.with_item(v, it(pair))
+        self.assertEqual(self.problems(v, blocks), [])
 
     def test_guideline_capture(self):
-        msg = "지침 판정에 캡처 없음: U1 X1/cap_close"
-        bare = self.item(kind="critical", guideline="X1/cap_close", target="U1 C1", files=[])
+        msg = "지침 판정에 캡처 없음: U1 X1/cap_close C1→U1.1"
+        bare = self.item(kind="critical", guideline="X1/cap_close", target="U1 C1→U1.1", files=[])
         for blocks in (self.blocks(why="RTN까지 가장 짧게"), self.blocks(kind="manual")):
             self.assertIn(msg, self.problems(self.with_item(self.good_verdict(), bare), blocks))
             both = self.with_item(self.with_item(self.good_verdict(), bare), {**bare, "files": ["drc.json"]})
@@ -96,7 +110,7 @@ class GuidelineTest(unittest.TestCase):
         (self.base / "blocks.yaml").write_text(json.dumps({"blocks": self.blocks()}), encoding="utf-8")
         r = subprocess.run([sys.executable, str(SCRIPT), "check", str(self.base / "v.yaml"), "--base", str(self.base),
                             "--blocks", str(self.base / "blocks.yaml")], capture_output=True, text=True, encoding="utf-8", timeout=60)
-        self.assertEqual((r.returncode, json.loads(r.stdout)["problems"]), (1, ["지침 판정 없음: U1 X1/cap_close"]), r.stderr)
+        self.assertEqual((r.returncode, json.loads(r.stdout)["problems"]), (1, ["지침 판정 없음: U1 X1/cap_close C1→U1.1"]), r.stderr)
         for text in ("", "- {id: chg}"):   # blocks 키가 없으면 제약 0개로 보지 않고 멈춘다
             (self.base / "blocks.yaml").write_text(text, encoding="utf-8")
             r = subprocess.run([sys.executable, str(SCRIPT), "check", str(self.base / "v.yaml"), "--base", str(self.base),

@@ -65,11 +65,12 @@ notes: []
 7. `summary`가 항목 수와 다름, `verdict`가 항목과 맞지 않음(`fail`·`unknown`이 있으면 `fail`).
 8. 여덟 `kind` 중 항목이 하나도 없는 것이 있음(볼 것이 없으면 `unknown` + `need`).
 9. `hashes.before ≠ after`, 또는 검증 뒤 디스크의 파일이 `after`와 다름.
-10. (`--blocks`) 지침 제약(`constraints`)마다 `guideline`이 같고 `target`에 `for` 부품 번호가 든 항목이 없음. 그 `pass` 항목의 `waived`가 `사용자 수락`으로 시작하지 않음(L1은 6번대로 `waived` 불가). `why`가 있거나 `kind`가 `near`·`same_side`가 아닌 제약의 `pass` 항목에 `files`(캡처)가 없음.
+10. (`--blocks`) 지침 제약(`constraints`)마다 `guideline`이 같고 그 제약의 것인 항목이 없음: 제약에 `part`와 `near`가 있으면 `target`에 그 짝 `<part>→<near>`(`PL-GUIDE`의 `target`과 같은 글자)가 든 항목만, 없으면 `target`에 `for` 부품 번호가 든 항목을 센다(짝마다 항목 하나, 한 항목으로 여러 짝을 닫지 못한다). 그 `pass` 항목의 `waived`가 `사용자 수락`으로 시작하지 않음(L1은 6번대로 `waived` 불가). `why`가 있거나 `kind`가 `near`·`same_side`가 아닌 제약의 `pass` 항목에 `files`(캡처)가 없음.
 
 ## 3. 사유로 통과시키는 것
 
 `placement.yaml`의 `deviations: [{id, target, reason}]`를 그대로 쓴다. `id`는 위반 종류(배치는 `PL-…`, DRC는 KiCad 종류 이름 예: `extra_footprint`, `text_height`), `target`은 도구가 낸 설명에 들어 있는 글자(부품 번호 등). 통과시킬 수 있는 것은 L2와 회로 불일치뿐이다.
+`PL-NEAR`(`place_near`)는 대상 핀과 같은 넷의 패드끼리 재고, `near`에 핀 번호가 없으면 두 부품이 함께 쓰는 넷 가운데 GND(넷 이름에 `GND`)를 뺀 것으로, 함께 쓰는 넷이 GND뿐이면 GND로 잰다. `PL-GUIDE`는 핀 번호가 없으면 `핀 없음`으로 실패한다.
 
 ## 4. 핀 후보 파일 `pin_candidates.yaml` (초안 — `pcb`가 읽는 형식)
 

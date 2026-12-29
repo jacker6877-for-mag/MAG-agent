@@ -499,20 +499,24 @@ NEED_BASIS = ("critical",)                                             # 데이�
 
 
 def guideline_problems(items, blocks):
-    """지침 제약(blocks.yaml constraints)마다 판정 항목이 있는지. 거리만으로 안 닫히는 제약의 pass는 캡처가 있어야 한다"""
+    """지침 제약(blocks.yaml constraints)마다 판정 항목이 있는지. part·near가 있으면 그 짝(<part>→<near>)이, 없으면 for가 target에 든 항목만 그 제약의 것이다. 거리만으로 안 닫히는 제약의 pass는 캡처가 있어야 한다"""
     out = []
     for b in blocks:
         for c in b.get("constraints") or []:
             ref, gid = c.get("for"), c.get("guideline")
-            mine = [it for it in items if it.get("guideline") == gid and ref in re.split(r"\W+", str(it.get("target")))]
+            pair = f"{c['part']}→{c['near']}" if c.get("part") and c.get("near") else None
+            hit = (re.compile(rf"(?<![A-Za-z0-9_.-]){re.escape(pair)}(?!\.?[A-Za-z0-9_])").search if pair   # C1→U1.1이 C1→U1.10에 맞지 않게
+                   else lambda t: ref in re.split(r"\W+", t))
+            mine = [it for it in items if it.get("guideline") == gid and hit(str(it.get("target")))]
+            name = f"{ref} {gid}" + (f" {pair}" if pair else "")
             passed = [it for it in mine if it.get("result") == "pass"]
             if not mine:
-                out.append(f"지침 판정 없음: {ref} {gid}")
+                out.append(f"지침 판정 없음: {name}")
             if any(it.get("waived") and not str(it["waived"]).startswith("사용자 수락") for it in passed):
-                out.append(f"지침 판정의 waived가 '사용자 수락'으로 시작하지 않음: {ref} {gid}")
+                out.append(f"지침 판정의 waived가 '사용자 수락'으로 시작하지 않음: {name}")
             if passed and (c.get("why") or c.get("kind") not in ("near", "same_side")) and not any(it.get("files") for it in passed):
-                out.append(f"지침 판정에 캡처 없음: {ref} {gid}")
-    return list(dict.fromkeys(out))   # 같은 지침·부품에 제약이 여럿이면 한 번만
+                out.append(f"지침 판정에 캡처 없음: {name}")
+    return list(dict.fromkeys(out))   # 글자가 같은 제약은 한 번만
 
 
 def verdict_problems(v, base, project_dir, blocks=None):

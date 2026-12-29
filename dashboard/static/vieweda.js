@@ -18,7 +18,7 @@ async function viewEda(root, src, path) {
     let moved = 0;
     inner.style.width = '1000px';
     inner.style.aspectRatio = box[2] + ' / ' + box[3];
-    const apply = () => { inner.style.transform = `translate(${v.x}px,${v.y}px) scale(${v.k})`; };
+    const apply = () => { inner.style.transform = `translate(${v.x}px,${v.y}px) scale(${v.k})`; if (me.onView) me.onView(v.k); };
     const kFor = (x0, y0, x1, y1) => { const s = 1000 / box[2]; return Math.min((wrap.clientWidth || 600) / ((x1 - x0) * s), (wrap.clientHeight || 400) / ((y1 - y0) * s)) * .92; };
     const zoomAt = (cx, cy, f) => {
       if (me.home && v.k * f <= kFor(...me.home)) return fit(...me.home);  // 전체(회로도 쪽·보드)보다 작게는 줄이지 않는다
@@ -40,7 +40,7 @@ async function viewEda(root, src, path) {
       else if (pts.size === 1) { v.x += dx; v.y += dy; }
       apply();
     });
-    const me = { wrap, inner, over, fit, pick: null, home: null };
+    const me = { wrap, inner, over, fit, pick: null, home: null, onView: null };
     let wz = 0, wx = 0, wy = 0;
     wrap.addEventListener('pointerup', e => {  // 끌지 않고 뗐으면 누른 것. 포인터를 붙잡고 있어 click의 대상이 칸이 되므로 좌표로 찾는다
       const hit = pts.size === 1 && moved <= 6 ? document.elementFromPoint(e.clientX, e.clientY) : null;
@@ -76,7 +76,7 @@ async function viewEda(root, src, path) {
     if (sel && kind === 'ref' && pcb.fps[name]) {
       const [x0, y0, x1, y1] = pcb.fps[name];
       const land = pcb.pads[name] || [];
-      for (const [cx, cy, w, hh, ang, rx, ...more] of land) {
+      for (const [cx, cy, w, hh, ang, rx, , , ...more] of land) {
         hlG.append(sv('rect', { x: cx - w / 2, y: cy - hh / 2, width: w, height: hh, rx, transform: `rotate(${-ang} ${cx} ${cy})`, class: 'hl pad' }));
         for (const [k, ...v] of more) {  // 도형으로 적힌 패드: 다각형, 고리
           if (k === 'p') hlG.append(sv('polygon', { points: v.join(' '), class: 'hl pad' }));
@@ -142,21 +142,46 @@ async function viewEda(root, src, path) {
     P = pane(pcb.box);
     const imgs = pcb.layers.map(l => img(l.file)), boxes = [];
     const layerRow = el('div', { className: 'eda-layers small' });
-    // 배선 위 넷 이름: 층마다 묶어 그 층이 보일 때만. 이름이 들어갈 만큼 긴 토막에만 쓴다
-    const nameG = pcb.layers.map(() => sv('g', { class: 'eda-names' })), layerAt = Object.fromEntries(pcb.layers.map((l, i) => [l.name, i]));
+    // 배선 위 넷 이름과 패드 위 핀 번호·이름: 층마다 묶어 그 층이 보일 때만.
+    // 글자는 배선 폭·패드에 들어가는 크기로 쓰고, 확대해서 화면에서 읽을 만해진(7px) 것만 보인다
+    const nameG = pcb.layers.map(() => sv('g', { class: 'eda-names' })), pinG = pcb.layers.map(() => sv('g', { class: 'eda-names' })), pinAll = sv('g', { class: 'eda-names' });
+    const layerAt = Object.fromEntries(pcb.layers.map((l, i) => [l.name, i])), lod = [], mm = 1000 / pcb.box[2];
+    const label = (into, text, x, y, a, fs) => {
+      if (fs < .03) return;  // 아무리 확대해도 못 읽는다
+      a = ((a % 180) + 180) % 180; if (a > 90) a -= 180;  // 글자가 뒤집히지 않게
+      const t = sv('text', {}), g = sv('g', { transform: `translate(${x} ${y}) rotate(${a}) scale(${fs / 10})` });  // 글자는 10px로 그리고 줄인다: 1px 아래 글자 크기는 브라우저가 제대로 못 그린다
+      t.textContent = text; g.append(t); g.style.display = 'none'; into.append(g);
+      lod.push({ g, k: 7 / (fs * mm) });
+    };
     for (const [name, g] of Object.entries(pcb.nets)) {
       const short = name.slice(name.lastIndexOf('/') + 1);
       for (const [x1, y1, x2, y2, w, layer] of g.l) {
-        const fs = Math.min(w * .75, .6), len = Math.hypot(x2 - x1, y2 - y1);
-        if (!(layer in layerAt) || len < short.length * fs * .62 + fs) continue;
-        let a = Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI;
-        if (a > 90) a -= 180; else if (a <= -90) a += 180;  // 글자가 뒤집히지 않게
-        const t = sv('text', {}), box = sv('g', { transform: `translate(${(x1 + x2) / 2} ${(y1 + y2) / 2}) rotate(${a}) scale(${fs / 10})` });  // 글자는 10px로 그리고 줄인다: 1px 아래 글자 크기는 브라우저가 제대로 못 그린다
-        t.textContent = short; box.append(t); nameG[layerAt[layer]].append(box);
+        if (layer in layerAt) label(nameG[layerAt[layer]], short, (x1 + x2) / 2, (y1 + y2) / 2, Math.atan2(y2 - y1, x2 - x1) * 180 / Math.PI,
+          Math.min(w * .75, .6, Math.hypot(x2 - x1, y2 - y1) / (short.length * .62 + 1)));
       }
     }
-    let namesOn = true;
-    const sync = () => nameG.forEach((g, i) => { g.style.display = namesOn && !imgs[i].hidden ? '' : 'none'; });
+    for (const [ref, land] of Object.entries(pcb.pads || {})) {
+      const fn = (meta.pinfn || {})[ref] || {}, seen = {};
+      for (const p of land) if (p[6] && !(p[6] in seen && seen[p[6]] >= p[2] * p[3])) seen[p[6]] = p[2] * p[3];  // 같은 번호 패드가 여럿이면 가장 큰 것에만
+      for (const [cx, cy, w, hh, ang, , num, layer] of land) {
+        if (!num || seen[num] !== w * hh) continue;
+        seen[num] = -1;
+        // 넷리스트의 핀 이름은 끝에 _번호가 붙고(IN_1) 부정은 ~{FLT}로 적힌다 → IN, /FLT
+        let name = fn[num] || '';
+        if (name.endsWith('_' + num)) name = name.slice(0, -num.length - 1);
+        name = name.replace(/~\{([^}]*)\}/g, '/$1');
+        const text = name && name !== num && name !== '~' ? num + ' ' + name : num, long = Math.max(w, hh);
+        label(layer in layerAt ? pinG[layerAt[layer]] : pinAll, text, cx, cy, -ang + (hh > w ? 90 : 0), Math.min(Math.min(w, hh) * .6, long / (text.length * .62 + .6)));
+      }
+    }
+    lod.sort((p, q) => p.k - q.k);
+    let upTo = 0;
+    P.onView = k => {  // 배율이 바뀌면 넘어선 것만 켜고 끈다
+      while (upTo < lod.length && lod[upTo].k <= k) lod[upTo++].g.style.display = '';
+      while (upTo > 0 && lod[upTo - 1].k > k) lod[--upTo].g.style.display = 'none';
+    };
+    let namesOn = true, pinsOn = true;
+    const sync = () => { nameG.forEach((g, i) => { g.style.display = namesOn && !imgs[i].hidden ? '' : 'none'; pinG[i].style.display = pinsOn && !imgs[i].hidden ? '' : 'none'; }); pinAll.style.display = pinsOn ? '' : 'none'; };
     const show = on => { boxes.forEach((b, i) => { if (b) { b.checked = on(pcb.layers[i].name); imgs[i].hidden = !b.checked; } }); sync(); };
     pcb.layers.forEach((l, i) => {
       imgs[i].style.zIndex = l.name.endsWith('.Cu') ? pcb.layers.length - i : pcb.layers.length + i;  // 앞면 구리가 뒷면 구리 위, 실크·외곽은 그 위
@@ -178,13 +203,14 @@ async function viewEda(root, src, path) {
       for (const [x, y, rad] of g.c) tag(sv('circle', { cx: x, cy: y, r: Math.max(rad, .2), class: 'hit p' }), 'net', name);
     }
     hlG = sv('g', {});
-    P.over.append(...nameG, hitG, hlG);
+    P.over.append(...nameG, hitG, hlG, ...pinG, pinAll);  // 핀 글자는 강조 위에
     sync();
     const nameBtn = el('button', { type: 'button', className: 'ghost small on', textContent: '넷 이름', title: '배선 위에 넷 이름 표시', onclick: () => { namesOn = !namesOn; nameBtn.classList.toggle('on', namesOn); nameBtn.ariaPressed = namesOn; sync(); } });
+    const pinBtn = el('button', { type: 'button', className: 'ghost small on', textContent: '핀 이름', title: '패드 위에 핀 번호와 핀 이름 표시', onclick: () => { pinsOn = !pinsOn; pinBtn.classList.toggle('on', pinsOn); pinBtn.ariaPressed = pinsOn; sync(); } });
     P.pick = hit => { select(hit.dataset.kind || null, hit.dataset.name, 'pcb'); if (sel && sheets.length) gotoSch(); };
     P.inner.append(...imgs, P.over);
     pcbBox.append(el('div', { className: 'eda-tabs' }, preset('전체', () => true), preset('앞면', n => !n.startsWith('B.') && !n.startsWith('In')),
-      preset('뒷면', n => !n.startsWith('F.') && !n.startsWith('In')), preset('구리만', n => n.endsWith('.Cu')), flip, nameBtn,
+      preset('뒷면', n => !n.startsWith('F.') && !n.startsWith('In')), preset('구리만', n => n.endsWith('.Cu')), flip, nameBtn, pinBtn,
       el('button', { type: 'button', className: 'ghost small', textContent: '보드 전체', onclick: () => P.fit(...P.home) })), layerRow, P.wrap);
     P.home = [pcb.fit[0] - 3, pcb.fit[1] - 3, pcb.fit[2] + 3, pcb.fit[3] + 3];
     requestAnimationFrame(() => P.fit(...P.home));

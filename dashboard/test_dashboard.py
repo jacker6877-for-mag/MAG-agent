@@ -213,9 +213,9 @@ class DataTest(unittest.TestCase):
         self.assertEqual(layers, [("F.Cu", "F.Cu"), ("F.SilkS", "F.Silkscreen")])
         self.assertEqual(fps, {"R1": [9.5, 8.5, 10.5, 11.5]})  # 90도 돌아 패드가 위아래로
         self.assertEqual(nets, {"A/B": {"l": [[0, 0, 1, 0, 0.2, "F.Cu"]], "c": [[1, 0, 0.3], [10, 11, 0.4]]}})
-        self.assertEqual(data._pcb_meta(data._sexp('(kicad_pcb (footprint "M" (at 0 0) (property "Reference" "M1") (pad "1" smd custom (at 1 0 90) (size 0.1 0.1) (primitives (gr_poly (pts (xy 0 0) (xy 1 0) (xy 1 1)))))))'))[3]["M1"][0][6],
+        self.assertEqual(data._pcb_meta(data._sexp('(kicad_pcb (footprint "M" (at 0 0) (property "Reference" "M1") (pad "1" smd custom (at 1 0 90) (size 0.1 0.1) (primitives (gr_poly (pts (xy 0 0) (xy 1 0) (xy 1 1)))))))'))[3]["M1"][0][8],
                          ["p", 1, 0, 1, -1, 2, -1])  # 도형으로 적힌 패드는 패드 각도로 돌려서
-        self.assertEqual(pads, {"R1": [[10, 11, 0.8, 1, 0, 0], [10, 9, 0.8, 1, 0, 0]]})  # 부품 강조는 패드 모양으로
+        self.assertEqual(pads, {"R1": [[10, 11, 0.8, 1, 0, 0, "1", "*"], [10, 9, 0.8, 1, 0, 0, "2", "*"]]})  # 부품 강조는 패드 모양으로
 
     def test_sheet_meta(self):
         """선의 넷은 닿은 핀에서 얻는다. 접점으로 이어진 선도 같은 넷, 핀이 없으면 라벨."""

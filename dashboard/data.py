@@ -270,7 +270,7 @@ ART_MAX = 20 * 1024 * 1024
 # KiCad 회로도·PCB는 kicad-cli로 시트별·층별 SVG를 만들고 부품 위치·넷 형상을 뽑아 화면의 동시 보기(vieweda.js)에 보낸다
 KICAD = (".kicad_sch", ".kicad_pcb")
 VIEWABLE.update({e: ("eda", "application/json") for e in KICAD})
-PCB_EXTRA = ("F.SilkS", "B.SilkS", "F.Fab", "B.Fab", "Edge.Cuts")  # 구리 층 말고 보여 줄 층
+PCB_EXTRA = ("F.SilkS", "B.SilkS", "F.CrtYd", "B.CrtYd", "Edge.Cuts")  # 구리 층 말고 보여 줄 층
 PART_TYPE = {".svg": "image/svg+xml", ".json": "application/json; charset=utf-8", ".bin": "application/octet-stream"}
 PART_RE = re.compile(r"[A-Za-z0-9._-]{1,60}")
 KICAD_CLI = shutil.which("kicad-cli") or r"C:\Program Files\KiCad\10.0\bin\kicad-cli.exe"
@@ -602,7 +602,7 @@ def _converted(f, part=""):
     # KiCad는 폴더의 회로도·PCB를 함께 보여 주므로 어느 파일을 눌러도 같은 보관본을 쓴다
     files = sorted(g for g in f.parent.iterdir() if g.suffix.lower() in KICAD) if f.suffix.lower() in KICAD else [f]
     sig = "|".join(f"{g}|{g.stat().st_mtime_ns}|{g.stat().st_size}" for g in files)
-    out = VIEW_CACHE / hashlib.sha1(f"4|{sig}".encode()).hexdigest()
+    out = VIEW_CACHE / hashlib.sha1(f"5|{sig}".encode()).hexdigest()
     if not out.is_dir():
         with tempfile.TemporaryDirectory() as tmp:
             try:

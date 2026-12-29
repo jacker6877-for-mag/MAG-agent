@@ -69,6 +69,7 @@
 - 12-27 HANDOFF 세션 3개(부품·기구·회로 검증)와 브랜치 규칙 커밋을 `main-core`에 모아 PR #16으로 `master`에 병합(69a743e, 주 체크아웃 `master`도 갱신). 회로 검증 자료 내려받기 결과(597b1e8, 병합 안 됨)는 3번 ①에 옮김
 - 12-27 interview-test 배터리 감지 추가·비드 교체·U402 랜드 수정, sch.verify R-20261227-0032 fail 0·unknown 4(시제품), 재배선 원본 적용, pcb.verify R-20261227-0037 pass 51. waiver를 `calc`에도 적용(사용자 결정). 경과는 보관 파일 끝
 - 12-27 interview-test 마감(옛 3번): 카드 5장 '보류'로 닫음(`blocked`), `sch-verify-core`·`sch-pcb-core`를 로컬 `master`에 병합(2944621, 0b00ab8, push 안 함), BOM `02-PCB/03-BOM/interview-test_BOM.csv`(45줄, 실장 150개)·PCB STEP `01-Case/03-PCB/interview-test.step` 냄. 주문 전 주의: U404 LCSC는 C2057350(조사 기록 C2863402는 SOIC-8이라 틀림), D3·D4 TSD05CDYFR은 JLCPCB에 없어 별도 구매
+- 12-29 GitHub 저장소 이름을 `MAG-agent`로 바꿈(옛 주소는 GitHub가 넘겨 줌), `origin` 주소·보관 파일의 PR 링크 갱신
 
 ## 6. 참고: 사용자 환경
 - Windows PC, KiCad 10.0, Fusion 360, ESP-IDF, VS Code, GitHub, Notion, Synology NAS(Git 활용 검토), DDNS 보유

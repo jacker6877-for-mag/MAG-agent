@@ -32,7 +32,7 @@ spacing : PCBA 부품 간격. 같은 면 부품끼리 바깥 끝(패드와 Fab�
         (smd-component-spacing-measurement-method.png: 리드 쪽은 패드 끝, 리드 없는 쪽은 몸체 끝). 표에 없는 종류(커넥터·모듈·스위치 등)는
         unclassified로 내고 판정하지 않는다. 미달이 있으면 종료 1.
 hash  : KiCad 파일의 {상대 경로: sha256} (sch_verdict.py와 같은 값).
-check : 판정 파일(shared/contracts/pcb.md) 형식·근거·해시 검사. 문제가 없으면 종료 0, 있으면 문장을 내고 1.
+check : 판정 파일(shared/contracts/pcb.md) 형식·근거·해시 검사. 문제가 없으면 종료 0, 있으면 문장을 내고 1. --blocks 파일에 blocks 목록이 없으면 2.
 """
 import json
 import math
@@ -596,7 +596,13 @@ def main(argv):
         import sch_verdict
         print(json.dumps(sch_verdict.hashes(argv[1]), ensure_ascii=False, indent=1))
     elif argv[:1] == ["check"] and len(argv) >= 4 and "--base" in argv:
-        blocks = (yaml.safe_load(Path(opt("--blocks")).read_text(encoding="utf-8")) or {}).get("blocks") if opt("--blocks") else None
+        blocks = None
+        if opt("--blocks"):
+            data = yaml.safe_load(Path(opt("--blocks")).read_text(encoding="utf-8"))
+            blocks = data.get("blocks") if isinstance(data, dict) else None
+            if not isinstance(blocks, list):   # 제약 0개로 보지 않는다
+                print(f"blocks.yaml에 blocks 목록이 없음: {opt('--blocks')}", file=sys.stderr)
+                sys.exit(2)
         probs = verdict_problems(yaml.safe_load(Path(argv[1]).read_text(encoding="utf-8")) or {}, opt("--base"), opt("--project-dir"), blocks)
         print(json.dumps({"ok": not probs, "problems": probs}, ensure_ascii=False, indent=1))
         sys.exit(1 if probs else 0)

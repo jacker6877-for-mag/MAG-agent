@@ -159,7 +159,7 @@ class LintTest(Base):
         self.assertNotIn("프로젝트 경로", " ".join(self.lint_ref(mut, strict=True)))
         self.has(self.lint_ref(mut, library=True), "프로젝트 경로가 들어 있음")
         self.has(self.lint_ref(lambda r: r["documents"][0].update(note="projects\\p\\x.pdf"), library=True), "프로젝트 경로가 들어 있음")
-        self.lint_ref(mut)  # 아래 CLI 시험은 슬래시 경로로
+        self.assertEqual(self.lint_ref(mut), [])  # 아래 CLI 시험은 슬래시 경로로
         run = lambda *a: subprocess.run([sys.executable, str(SCRIPT), "lint", str(self.d), *a],
                                         capture_output=True, text=True, encoding="utf-8").returncode
         self.assertEqual((run("--library"), run()), (1, 0))
@@ -213,7 +213,7 @@ class LintTest(Base):
         self.assertEqual(self.lint_ref(lambda r: None, stats=st), [])
         self.assertEqual(st["unverified"], 3)  # 부품 1, 핀 1, 지침 1
         st = {}
-        ds_ref.lint(self.d, pdfs=pdfs, stats=st)
+        self.has(ds_ref.lint(self.d, pdfs=pdfs, stats=st), "sha256")
         self.assertEqual(st["unverified"], 0)
 
     def test_lint_normalize_and_sign(self):
@@ -610,6 +610,11 @@ class ConstraintTest(Base):
             r = ds_ref.constraint_problems([{"id": "b", "constraints": [c("U1", hash=12345678)]}], fp, ds)
         self.assertEqual(r["stale"], [])
 
+    def test_constraint_stage_string(self):  # stage를 목록이 아니라 글자로 적은 지침도 빠뜨리지 않는다
+        ds = self.bundle("X1", [{"id": "cap_close", "stage": "place"}, {"id": "vin", "stage": "sch"}])
+        r = ds_ref.constraint_problems([], [{"ref": "U1", "mpn": "X1"}], ds)
+        self.assertEqual(r["missing"], ["U1 X1/cap_close"])
+
     def test_cli_constraints(self):
         """footprints.json의 묶음(refs 목록)을 그대로 받고, 문제가 있으면 종료 1."""
         self.bundle("X1", [{"id": "cap_close", "stage": ["place"]}])
@@ -628,6 +633,9 @@ class ConstraintTest(Base):
         out = run().stdout
         self.assertIn(f"빠진 제약: U2 X1/cap_close (hash {h})", out)
         self.assertIn(f"낡은 제약: U1 X1/cap_close (hash {h})", out)
+        write(self.tmp, "blocks.yaml", {"blocks": [{"id": "b", "constraints": [
+            {"guideline": "X1/cap_close", "for": "U1 U2", "hash": "00000000"}]}]})  # for에 빈칸
+        self.assertIn(f"낡은 제약: U1 U2 X1/cap_close (hash {h})", run().stdout)
         write(self.tmp, "blocks.yaml", {"blocks": [{"id": "b"}]})
         self.assertEqual(run("--stage", "route").returncode, 0)
         write(self.tmp, "blocks.yaml", {"blocks": [{"id": "b", "constraints_skip": [

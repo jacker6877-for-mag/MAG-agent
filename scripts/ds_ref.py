@@ -773,7 +773,8 @@ def constraint_problems(blocks, fp, ds_root, stages=("place", "route")):
         if gls is None:
             res["no_bundle"].append(mpn)
             continue
-        need = {key: g for key, g in gls.items() if set(g.get("stage") or ()) & set(stages)}
+        stage_of = lambda g: [g["stage"]] if isinstance(g.get("stage"), str) else g.get("stage") or ()   # 글자 하나로 적은 stage (lint가 형식을 알린다)
+        need = {key: g for key, g in gls.items() if set(stage_of(g)) & set(stages)}
         res["hashes"].update((key, gl_hash(g)) for key, g in need.items())
         for ref in part.get("refs") or [part.get("ref")]:
             res["missing"] += [f"{ref} {key}" for key in need if (key, ref) not in done]
@@ -834,7 +835,7 @@ def main(argv=None):
             print(json.dumps(r, ensure_ascii=False, indent=2))
         else:
             for k, label in (("missing", "빠진 제약"), ("stale", "낡은 제약"), ("unknown", "묶음에 없는 지침"), ("no_bundle", "묶음 없음")):
-                tail = (lambda x: f" (hash {r['hashes'][x.split(' ', 1)[1]]})") if k in ("missing", "stale") else (lambda x: "")
+                tail = (lambda x: f" (hash {r['hashes'][x.rsplit(' ', 1)[1]]})") if k in ("missing", "stale") else (lambda x: "")
                 print("\n".join(f"{label}: {x}{tail(x)}" for x in r[k]) or f"{label} 없음")
         return 1 if r["missing"] or r["stale"] or r["unknown"] else 0
     if a.cmd == "diff":

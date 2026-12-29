@@ -6,6 +6,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 import yaml
@@ -598,12 +599,16 @@ class ConstraintTest(Base):
         r = ds_ref.constraint_problems([{"id": "b", "constraints": [c("U1")]}], fp, ds)
         self.assertEqual(r["missing"], ["U2 X1/cap_close"])            # 같은 품번 둘 중 하나만 묶음
         self.assertEqual(r["no_bundle"], ["NOBUNDLE"])
+        self.assertEqual(r["hashes"], {"X1/cap_close": h})             # sch만인 지침은 없음
         r = ds_ref.constraint_problems([{"id": "b", "constraints": [c("U1"), c("U2", hash="00000000")]}], fp, ds)
         self.assertEqual((r["missing"], r["stale"]), ([], ["U2 X1/cap_close"]))
         r = ds_ref.constraint_problems([{"id": "b", "constraints": [c("U1")], "constraints_skip": [{"guideline": "X1/cap_close", "for": "U2", "why": ""}]}], fp, ds)
         self.assertEqual(r["missing"], ["U2 X1/cap_close"])            # 빈 사유는 건너뛰기로 치지 않음
         r = ds_ref.constraint_problems([{"id": "b", "constraints": [c("U1"), c("U2"), {**c("U1"), "guideline": "X1/none"}]}], fp, ds)
         self.assertEqual(r["unknown"], ["U1 X1/none"])
+        with mock.patch.object(ds_ref, "gl_hash", return_value="12345678"):  # 따옴표 없는 hash는 숫자로 읽힌다
+            r = ds_ref.constraint_problems([{"id": "b", "constraints": [c("U1", hash=12345678)]}], fp, ds)
+        self.assertEqual(r["stale"], [])
 
     def test_cli_constraints(self):
         """footprints.json의 묶음(refs 목록)을 그대로 받고, 문제가 있으면 종료 1."""
@@ -616,6 +621,14 @@ class ConstraintTest(Base):
         r = run("--json")
         self.assertEqual(r.returncode, 1, r.stderr)
         self.assertEqual(json.loads(r.stdout)["missing"], ["U1 X1/cap_close", "U2 X1/cap_close"])
+        h = ds_ref.gl_hash(self.guideline(self.root, "X1", "cap_close"))
+        self.assertEqual(json.loads(r.stdout)["hashes"], {"X1/cap_close": h})
+        write(self.tmp, "blocks.yaml", {"blocks": [{"id": "b", "constraints": [
+            {"guideline": "X1/cap_close", "for": "U1", "hash": "00000000"}]}]})
+        out = run().stdout
+        self.assertIn(f"빠진 제약: U2 X1/cap_close (hash {h})", out)
+        self.assertIn(f"낡은 제약: U1 X1/cap_close (hash {h})", out)
+        write(self.tmp, "blocks.yaml", {"blocks": [{"id": "b"}]})
         self.assertEqual(run("--stage", "route").returncode, 0)
         write(self.tmp, "blocks.yaml", {"blocks": [{"id": "b", "constraints_skip": [
             {"guideline": "X1/cap_close", "for": u, "why": "사유"} for u in ("U1", "U2")]}]})

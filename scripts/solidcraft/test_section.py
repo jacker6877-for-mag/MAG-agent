@@ -3,6 +3,7 @@ import contextlib
 import io
 import json
 import math
+import re
 import sys
 import tempfile
 import unittest
@@ -174,10 +175,66 @@ class SectionTest(unittest.TestCase):
 
     def test_drop_contact_keeps_thin_and_open_outlines(self):
         thin = [("line", p) for p in ([[0, 0], [9, 0]], [[9, 0], [9, 0.01]], [[9, 0.01], [0, 0.01]], [[0, 0.01], [0, 0]])]
-        curved = [("line", [[0, 5], [9, 5]]), ("spline", [[9, 5], [0, 5]])]  # 선분으로 대신한 곡선과 이은 윤곽
+        curved = [("line", [[0, 5], [9, 5]]), ("spline", [[9, 5], [0, 5]])]  # 곡선과 이은 윤곽
         touch = [("line", [[0, 8], [4, 8]]), ("line", [[4, 8], [9, 8]])]
         got = section.drop_contact(thin + touch + curved)
         self.assertEqual(sorted(got), sorted(thin + curved))
+
+    def test_spline_inflection_at_middle(self):
+        """첫 조각(0~1/4)의 가운데가 변곡점인 S자: 가운데 점은 현 위에 있어도 1/4·3/4 점은 0.015 mm 떨어진다."""
+        a = 20  # y = a·x(x-1/8)(x-1/4)
+        y = [0, a / 96, a / 48 - a / 8, a * 21 / 32]
+        pts = section.spline_points({"degree": 3, "knots": [0] * 4 + [1] * 4, "points_at": [[i / 3, y[i]] for i in range(4)]})
+        for (x0, y0), (x1, y1) in zip(pts, pts[1:]):
+            for s in (0.25, 0.5, 0.75):
+                x = x0 + s * (x1 - x0)
+                self.assertAlmostEqual(y0 + s * (y1 - y0), a * x * (x - 1 / 8) * (x - 1 / 4), delta=0.002 + 1e-9)
+
+    def test_coarse_step_keeps_thin_rib_and_slot(self):
+        """공차를 0.01로 적은 STEP(Fusion이 내는 값)의 폭 0.1 mm 리브와 홈: 선 8개가 다 나온다."""
+        for name, tool, operation in (("rib", box(0.1, 10, 5, (10, 5, 3), "R"), "join"),
+                                      ("slot", box(0.1, 40, 5, (10, -5, 1), "R"), "cut")):
+            step = self.dir / f"{name}.step"
+            sc.run(component("P", box(30, 20, 3), tool, cmd("solid.combine", target="B", tools=["R"], operation=operation)),
+                   out=[step])
+            coarse = re.sub(r"LENGTH_MEASURE\([^)]*\)", "LENGTH_MEASURE(0.01)", step.read_text(encoding="utf-8"))
+            step.write_text(coarse, encoding="utf-8")
+            sec, _ = self.run_main(name, "--offset", "10")
+            self.assertEqual(len(sec["P"]["lines"]), 8, name)
+            self.assertEqual({10, 10.1} - {x for line in sec["P"]["lines"] for x, _ in line}, set(), name)
+            self.assertEqual(step.read_text(encoding="utf-8"), coarse)  # 원본은 그대로
+
+    def fail(self, change):
+        """plate 단면에서 sketch.inspect의 곡선 목록을 change로 바꾼다 → (종료 코드, stderr)"""
+        real = section.intersect
+
+        def fake(*args):
+            got = real(*args)
+            for _, sketch in got:
+                change(sketch["curves"])
+            return got
+        err = io.TextIOWrapper(io.BytesIO(), encoding="utf-8")
+        with mock.patch.object(section, "intersect", fake), contextlib.redirect_stderr(err):
+            code = section.main([str(self.dir / "plate.step"), str(self.dir / "bad.svg"), "--offset", "15"])
+        err.flush()
+        self.assertFalse((self.dir / "bad.json").exists())
+        return code, err.buffer.getvalue().decode("utf-8")
+
+    def test_open_outline_exit2(self):
+        def shorten(curves):  # 한 변의 끝이 모서리에서 0.1 모자란다
+            line = next(c for c in curves if c["type"] == "line" and abs(c["end_at"][0] - c["start_at"][0]) > 1)
+            line["end_at"] = [line["end_at"][0] + math.copysign(0.1, line["start_at"][0] - line["end_at"][0]), line["end_at"][1]]
+        code, err = self.fail(shorten)
+        self.assertEqual(code, 2)
+        for part in ("닫히지 않음", "PLATE", "끝점 2개"):
+            self.assertIn(part, err)
+
+    def test_unsupported_curve_exit2(self):
+        spline = {"type": "spline", "control": True, "degree": 1, "knots": [0, 0, 1, 1], "points_at": [[0, 0], [1, 0]]}
+        for extra in ({"weights": [1, 2]}, {"periodic": True}, {"type": "ellipse"}):
+            code, err = self.fail(lambda curves: curves[0].update({**spline, **extra}))
+            self.assertEqual(code, 2, extra)
+            self.assertIn("그릴 수 없는 단면 곡선", err)
 
     def test_same_outline_both_kept(self):
         sec, _ = self.run_main("same", "--offset", "5")

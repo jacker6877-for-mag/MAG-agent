@@ -15,7 +15,7 @@ from scripts import cad  # noqa: E402
 from scripts.solidcraft import build, case_lib, measure, sc, section  # noqa: E402
 
 LOST = "more than 100000 bodies: the rest are left out"
-OPEN = "solid '본체1 (2)': imported as an open body (the shell is not closed)"
+COARSE = "solid '본체1 (2)': the file states a tolerance of 0.01 mm, but the part has edges as short as 4.408e-3 mm: read at 1.102e-3 mm"
 # 형상을 잃지 않는 정리 경고 (앞 넷은 0.48.1 바이너리의 문구, 뒤 셋은 0.76.0이 실제 케이스에서 낸 문구)
 TIDY = ["solid 'B': 3 slits of no area left out of the faces they lie in",
         "solid 'B': 4 wire edges and free vertices of its shells left out",
@@ -31,7 +31,9 @@ DROPS = ["more than 5000 component instances: the rest are left out",
          "solid 'Body1': left out: face #98: missing entity #999999",
          "solid 'Body1': 2 faces not imported: excluded while recovering the remaining faces (faces #98, #138)",
          "solid 'Body1': face #98 not imported: could not resolve listed face: missing entity #98",
-         "solid 'Body1': not imported: missing entity #999999"]
+         "solid 'Body1': not imported: missing entity #999999",
+         "solid 'A': imported as surfaces: the outer shell is not closed",
+         "solid 'A': imported as an open body (the shell is not closed)"]
 
 
 def fake_cli(warnings, body_count=1):
@@ -76,7 +78,7 @@ class LimitTest(unittest.TestCase):
             self.assertIn(part, err)
 
     def test_section(self):
-        self.assert_lost(self.call(fake_cli([LOST, OPEN]), section.main, [str(self.step), str(self.dir / "s.svg")]))
+        self.assert_lost(self.call(fake_cli([LOST, COARSE]), section.main, [str(self.step), str(self.dir / "s.svg")]))
 
     def test_compare(self):
         self.assert_lost(self.call(fake_cli([LOST]), cad.main, ["compare", str(self.step), str(self.step)]))
@@ -96,9 +98,9 @@ class LimitTest(unittest.TestCase):
     def test_other_warnings_go_to_stderr(self):
         err = io.StringIO()
         with mock.patch.object(sc, "CLI", "c"), contextlib.redirect_stderr(err), \
-                mock.patch.object(sc.subprocess, "run", side_effect=fake_cli([OPEN, OPEN.replace("(2)", "(4)")])):
+                mock.patch.object(sc.subprocess, "run", side_effect=fake_cli([COARSE, COARSE.replace("(2)", "(4)")])):
             sc.run([case_lib.cmd("file.insert_step", path=str(self.step))])
-        self.assertIn(OPEN, err.getvalue())
+        self.assertIn(COARSE, err.getvalue())
         self.assertIn("2건", err.getvalue())
         self.assertNotIn("(4)", err.getvalue())
 
@@ -144,6 +146,18 @@ class LimitTest(unittest.TestCase):
         self.assertFalse(out.exists())
         with self.assertRaisesRegex(sc.ScError, "다 읽지 못함"):
             sc.run([case_lib.cmd("file.insert_step", path=str(bad))])
+
+    @unittest.skipUnless(sc.CLI, "solidcraft-cli 없음")
+    def test_open_shell_real_cli(self):
+        """껍질 목록에서 면 하나를 뺀 STEP: 솔리드가 면으로 떨어져 간섭·단면에서 사라지므로 실패한다."""
+        step = self.dir / "open.step"
+        sc.run([case_lib.box(0, 0, 0, 1, 1, 1, "B")], out=[step])
+        text, count = re.subn(r"(=CLOSED_SHELL\('[^']*',\()#\d+,", r"\1", step.read_text(encoding="utf-8"), count=1)
+        self.assertEqual(count, 1)
+        step.write_text(text, encoding="utf-8")
+        for commands, inp in (([case_lib.cmd("inspect.measure")], step), ([case_lib.cmd("file.insert_step", path=str(step))], None)):
+            with self.assertRaisesRegex(sc.ScError, "open.step: .*imported as surfaces"):
+                sc.run(commands, inp=inp)
 
     @unittest.skipUnless(sc.CLI, "solidcraft-cli 없음")
     def test_drop_land(self):

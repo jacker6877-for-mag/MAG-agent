@@ -45,6 +45,8 @@ guidelines:
     typ: 100
     unit: nF
     source: {doc: ds, page: 8, quote: "A 100nF bypass capacitor(CVDD) should be placed close to the microphone VDD pin"}
+    stage: [sch, place]
+    check: {kind: near, part_role: [CVDD], pin: [VDD]}
   - id: vdd_normal_range
     class: rating
     text: "Normal mode 공급 전압 2.3V~3.0V (typ 2.75V)"
@@ -138,6 +140,8 @@ guidelines:
     typ: 0.8
     unit: mm
     source: {doc: ds, page: 12, quote: "A PCB sound port size of radius 0.4 mm (diameter 0.8mm) is"}
+    stage: [mech, place]
+    check: {kind: manual, why: "PCB 구멍 지름을 재는 종류가 없음. 음향 포트 구멍 지름 0.8 mm 권장을 확인"}
   - id: reflow_peak
     class: rating
     text: "무연 리플로 피크 온도 260°C (+0°C/-5°C), MSL1"
@@ -154,10 +158,14 @@ guidelines:
     class: setting
     text: "PCB 음향 포트 지름은 마이크 음향 포트 지름보다 커야 함"
     source: {doc: ds, page: 12, quote: "should be larger than the acoustic port hole diameter of the MEMS"}
+    stage: [mech, place]
+    check: {kind: manual, why: "PCB 구멍 지름을 재는 종류가 없음. 마이크 포트 지름보다 큰지 확인"}
   - id: footprint_smd
     class: setting
     text: "권장 패드·스텐실(Figure 13)은 Solder Mask Defined(SMD) 패드 기준"
     source: {doc: ds, page: 12, quote: "are based on Solder Mask Defined (SMD) pads"}
+    stage: [place]
+    check: {kind: figure, why: "Figure 13의 권장 패드·스텐실(Solder Mask Defined)과 풋프린트를 견줌"}
   - id: no_vacuum_port
     class: protection
     text: "음향 포트에 진공을 가하거나 포트에 닿는 진공 툴로 집지 않음"

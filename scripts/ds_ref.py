@@ -1,12 +1,15 @@
 """근거 묶음(shared/ds/<mpn>/ref.yaml, extract.yaml)과 회로 쪽 계산 검사(calc.yaml) 도구.
-사용: python scripts/ds_ref.py lint <shared/ds/mpn> [--pdf 문서id=pdf경로]... [--strict]
+사용: python scripts/ds_ref.py lint <shared/ds/mpn> [--pdf 문서id=pdf경로]... [--strict] [--library]
       python scripts/ds_ref.py calc <calc.yaml> --ds <shared/ds 루트> [--json]
       python scripts/ds_ref.py diff <shared/ds/mpn> <mpn.codex_ref.yaml>
+      python scripts/ds_ref.py constraints --blocks <blocks.yaml> --fp <footprints.json> [--ds <shared/ds 루트>] [--stage place,route] [--json]
 lint: 형식 검사. --pdf를 주면 sha256과, 그 문서를 가리키는 quote가 그 쪽 글자에 있는지도 대조한다.
       --strict면 대조하지 못한 quote가 있는 것도 문제로 본다.
+      --library는 공개 라이브러리로 내보내기 전 검사(ref.yaml의 프로젝트 경로).
 calc: 식(R4)과 숫자로 적은 정격(R1)을 다시 판정해 적힌 값·판정과 대조하고, ref가 실제로 있는지,
       전형 회로 조건 밖의 R2 통과에 받침 항목이 있는지 본다. 쓰는 묶음마다 lint를 돌린다.
 diff: Codex가 같은 PDF에서 따로 읽은 값과 묶음의 수치·단위·핀 이름을 대조한다 (종료 1 = 불일치·미추출 있음).
+constraints: 보드 부품의 지침이 blocks.yaml의 constraints에 묶였는지, 제약의 kind·max_mm·why가 지침과 같은지 본다 (종료 1 = 빠진·낡은·묶음에 없는·어긋난 제약).
 종료 코드: 0 = 정상(위반·근거 없음 판정이 있어도 0), 1 = 형식·대조 문제, 2 = 사용법·파일 없음.
 """
 import argparse
@@ -34,6 +37,10 @@ FLAGS = ("typ", "unchecked")
 NAME_KINDS = {"circuit": (), "min": ("unchecked",), "max": ("unchecked",),
               "typ": ("typ", "unchecked"), "curve": ("typ", "unchecked")}
 QUOTE_MAX = 80
+STAGES = ("sch", "mech", "place", "route")
+CHECK_KINDS = ("near", "same_side", "order", "width", "plane", "via", "keepout", "area", "figure", "manual")
+# 공유 라이브러리 틀(설계 문서 5.6): 저작물·프로젝트 정보를 두지 않는다
+LIB_FORBIDDEN = (".pdf", ".png", ".jpg", ".step", ".stp", ".wrl")
 DATE = re.compile(r"\d{4}-\d{2}-\d{2}$")
 SHA = re.compile(r"[0-9a-fA-F]{64}$")
 R1_NUMS = ("observed_max", "observed_min")
@@ -90,16 +97,54 @@ def _quote_problems(tag, q):
     return [f"{tag}: quote가 {QUOTE_MAX}자를 넘음 ({len(q)}자)"] if len(q) > QUOTE_MAX else []
 
 
-def lint(ds_dir, pdfs=None, stats=None, strict=False):
+def _stage_problems(tag, g):
+    """지침의 stage·check 칸(둘 다 선택)."""
+    out = []
+    stage = g.get("stage", [])
+    if not isinstance(stage, list):
+        out.append(f"{tag}.stage가 목록이 아님: {stage!r}")
+        stage = []
+    out += [f"{tag}.stage가 목록 밖: {s!r}" for s in stage if s not in STAGES]
+    if "check" not in g:
+        if any(s in ("place", "route", "mech") for s in stage):
+            out.append(f"{tag}에 check 없음 (stage에 place·route·mech가 있음)")
+        return out
+    c = g["check"]
+    if not isinstance(c, dict):
+        return out + [f"{tag}.check가 매핑이 아님: {c!r}"]
+    if c.get("kind") not in CHECK_KINDS:
+        out.append(f"{tag}.check.kind가 목록 밖: {c.get('kind')!r}")
+    if c.get("kind") in ("near", "same_side"):
+        out += [f"{tag}.check.{k} 없음 (비어 있지 않은 목록)" for k in ("part_role", "pin")
+                if not (isinstance(c.get(k), list) and c[k])]
+    if c.get("kind") == "manual" and sm._blank(c.get("why")):
+        out.append(f"{tag}.check.why 없음")
+    if "max" in c and not sm._num(c["max"]):
+        out.append(f"{tag}.check.max가 유한한 수가 아님: {c['max']!r}")
+    return out
+
+
+def _texts(v):
+    """매핑·목록 안의 글 값 전부."""
+    if isinstance(v, str):
+        yield v
+    elif isinstance(v, (dict, list)):
+        for x in v.values() if isinstance(v, dict) else v:
+            yield from _texts(x)
+
+
+def lint(ds_dir, pdfs=None, stats=None, strict=False, library=False):
     """문제 목록. pdfs = {문서 id: pdf 경로}. stats가 dict면 stats["unverified"]에 대조하지 못한 quote 수.
-    strict면 대조하지 못한 quote가 있는 것도 문제."""
+    strict면 대조하지 못한 quote가 있는 것도 문제. library면 ref.yaml의 프로젝트 경로도 문제."""
     d = Path(ds_dir)
     pdfs = pdfs or {}
-    out = []
+    out = [f"라이브러리에 둘 수 없는 파일: {p.relative_to(d).as_posix()}"
+           for p in sorted(d.rglob("*")) if p.suffix.lower() in LIB_FORBIDDEN]
     try:
         ex = _load(d / "extract.yaml")
     except (OSError, yaml.YAMLError, UnicodeDecodeError) as e:
-        ex, out = None, [f"extract.yaml을 읽을 수 없음: {e}"]
+        ex = None
+        out.append(f"extract.yaml을 읽을 수 없음: {e}")
     if ex is not None:
         out += sm._extract_problems(ex)[0]
         if isinstance(ex, dict) and not sm._blank(ex.get("mpn")) and str(ex["mpn"]) != d.name:
@@ -228,6 +273,7 @@ def lint(ds_dir, pdfs=None, stats=None, strict=False):
                 out.append(f"ref: {tag}.{k}가 유한한 수가 아님: {g[k]!r}")
         if vals and sm._blank(g.get("unit")):
             out.append(f"ref: {tag}.unit이 비었음")
+        out += _stage_problems(f"ref: {tag}", g)
         s = g.get("source")
         if not isinstance(s, dict):
             out.append(f"ref: {tag}.source가 없음")
@@ -263,6 +309,8 @@ def lint(ds_dir, pdfs=None, stats=None, strict=False):
     unverified = sum(1 for q in quotes if q[1] not in pdfs)
     if strict and unverified:
         out.append(f"미확인 quote {unverified}개 (--strict)")
+    if library and any("projects/" in t.replace("\\", "/") for t in _texts(ref)):  # 공개 라이브러리로 내보낼 때만
+        out.append("ref: 프로젝트 경로가 들어 있음 (projects/)")
     if stats is not None:
         stats["unverified"] = unverified
     return out
@@ -692,6 +740,79 @@ def diff(ds_dir, codex):
     return {"same": same, "mismatch": mismatch, "codex_missing": sorted(missing)}
 
 
+# ---- 배치·배선 제약 (blocks.yaml의 constraints) ----
+
+def gl_hash(g):
+    """지침의 text·source.quote·check 요약값. 제약에 적어 두고 지침이 바뀌면 낡은 것으로 본다."""
+    src = g.get("source") if isinstance(g.get("source"), dict) else {}
+    body = json.dumps([g.get("text"), src.get("quote"), g.get("check")], sort_keys=True, ensure_ascii=False, default=str)
+    return hashlib.sha1(body.encode("utf-8")).hexdigest()[:8]
+
+
+PLACE_LIMITS = Path(__file__).resolve().parent.parent / "shared" / "pcb" / "place_limits.yaml"
+BULK = ("PCB-G01c", 20)  # 벌크 캡 예외: 제약의 basis와 그 한계 (rules/pcb-emc-rules.md)
+
+
+def _constraint_mismatch(c, check, near_max):
+    """제약의 kind·max_mm·why가 지침의 check와 다른 점"""
+    out = []
+    if c.get("kind") != check.get("kind"):
+        out.append(f"kind {c.get('kind')} (지침 {check.get('kind')})")
+    elif c["kind"] == "near":
+        allowed = [check["max"]] if check.get("max") is not None else [near_max] + [BULK[1]] * (c.get("basis") == BULK[0])
+        if c.get("max_mm") not in allowed:
+            out.append(f"max_mm {c.get('max_mm')} (허용 {'·'.join(map(str, allowed))})")
+    if check.get("why") and c.get("why") != check["why"]:
+        out.append("why가 지침의 check.why와 다름")
+    return out
+
+
+def constraint_problems(blocks, fp, ds_root, stages=("place", "route")):
+    """보드 부품의 지침이 blocks의 constraints에 묶였는지. fp = [{ref, mpn}] 또는 footprints.json의 groups({refs, mpn}).
+    hashes = 제약에 적을 값(요구 대상 지침과 낡은 제약의 지침)."""
+    cons = [c for b in _dicts(blocks) for c in _dicts(b.get("constraints"))]
+    done = {(c.get("guideline"), c.get("for")) for c in cons}
+    done |= {(c.get("guideline"), c.get("for")) for b in _dicts(blocks) for c in _dicts(b.get("constraints_skip"))
+             if not sm._blank(c.get("why"))}
+    res = {"missing": [], "stale": [], "unknown": [], "mismatch": [], "no_bundle": [], "hashes": {}}
+    near_max = _load(PLACE_LIMITS)["near_max"]
+    bundles = {}  # mpn -> {"<mpn>/<id>": 지침} | None(묶음 없음)
+
+    def bundle(mpn):
+        if mpn not in bundles:
+            f = Path(ds_root) / mpn / "ref.yaml"
+            bundles[mpn] = {f"{mpn}/{g.get('id')}": g for g in _dicts(_load(f).get("guidelines"))} if f.is_file() else None
+        return bundles[mpn]
+
+    for part in _dicts(fp):
+        mpn = part.get("mpn")
+        if not mpn:
+            continue
+        gls = bundle(mpn)
+        if gls is None:
+            res["no_bundle"].append(mpn)
+            continue
+        stage_of = lambda g: [g["stage"]] if isinstance(g.get("stage"), str) else g.get("stage") or ()   # 글자 하나로 적은 stage (lint가 형식을 알린다)
+        need = {key: g for key, g in gls.items() if set(stage_of(g)) & set(stages)}
+        res["hashes"].update((key, gl_hash(g)) for key, g in need.items())
+        for ref in part.get("refs") or [part.get("ref")]:
+            res["missing"] += [f"{ref} {key}" for key in need if (key, ref) not in done]
+    for c in cons:
+        key = str(c.get("guideline"))
+        g = (bundle(key.rpartition("/")[0]) or {}).get(key)
+        if g is None:
+            res["unknown"].append(f"{c.get('for')} {key}")
+            continue
+        if str(c.get("hash")) != gl_hash(g):
+            res["stale"].append(f"{c.get('for')} {key}")
+            res["hashes"][key] = gl_hash(g)
+        if isinstance(g.get("check"), dict):
+            pair = f" {c['part']}→{c['near']}" if c.get("part") and c.get("near") else ""
+            res["mismatch"] += [f"{c.get('for')} {key}{pair}: {m}" for m in _constraint_mismatch(c, g["check"], near_max)]
+    res["no_bundle"] = sorted(set(res["no_bundle"]))
+    return res
+
+
 def main(argv=None):
     sys.stdout.reconfigure(encoding="utf-8")
     sys.stderr.reconfigure(encoding="utf-8")
@@ -701,6 +822,7 @@ def main(argv=None):
     s.add_argument("ds_dir", type=Path)
     s.add_argument("--pdf", action="append", default=[], metavar="ID=PDF")
     s.add_argument("--strict", action="store_true", help="대조하지 못한 quote가 있으면 문제")
+    s.add_argument("--library", action="store_true", help="공개 라이브러리로 내보내기 전 검사")
     s = sub.add_parser("calc", help="계산 검사 파일 대조")
     s.add_argument("calc_yaml", type=Path)
     s.add_argument("--ds", type=Path, required=True)
@@ -708,7 +830,37 @@ def main(argv=None):
     s = sub.add_parser("diff", help="Codex가 따로 읽은 값(<mpn>.codex_ref.yaml)과 묶음 대조")
     s.add_argument("ds_dir", type=Path)
     s.add_argument("codex_yaml", type=Path)
+    s = sub.add_parser("constraints", help="보드 부품의 지침이 blocks.yaml의 constraints에 있는지")
+    s.add_argument("--blocks", type=Path, required=True)
+    s.add_argument("--fp", type=Path, required=True, help="sch_verdict.py fp list가 낸 footprints.json")
+    s.add_argument("--ds", type=Path, help="근거 묶음 루트 (기본 shared/ds)")
+    s.add_argument("--stage", default="place,route")
+    s.add_argument("--json", action="store_true")
     a = ap.parse_args(argv)
+    if a.cmd == "constraints":
+        stages = a.stage.split(",")
+        if not set(stages) <= set(STAGES):
+            ap.error(f"--stage는 {','.join(STAGES)} 가운데서")
+        try:
+            from scripts.sch_verdict import BUNDLES
+        except ImportError:  # python scripts/ds_ref.py 로 직접 실행
+            from sch_verdict import BUNDLES
+        ds = a.ds or BUNDLES
+        try:
+            if not ds.is_dir():
+                raise OSError(f"폴더가 아님: {ds}")
+            fp = json.loads(a.fp.read_text(encoding="utf-8"))
+            r = constraint_problems(_load(a.blocks)["blocks"], fp["groups"], ds, stages)
+        except (OSError, ValueError, yaml.YAMLError, KeyError, TypeError, AttributeError) as e:
+            print(f"읽을 수 없음: {e!r}")
+            return 2
+        if a.json:
+            print(json.dumps(r, ensure_ascii=False, indent=2))
+        else:
+            for k, label in (("missing", "빠진 제약"), ("stale", "낡은 제약"), ("unknown", "묶음에 없는 지침"), ("mismatch", "어긋난 제약"), ("no_bundle", "묶음 없음")):
+                tail = (lambda x: f" (hash {r['hashes'][x.rsplit(' ', 1)[1]]})") if k in ("missing", "stale") else (lambda x: "")
+                print("\n".join(f"{label}: {x}{tail(x)}" for x in r[k]) or f"{label} 없음")
+        return 1 if r["missing"] or r["stale"] or r["unknown"] or r["mismatch"] else 0
     if a.cmd == "diff":
         try:
             r = diff(a.ds_dir, _load(a.codex_yaml))
@@ -728,7 +880,7 @@ def main(argv=None):
             print(f"폴더가 아님: {a.ds_dir}")
             return 2
         st = {}
-        pr = lint(a.ds_dir, pdfs, st, a.strict)
+        pr = lint(a.ds_dir, pdfs, st, a.strict, a.library)
         print("\n".join(pr) if pr else "문제 없음")
         print(f"미확인 quote {st['unverified']}개")
         return 1 if pr else 0

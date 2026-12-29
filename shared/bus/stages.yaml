@@ -74,6 +74,11 @@ sch.revise:        # sch.md "수정"
   - {id: edit, name: 고치기}
   - {id: check, name: 넘기기 전 점검}
   - {id: verify, name: 검증 요청(sch-verify 대기)}
+sch.constraints: &sch_constraints  # sch.md "지침 묶기" 1~4
+  - {id: read, name: 부품·지침 읽기}                 # 1
+  - {id: bind, name: 부품 번호에 묶기}               # 2
+  - {id: check, name: 검사}                          # 3
+  - {id: verify, name: 검증 요청(sch-verify 대기)}   # 4
 sch.verify:        # sch-verify.md 순서 1~11
   - {id: netlist, name: 해시·넷리스트}               # 1~2
   - {id: erc, name: 범위·ERC·규칙 검사}              # 3~4
@@ -103,7 +108,7 @@ pcb.verify:        # pcb-verify.md 순서 1~11
   - {id: drc, name: DRC}                             # 3
   - {id: placement, name: 배치}                      # 4
   - {id: footprint, name: 풋프린트}                  # 5
-  - {id: power_critical, name: 전원 선폭·중요 넷}    # 6~7
+  - {id: power_critical, name: 전원 선폭·중요 넷}    # 6~7-1
   - {id: assembly, name: 조립}                       # 8
   - {id: verdict, name: 판정 파일 작성}              # 9~10
   - {id: check_verdict, name: 판정 검사}             # 11
@@ -124,6 +129,7 @@ bom: []            # 정의 없음
 fw: []             # 정의 없음
 # 파이프라인 단계 주제 stage.<이름> (pipeline.yaml). 같은 절차라고 정의에 적힌 것만 별칭으로 같은 목록을 가리킨다.
 stage.schematic: *sch_netlist      # .claude/agents/sch.md "stage.schematic은 sch.netlist와 같게 처리한다"
+stage.constraints: *sch_constraints  # .claude/agents/sch.md "stage.constraints는 sch.constraints와 같게 처리한다"
 stage.mech_fit: *mech_fit          # .claude/agents/mech.md "파이프라인 단계 mech_fit은 mech.fit이 처리한다"
 stage.mech_detail: *mech_detail    # shared/mech/detail.md 제목 "mech.detail — 케이스 상세 (단계 mech_detail)"
 # 아래는 어느 주제와 같은 절차인지 정의에 적혀 있지 않다: 짐작하지 않고 빈 목록 (보고할 단계 없음)

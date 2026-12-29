@@ -347,6 +347,17 @@ def _pcb_meta(tree):
             shape, pat = (pad[3] if len(pad) > 3 else ""), _one(pad, "at") or []
             rr = min(sx, sy) * (.5 if shape in ("circle", "oval") else float((_one(pad, "roundrect_rratio") or [0, .25])[1]) if shape == "roundrect" else 0)
             land.append([r3(ax), r3(ay), sx, sy, float(pat[3]) if len(pat) > 3 else 0, r3(rr)])
+            if shape == "custom":  # 모양이 도형으로 따로 적힌 패드(모서리 깎은 패드, 고리 패드): 도형을 패드 각도로 돌려 보드 좌표로
+                pa = math.radians(float(pat[3]) if len(pat) > 3 else 0)
+                spot = lambda qx, qy: (r3(ax + qx * math.cos(pa) + qy * math.sin(pa)), r3(ay - qx * math.sin(pa) + qy * math.cos(pa)))  # noqa: E731
+                for prim in (_one(pad, "primitives") or [])[1:]:
+                    if not isinstance(prim, list):
+                        continue
+                    if prim[0] == "gr_poly":
+                        land[-1].append(["p", *[v for c in _kids(_one(prim, "pts") or [], "xy") for v in spot(float(c[1]), float(c[2]))]])
+                    elif prim[0] == "gr_circle" and _one(prim, "center") and _one(prim, "end"):
+                        (qx, qy), (ex, ey) = _xy(prim, "center"), _xy(prim, "end")
+                        land[-1].append(["c", *spot(qx, qy), r3(math.hypot(ex - qx, ey - qy)), float((_one(prim, "width") or [0, 0])[1])])
         ref = _prop(fp, "Reference")
         if ref:
             fps[ref] = [r3(v) for v in box]
@@ -355,6 +366,20 @@ def _pcb_meta(tree):
     layers = [(c[1], c[3] if len(c) > 3 else c[1]) for c in (_one(tree, "layers") or [])[1:]
               if isinstance(c, list) and len(c) > 2 and (c[1].endswith(".Cu") or c[1] in PCB_EXTRA)]
     return layers, fps, dict(nets), pads
+
+
+def _arc(a, m, b, n=8):
+    """세 점(시작·중간·끝)을 지나는 호 → 꺾은선 점들."""
+    (ax, ay), (bx, by), (cx, cy) = a, m, b
+    d = 2 * (ax * (by - cy) + bx * (cy - ay) + cx * (ay - by))
+    if abs(d) < 1e-9:
+        return [a, b]
+    sa, sb, sc = ax * ax + ay * ay, bx * bx + by * by, cx * cx + cy * cy
+    ux, uy = (sa * (by - cy) + sb * (cy - ay) + sc * (ay - by)) / d, (sa * (cx - bx) + sb * (ax - cx) + sc * (bx - ax)) / d
+    r, t0 = math.hypot(ax - ux, ay - uy), math.atan2(ay - uy, ax - ux)
+    d1, d2 = (math.atan2(by - uy, bx - ux) - t0) % math.tau, (math.atan2(cy - uy, cx - ux) - t0) % math.tau
+    sweep = d2 if d1 <= d2 else d2 - math.tau  # 중간 점을 지나는 쪽으로 돈다
+    return [(ux + r * math.cos(t0 + sweep * i / n), uy + r * math.sin(t0 + sweep * i / n)) for i in range(n + 1)]
 
 
 def _hull(pts):
@@ -381,12 +406,15 @@ def _sheet_meta(tree, pin_net, net_names):
     """회로도 한 장 → 누를 수 있는 부품 상자, 넷이 붙은 선, 넷 이름표(라벨·전원 심벌) 상자. pin_net: (부품 번호, 핀 번호) → 넷 이름."""
     libs = {}
     for lib in _kids(_one(tree, "lib_symbols") or [], "symbol"):
-        pins, pts = [], []
+        pins, pts, draw = [], [], []  # draw: 심벌 그림 (unit, 닫힘, 점들) 또는 (unit, 'c', cx, cy, r)
         for sub in _kids(lib, "symbol"):
             unit = int(sub[1].rsplit("_", 2)[-2]) if sub[1].rsplit("_", 2)[-2:-1] and sub[1].rsplit("_", 2)[-2].isdigit() else 0
             for pin in _kids(sub, "pin"):
                 pins.append((unit, (_one(pin, "number") or [0, ""])[1], *_xy(pin)))
                 pts.append((unit, *_xy(pin)))
+                pat, plen = _one(pin, "at") or [], float((_one(pin, "length") or [0, 0])[1])
+                pa = math.radians(float(pat[3]) if len(pat) > 3 else 0)
+                draw.append((unit, 0, [_xy(pin), (_xy(pin)[0] + plen * math.cos(pa), _xy(pin)[1] + plen * math.sin(pa))]))
             for shape in sub:
                 if isinstance(shape, list) and shape[0] in ("rectangle", "polyline", "circle", "arc", "bezier"):
                     for k in ("start", "end", "center", "mid"):
@@ -395,11 +423,19 @@ def _sheet_meta(tree, pin_net, net_names):
                     if shape[0] == "rectangle" and _one(shape, "start") and _one(shape, "end"):  # 나머지 두 모서리
                         (ax, ay), (bx, by) = _xy(shape, "start"), _xy(shape, "end")
                         pts += [(unit, ax, by), (unit, bx, ay)]
+                        draw.append((unit, 1, [(ax, ay), (bx, ay), (bx, by), (ax, by)]))
+                    line = [(float(c[1]), float(c[2])) for c in _kids(_one(shape, "pts") or [], "xy")]
+                    if shape[0] == "arc" and all(_one(shape, k) for k in ("start", "mid", "end")):
+                        line = _arc(_xy(shape, "start"), _xy(shape, "mid"), _xy(shape, "end"))
+                    if len(line) > 1:  # 채운 도형이나 처음과 끝이 같은 꺾은선은 닫힌 것
+                        fill = (_one(_one(shape, "fill") or [], "type") or [0, "none"])[1]
+                        draw.append((unit, int(shape[0] != "arc" and (fill != "none" or line[0] == line[-1])), line))
                     if shape[0] == "circle" and _one(shape, "center") and _one(shape, "radius"):
                         (cx, cy), rad = _xy(shape, "center"), float(_one(shape, "radius")[1])
                         pts += [(unit, cx + rad * math.cos(t * math.pi / 4), cy + rad * math.sin(t * math.pi / 4)) for t in range(8)]
+                        draw.append((unit, "c", cx, cy, rad))
                     pts += [(unit, float(c[1]), float(c[2])) for c in _kids(_one(shape, "pts") or [], "xy")]
-        libs[lib[1]] = (pins, pts)
+        libs[lib[1]] = (pins, pts, draw)
     key = lambda x, y: (round(x, 2), round(y, 2))  # noqa: E731
     syms, pin_at, marks = [], {}, []  # marks: (상자, 닿는 점, 선이 없을 때 쓸 넷 이름)
     for sym in _kids(tree, "symbol"):
@@ -433,7 +469,15 @@ def _sheet_meta(tree, pin_net, net_names):
                 box = [round(min(box[0], vx - half), 2), round(min(box[1], vy - 1.1), 2), round(max(box[2], vx + half), 2), round(max(box[3], vy + 1.1), 2)]
             marks += [(box, key(*place(lx, ly)), _prop(sym, "Value") if ref.startswith("#PWR") else "") for u, _, lx, ly in lib[0] if u in (0, unit)][:1]
         elif box:
-            syms.append([ref, *box, [round(v, 2) for p in _hull(pts) for v in p]])  # 끝은 심벌을 감싸는 윤곽 (강조용)
+            shapes = []  # 심벌 그림 그대로 (강조용): ["c", cx, cy, r] 또는 [닫힘, x, y, …]
+            for d in lib[2]:
+                if d[0] not in (0, unit):
+                    continue
+                if d[1] == "c":
+                    shapes.append(["c", *[round(v, 2) for v in place(d[2], d[3])], d[4]])
+                else:
+                    shapes.append([d[1], *[round(v, 2) for q in d[2] for v in place(*q)]])
+            syms.append([ref, *box, [round(v, 2) for p in _hull(pts) for v in p], shapes])  # 윤곽은 누를 곳
     wires = [[key(float(c[1]), float(c[2])) for c in _kids(_one(w, "pts") or [], "xy")][:2] for w in _kids(tree, "wire")]
     wires = [w for w in wires if len(w) == 2]
     up = {}
@@ -654,7 +698,7 @@ def _converted(f, part=""):
     # KiCad는 폴더의 회로도·PCB를 함께 보여 주므로 어느 파일을 눌러도 같은 보관본을 쓴다
     files = sorted(g for g in f.parent.iterdir() if g.suffix.lower() in KICAD) if f.suffix.lower() in KICAD else [f]
     sig = "|".join(f"{g}|{g.stat().st_mtime_ns}|{g.stat().st_size}" for g in files)
-    out = VIEW_CACHE / hashlib.sha1(f"8|{sig}".encode()).hexdigest()
+    out = VIEW_CACHE / hashlib.sha1(f"9|{sig}".encode()).hexdigest()
     if not out.is_dir():
         with tempfile.TemporaryDirectory() as tmp:
             try:

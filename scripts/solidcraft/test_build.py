@@ -101,6 +101,18 @@ class BuildTest(unittest.TestCase):
         self.assertEqual(len(res["overlaps"]), 1)
         self.assertAlmostEqual(res["overlaps"][0]["volume_mm3"], 20 * 20 * 1, delta=1)
 
+    def test_parts_export_skips_land(self):
+        """랜드 면을 지우지 않는 형상 스크립트여도 _parts에는 랜드가 없다."""
+        step = self.part()["part_step"]
+        script = self.dir / "keep_land.py"
+        script.write_text("def commands(P, concept, mode):\n"
+                          f"    return [{{'command': 'file.insert_step', 'params': {{'path': {step!r}, 'name': 'PCB_B'}}}}]\n",
+                          encoding="utf-8")
+        r, out = self.build([], script=script)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(len(volume(out.with_suffix(".step"))[0]), 2)  # 조립에는 랜드 면이 있다
+        self.assertEqual(len(volume(self.dir / "case_parts" / "PCB_B.step")[0]), 1)
+
     def test_part_modes(self):
         def top(mode):
             r, out = self.build([], mode, mode=mode, params={**self.part(), "steps": [{}, {}]})

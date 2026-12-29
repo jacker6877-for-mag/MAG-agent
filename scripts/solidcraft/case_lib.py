@@ -11,11 +11,16 @@ def cmd(command, **params):
     return {"command": command, "params": params}
 
 
+def _step_text(s):
+    """STEP 문자열의 \\X2\\…\\X0\\(UTF-16 16진)를 글자로. 비ASCII 부품 이름이 컴포넌트 이름과 같아야 지워진다."""
+    return re.sub(r"\\X2\\([0-9A-F]+)\\X0\\", lambda m: bytes.fromhex(m[1]).decode("utf-16-be"), s)
+
+
 def drop_land(step):
     """file.insert_step 바로 뒤에 붙이는 명령: 그 STEP의 두께 0 랜드 면 컴포넌트(LAND_<mpn>)를 지운다.
     놔두면 면마다 몸체가 되어 조립 STEP이 SolidCraft의 몸체 한도(10,000개)를 넘는다. 넣자마자 지우므로 이름은 늘 하나다."""
     names = dict.fromkeys(re.findall(rb"'(LAND_[^':]*)'", Path(step).read_bytes()))
-    return [cmd("component.delete", component=n.decode()) for n in names]
+    return [cmd("component.delete", component=_step_text(n.decode())) for n in names]
 
 
 def box(x0, y0, z0, x1, y1, z1, name):

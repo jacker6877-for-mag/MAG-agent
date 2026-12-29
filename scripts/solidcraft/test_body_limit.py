@@ -15,6 +15,17 @@ from scripts.solidcraft import build, case_lib, measure, sc, section  # noqa: E4
 
 LOST = "more than 10000 bodies: the rest are left out (×855)"
 OPEN = "solid '본체1 (2)': imported as an open body (the shell is not closed)"
+# 형상을 잃지 않는 정리 경고 (0.48.1 바이너리의 문구)
+TIDY = ["solid 'B': 3 slits of no area left out of the faces they lie in",
+        "solid 'B': 4 wire edges and free vertices of its shells left out",
+        "solid 'B': walls no wider than 0.001 mm left out (an outline running out and back along itself)",
+        "solid 'B': 2 faces narrower than 0.001 mm left out, their two sides made one edge"]
+# 면·몸체·컴포넌트를 버리는 문구
+DROPS = ["more than 5000 component instances: the rest are left out",
+         "assembly nested too deeply or recursive: some components were left out",
+         "the prim tree is too large or too deep: the rest was left out",
+         "solid 'Body1': left out: face #98: missing entity #999999",
+         "solid 'Body1': not imported: missing entity #999999"]
 
 
 def fake_cli(warnings, body_count=1):
@@ -82,6 +93,23 @@ class LimitTest(unittest.TestCase):
         self.assertIn("2건", err.getvalue())
         self.assertNotIn("(4)", err.getvalue())
 
+    def test_tidy_warnings_continue(self):
+        steps = self.dir / "steps.json"
+        steps.write_text(json.dumps([{"name": "A", "step": str(self.step)}]), encoding="utf-8")
+        code, err = self.call(fake_cli(TIDY), cad.main, ["compare", str(self.step), str(self.step)])
+        self.assertNotIn("다 읽지 못함", err)
+        self.assertIn("slits of no area", err)
+
+    def test_other_drops_show_warning_only(self):
+        for drop in DROPS:
+            with self.subTest(drop), mock.patch.object(sc, "CLI", "c"), \
+                    mock.patch.object(sc.subprocess, "run", side_effect=fake_cli([drop])):
+                with self.assertRaises(sc.ScError) as cm:
+                    sc.run([case_lib.cmd("file.insert_step", path=str(self.step))])
+                self.assertIn(drop, str(cm.exception))
+                self.assertNotIn("LAND_", str(cm.exception))
+                self.assertNotIn("10000", str(cm.exception))
+
     def test_build_over_limit(self):
         script = self.dir / "c.py"
         script.write_text("def commands(P, concept, mode):\n    return []\n", encoding="utf-8")
@@ -89,7 +117,7 @@ class LimitTest(unittest.TestCase):
         code, err = self.call(fake_cli([], body_count=10001), build.main, str(script), str(self.dir / "p.json"), "A",
                               "build", str(self.dir / "c.png"))
         self.assertEqual(code, 2, err)
-        for part in ("10001", "LAND_"):
+        for part in ("10001", "LAND_", "남겨 둠"):
             self.assertIn(part, err)
 
     @unittest.skipUnless(sc.CLI, "solidcraft-cli 없음")
@@ -106,6 +134,10 @@ class LimitTest(unittest.TestCase):
         # 같은 부품을 두 번 넣어도 넣을 때마다 지울 수 있다
         steps = [insert, *case_lib.drop_land(part), insert, *case_lib.drop_land(part)]
         self.assertEqual(len(sc.run([*steps, *names])[-1]["bodies"]), 2)
+        # STEP에 \X2\ 로 적히는 비ASCII 이름
+        sc.run([cmd("component.create", name="LAND_부품"), case_lib.box(0, 0, 0, 1, 1, 1, "L")], out=[part])
+        self.assertEqual(case_lib.drop_land(part), [cmd("component.delete", component="LAND_부품")])
+        sc.run([insert, *case_lib.drop_land(part)])
 
 
 if __name__ == "__main__":

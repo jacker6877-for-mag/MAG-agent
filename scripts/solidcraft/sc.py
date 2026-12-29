@@ -15,6 +15,11 @@ TIMEOUT_S = 600
 # STEP 하나의 몸체가 이보다 많으면 SolidCraft는 나머지를 버리고 읽는다(0.48.1 실측)
 MAX_BODIES = 10000
 LAND_ACTION = "조치: 부품 STEP의 LAND_ 랜드 면을 지우고 다시 빌드 (case_lib.drop_land, shared/mech/solidcraft.md)"
+# 면·몸체·컴포넌트를 버리고 읽었다는 STEP 가져오기 경고. "left out"만으로는 안 된다:
+# 넓이 0 슬릿·선 모서리 같은 정리 경고에도 그 문구가 있다
+DROPPED = re.compile(r"the rest (is|are|was) left out|components were left out|could not be copied and were left out"
+                     r"|: left out: |: not imported: ")
+BODY_LIMIT = "bodies: the rest are left out"
 _checked, _told = set(), set()  # 읽기 확인을 마친 STEP, 이미 알린 경고
 
 
@@ -46,16 +51,20 @@ def _exec(args):
 
 
 def _import_warnings(path, warnings):
-    """file.insert_step의 경고: 버려진 몸체가 있으면 ScError, 그 밖에는 종류마다 하나씩 stderr에 알리고 계속."""
+    """file.insert_step의 경고: 형상을 버렸으면 ScError, 그 밖에는 종류마다 하나씩 stderr에 알리고 계속."""
     name = Path(path).name
-    lost = [w for w in warnings if "left out" in w]
+    lost = [w for w in warnings if DROPPED.search(w)]
     if lost:
+        limit = next((w for w in lost if BODY_LIMIT in w), None)
+        if not limit:
+            more = f" (외 {len(lost) - 1}건)" if len(lost) > 1 else ""
+            raise ScError(f"{name}: SolidCraft가 STEP을 다 읽지 못함: {lost[0]}{more}")
         try:
             n = len(re.findall(rb"(?:MANIFOLD_SOLID_BREP|SHELL_BASED_SURFACE_MODEL)\s*\(", Path(path).read_bytes()))
         except OSError:
             n = 0
         count = f", 파일의 솔리드·면 모델 {n}개" if n else ""
-        raise ScError(f"{name}: SolidCraft가 STEP을 다 읽지 못함 (몸체 {MAX_BODIES}개 한도{count}): {lost[0]}\n{LAND_ACTION}")
+        raise ScError(f"{name}: SolidCraft가 STEP을 다 읽지 못함 (몸체 {MAX_BODIES}개 한도{count}): {limit}\n{LAND_ACTION}")
     kinds = {}
     for w in warnings:
         kinds.setdefault(re.sub(r"'[^']*'|[\d.]+(e-?\d+)?", "#", w), []).append(w)

@@ -126,12 +126,15 @@ async function viewEda(root, src, path) {
     const s = sheets[k];
     Sp = pane(s.box);
     for (const [name, x1, y1, x2, y2] of s.wires) { if (!name) continue; const n = sv('line', { x1, y1, x2, y2, class: 'hit' }); n.dataset.kind = 'net'; n.dataset.name = name; Sp.over.append(n); }
-    for (const [ref, x0, y0, x1, y1, hull, shapes] of s.syms) {
-      const g = sv('g', { class: 'symhl' });  // 선택하면 심벌 그림 그대로 강조
+    const symhl = (shapes, kind, name) => {  // 선택하면 심벌 그림 그대로 강조
+      const g = sv('g', { class: 'symhl' });
       for (const [k, ...v] of shapes || []) g.append(k === 'c' ? sv('circle', { cx: v[0], cy: v[1], r: v[2], class: 'f' }) : sv(k ? 'polygon' : 'polyline', { points: v.join(' '), class: k ? 'f' : '' }));
-      g.dataset.kind = 'ref'; g.dataset.name = ref; Sp.over.append(g);
+      g.dataset.kind = kind; g.dataset.name = name; Sp.over.append(g);
+    };
+    for (const [ref, x0, y0, x1, y1, hull, shapes] of s.syms) {
+      symhl(shapes, 'ref', ref);
       const n = hull && hull.length >= 6 ? sv('polygon', { points: hull.join(' '), class: 'hit sym' }) : sv('rect', { x: x0, y: y0, width: x1 - x0, height: y1 - y0, class: 'hit' }); n.dataset.kind = 'ref'; n.dataset.name = ref; Sp.over.append(n); }
-    for (const [name, x0, y0, x1, y1] of s.tags) { const n = sv('rect', { x: x0, y: y0, width: x1 - x0, height: y1 - y0, class: 'hit' }); n.dataset.kind = 'net'; n.dataset.name = name; Sp.over.append(n); }  // 라벨·전원 심벌
+    for (const [name, x0, y0, x1, y1, shapes] of s.tags) { if (shapes) symhl(shapes, 'net', name); const n = sv('rect', { x: x0, y: y0, width: x1 - x0, height: y1 - y0, class: 'hit' + (shapes ? ' sym' : '') }); n.dataset.kind = 'net'; n.dataset.name = name; Sp.over.append(n); }  // 라벨·전원 심벌
     Sp.pick = hit => select(hit.dataset.kind || null, hit.dataset.name);  // 빈 곳을 누르면 선택이 풀린다
     Sp.inner.append(img(s.file), Sp.over);
     Sp.wrap.append(el('button', { type: 'button', className: 'eda-focus small', textContent: '쪽 전체', title: '회로도 쪽 전체 보기', onpointerdown: e => e.stopPropagation(), onclick: () => Sp.fit(...Sp.home) }));

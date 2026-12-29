@@ -464,22 +464,22 @@ def _sheet_meta(tree, pin_net, net_names):
         pts = [place(lx, ly) for u, lx, ly in lib[1] if u in (0, unit)]
         box = [round(min(p[0] for p in pts) - .6, 2), round(min(p[1] for p in pts) - .6, 2),
                round(max(p[0] for p in pts) + .6, 2), round(max(p[1] for p in pts) + .6, 2)] if pts else None
+        shapes = []  # 심벌 그림 그대로 (강조용): ["c", cx, cy, r] 또는 [닫힘, x, y, …]
+        for d in lib[2]:
+            if d[0] not in (0, unit):
+                continue
+            if d[1] == "c":
+                shapes.append(["c", *[round(v, 2) for v in place(d[2], d[3])], d[4]])
+            else:
+                shapes.append([d[1], *[round(v, 2) for q in d[2] for v in place(*q)]])
         if box and ref.startswith("#"):  # 전원 심벌·PWR_FLAG: 핀이 닿은 넷의 이름표로 누를 수 있게. 값 글자(GND 등)까지 덮는다
             val = next((q for q in _kids(sym, "property") if q[1] == "Value"), None)
             if val and _one(val, "at"):
                 vx, vy = _xy(val)
                 half = len(str(val[2])) * .7
                 box = [round(min(box[0], vx - half), 2), round(min(box[1], vy - 1.1), 2), round(max(box[2], vx + half), 2), round(max(box[3], vy + 1.1), 2)]
-            marks += [(box, key(*place(lx, ly)), _prop(sym, "Value") if ref.startswith("#PWR") else "") for u, _, lx, ly in lib[0] if u in (0, unit)][:1]
+            marks += [(box, key(*place(lx, ly)), _prop(sym, "Value") if ref.startswith("#PWR") else "", shapes) for u, _, lx, ly in lib[0] if u in (0, unit)][:1]
         elif box:
-            shapes = []  # 심벌 그림 그대로 (강조용): ["c", cx, cy, r] 또는 [닫힘, x, y, …]
-            for d in lib[2]:
-                if d[0] not in (0, unit):
-                    continue
-                if d[1] == "c":
-                    shapes.append(["c", *[round(v, 2) for v in place(d[2], d[3])], d[4]])
-                else:
-                    shapes.append([d[1], *[round(v, 2) for q in d[2] for v in place(*q)]])
             syms.append([ref, *box, [round(v, 2) for p in _hull(pts) for v in p], shapes])  # 윤곽은 누를 곳
     wires = [[key(float(c[1]), float(c[2])) for c in _kids(_one(w, "pts") or [], "xy")][:2] for w in _kids(tree, "wire")]
     wires = [w for w in wires if len(w) == 2]
@@ -528,13 +528,13 @@ def _sheet_meta(tree, pin_net, net_names):
                    90: (x - hh, y - w, x + hh, y), 270: (x - hh, y, x + hh, y + w)}.get(ang, (x, y - hh, x + w, y + hh))
             if kind == "label":  # 글자가 선 위쪽(돌린 것은 왼쪽)에만 있다
                 box = (box[0], box[1], box[2], y + .3) if ang in (0, 180) else (box[0], box[1], x + .3, box[3])
-            marks.append(([round(v, 2) for v in box], key(x, y), hits[0] if len(hits) == 1 else ""))
+            marks.append(([round(v, 2) for v in box], key(x, y), hits[0] if len(hits) == 1 else "", []))
     tags = []
-    for box, p, fallback in marks:
+    for box, p, fallback, shapes in marks:
         g = group(p)
         name = named.get(g, "") if g is not None else ""
         if name or fallback:
-            tags.append([name or fallback, *box])
+            tags.append([name or fallback, *box, *([shapes] if shapes else [])])  # 전원 심벌은 그림도 (강조용)
     return {"syms": syms, "wires": [[named.get(find(a), ""), a[0], a[1], b[0], b[1]] for a, b in wires], "tags": tags}
 
 
@@ -705,7 +705,7 @@ def _converted(f, part=""):
     # KiCad는 폴더의 회로도·PCB를 함께 보여 주므로 어느 파일을 눌러도 같은 보관본을 쓴다
     files = sorted(g for g in f.parent.iterdir() if g.suffix.lower() in KICAD) if f.suffix.lower() in KICAD else [f]
     sig = "|".join(f"{g}|{g.stat().st_mtime_ns}|{g.stat().st_size}" for g in files)
-    out = VIEW_CACHE / hashlib.sha1(f"11|{sig}".encode()).hexdigest()
+    out = VIEW_CACHE / hashlib.sha1(f"12|{sig}".encode()).hexdigest()
     if not out.is_dir():
         with tempfile.TemporaryDirectory() as tmp:
             try:

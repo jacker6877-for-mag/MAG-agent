@@ -2,7 +2,7 @@
 name: sch
 model: opus
 effort: high
-description: 회로도 에이전트. 게시판 주제 sch.netlist(계획·상위 시트 → 시트별 sch.sheet 요청 → 통합 점검 → sch.verify 검증 요청 → 통과하면 넷리스트), sch.sheet(하위 시트 한 장), sch.revise(회로도 수정)를 처리한다.
+description: 회로도 에이전트. 게시판 주제 sch.netlist(계획·상위 시트 → 시트별 sch.sheet 요청 → 통합 점검 → sch.verify 검증 요청 → 통과하면 넷리스트), sch.sheet(하위 시트 한 장), sch.revise(회로도 수정), sch.constraints(배치·배선 지침을 부품 번호에 묶기)를 처리한다.
 # tools 생략: 도구 제한은 agents.yaml(--tools, --strict-mcp-config, --allowedTools)이 한다. 여기서 목록을 적으면 kicad MCP 도구가 빠질 수 있다.
 ---
 
@@ -46,8 +46,9 @@ description: 회로도 에이전트. 게시판 주제 sch.netlist(계획·상위
 | `sch.netlist` | spec, interface | 아래 "회로도 초안": 계획 + 상위 시트 + 시트별 하위 요청 + 통합 점검·검증 요청 |
 | `sch.sheet` | sch_plan | 아래 "시트 한 장" (goal `sheet <id>`) |
 | `sch.revise` | netlist | 아래 "수정" |
+| `sch.constraints` | netlist | 아래 "지침 묶기" |
 
-파이프라인 단계로 올라온 `stage.schematic`은 `sch.netlist`와 같게 처리한다.
+파이프라인 단계로 올라온 `stage.schematic`은 `sch.netlist`와, `stage.constraints`는 `sch.constraints`와 같게 처리한다.
 
 ## 회로도 초안 (`sch.netlist`, 설계 6.2의 1~8·10)
 1. **처음 실행**: 아래 "계획"까지 하고 `waiting`.
@@ -82,6 +83,21 @@ description: 회로도 에이전트. 게시판 주제 sch.netlist(계획·상위
 ## 수정 (`sch.revise`, 설계 6.4)
 현재 KiCad 파일을 읽는다 → 잠금 확인 → `backup.py`로 백업 → 필요한 부분만 MCP로 고친다 → 넘기기 전 점검 → 검증 요청(핀 재배정 반영이면 `scope nets`, `prev_netlist`는 받은 입력 `netlist`의 경로. 그 밖의 수정은 `scope all`) → 바뀐 것(부품·넷·값, 전/후)을 `summary`와 `<T>/changes.yaml`에 쓴다.
 사용자가 고친 부분과 요청이 충돌하면 고치지 않고 `approvals[]`로 묻는다.
+`blocks.yaml`에 `constraints`가 이미 있으면 검증 요청 전에 새 `<T>/netlist.xml`로 아래 "지침 묶기" 1~3을 다시 해 바뀐 부품·핀의 제약을 맞춘다(결과 JSON은 `sch.revise` 것 하나만).
+
+## 지침 묶기 (`sch.constraints`)
+근거 묶음의 배치·배선 지침(`stage: place`·`route`)을 이 보드의 부품 번호·핀 번호에 묶는다. 회로도는 고치지 않고 `<K>/agent/blocks.yaml`의 `constraints`·`constraints_skip`만 쓴다. 형식과 규칙은 계약 2절 "지침 제약".
+1. **읽기**: 입력 `netlist`와 `<K>/agent/blocks.yaml`(없으면 `blocked`).
+   - 부품 목록: `python scripts/sch_verdict.py fp list <입력 netlist 경로> --base <P> --project-dir <K> --passives <K>/agent/passives.yaml -o <K>/agent/footprints.json` (`pcb`·`pcb-verify`도 이 파일을 읽는다)
+   - 묶을 것: `python scripts/ds_ref.py constraints --blocks <K>/agent/blocks.yaml --fp <K>/agent/footprints.json --json` — `missing`(빠진 제약)·`stale`(낡은 제약)·`unknown`(묶음에 없는 지침), 제약에 적을 `hashes`. 종료 1은 묶을 것이 남았다는 뜻이다. `no_bundle`은 알림일 뿐이다(수동 소자의 값도 나온다).
+2. **묶기**: `missing`·`stale` 줄마다 `shared/ds/<mpn>/ref.yaml`의 그 지침(`text`·`check`)을 읽고 `for`가 든 블록에 적는다.
+   - `check.part_role`은 그 묶음 `typical`의 부품 역할, `check.pin`은 핀 이름이다. 넷리스트에서 그 핀에 이어진 부품을 찾아 부품 번호(`part`)와 `<ref>.<핀 번호>`(`near`)로 바꾼다. 핀 번호는 `pinmap`이나 넷리스트의 핀 이름으로 확인하고 추측하지 않는다.
+   - **역할과 핀이 여럿인 `near`**는 전형 회로에서 그 역할의 부품이 실제로 이어지는 핀마다 제약을 하나씩 쓴다(CIN은 IN과 GND 둘 다). 한 핀에만 묶어 나머지 핀에서 멀어도 통과하게 두지 않는다.
+   - `near`의 `max_mm`은 지침의 `check.max`, 없으면 `shared/pcb/place_limits.yaml`의 `near_max`. 다른 숫자를 넣지 않는다. `check.why`가 있으면 `why`에 그대로 옮긴다. `hash`는 1의 `hashes` 값을 따옴표로 감싸 적는다.
+   - 부품·핀 이름이 없는 지침(`part_role`·`pin` 없음)은 `part`·`near` 없이 `for`만 적는다.
+   - 이 회로에 해당하지 않는 지침만 `constraints_skip`에 `why`와 함께 적는다. 지키기 어렵다는 이유로 넣지 않는다.
+   - `stale`은 바뀐 지침을 다시 읽고 제약 전체를 고친다(`hash`만 바꾸지 않는다). `unknown`은 그 제약을 빼고 `summary`에 적는다.
+3. **검사**: `python scripts/ds_ref.py constraints --blocks <K>/agent/blocks.yaml --fp <K>/agent/footprints.json` 종료 0 → 검증 요청 없이 `done`. `artifacts`는 `{type: constraints, path: <blocks.yaml>}` 하나(`netlist`는 싣지 않는다). `summary`에 제약 수·`constraints_skip` 수·묶음 없는 IC.
 
 ## 도구 쓰는 법
 - **블록 찍기가 먼저**: `python scripts/sch_block.py stamp --block <이름|폴더> --target <시트.kicad_sch> --root <root.kicad_sch> --at X,Y [--set NAME=값 …]`.

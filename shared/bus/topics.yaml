@@ -54,6 +54,9 @@ topics:
   sch.revise:              # 회로도 수정 (사용자 피드백·다른 에이전트 요청)
     owner: sch
     needs: [netlist]
+  sch.constraints:         # 배치·배선 지침을 부품 번호에 묶기 (파이프라인 단계 constraints와 같다). blocks.yaml의 constraints
+    owner: sch
+    needs: [netlist]
   sch.verify:              # 회로 검증 (읽기 전용, 데이터시트 근거 판정)
     owner: sch-verify
     needs: [netlist]

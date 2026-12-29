@@ -221,9 +221,14 @@ dialog:has(.eda) { width: 98vw; max-width: none; }
 .v3d-load progress { width: min(320px, 50vw); height: 10px; accent-color: var(--accent); }
 .eda-over .hit.on { stroke: #ff3b00; stroke-width: .9; fill: rgba(255, 90, 0, .15); }
 .eda-over line.hit.on { fill: none; stroke: rgba(255, 60, 0, .75); stroke-width: 1; }
-.eda-over .hl { stroke: #ffe600; stroke-linecap: round; fill: none; pointer-events: none; }
-.eda-over .hl.dot { fill: #ffe600; stroke: none; }
-.eda-over .hl.box { fill: rgba(255, 230, 0, .45); stroke-width: .25; }
+.eda-over .hl { stroke: #00e63c; stroke-linecap: round; fill: none; pointer-events: none; }
+.eda-over .hl.dot { fill: #00e63c; stroke: none; }
+.eda-over .hl.box { fill: rgba(0, 230, 60, .45); stroke-width: .25; }
+.eda-over .hl.pad { fill: #00e63c; stroke: #04310f; stroke-width: .05; }
+.eda-names text { font-size: 10px; letter-spacing: 0; stroke-width: 1.2px; fill: #fff; stroke: rgba(0, 0, 0, .55); paint-order: stroke; text-anchor: middle; dominant-baseline: central; font-family: sans-serif; pointer-events: none; }
+.eda-pane.flip .eda-names text { transform-box: fill-box; transform-origin: center; transform: scaleX(-1); }  /* 뒷면에서 볼 때 글자는 바로 */
+.eda-focus { position: absolute; top: 8px; right: 8px; z-index: 200; background: var(--accent); color: var(--on-accent); box-shadow: 0 1px 4px rgba(0, 0, 0, .35); }
+.eda-over polygon.hit.sym { stroke-linejoin: round; }
 /* 좁은 세로 화면(갤럭시 폴드 5 펼침 690×829 기준): 위아래로 쌓고 두 칸이 한 화면에 다 들어오게. 가로(829×690)는 나란히 */
 @media (max-width: 900px) and (orientation: portrait) { .eda-split { flex-direction: column; } .eda-pane { height: max(180px, calc((100dvh - 345px) / 2)); } }
 @media (pointer: coarse) { .eda-layers label, .v3d-side label { min-height: 36px; } .eda-layers { gap: 2px 14px; } }

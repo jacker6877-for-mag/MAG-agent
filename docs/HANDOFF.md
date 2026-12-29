@@ -61,7 +61,7 @@
 16. **통합 개발환경(탭 프로그램) 설계** — 창 넣기 시험 끝(12-28), 다음은 설계 문서. 경과·결정: `docs/research/2026-12-28_embed-spike/README.md`
 17. **기구 도구에 SolidCraft 추가·Fusion과 설계 이동** — 결정 12-29: 히스토리는 중립 원본에서 재생성, 옵션은 spec `mechanical.cad_tool`. 형식 확인 끝(히스토리 파일 직접 호환 안 됨, STEP 양방향 확인). 계획 `docs/superpowers/plans/2026-12-29-mech-solidcraft-tool.md`(7개 작업), 사용자 검토 뒤 구현. 경과: 보관 파일 끝 "2026-12-29 SolidCraft 형식 확인"
 
-18. **공개 준비 잔여 (12-29)** — 사용자 결정 필요. ①과거 커밋에 남은 DDNS 주소·계정 이름·커밋 메일 ②PC 전용 설정 2개(`.claude/settings.json`, `shared/bus/mcp/sch.json`) ③GitHub 설명·주제 ④README 첫 화면의 실제 결과 그림 ⑤`CONTRIBUTING.md`·`SECURITY.md` ⑥push. 항목별 내용: 보관 파일 끝 "2026-12-29 공개 준비"
+18. **공개 준비 잔여 (12-29)** — 사용자 결정 필요. ①**과거 커밋 다시 쓰기 적용**: 사본에서 다시 쓰고 검증까지 끝냄(619개 커밋, 패턴 0건, `master` 트리 동일). 남은 것은 로컬 브랜치 45개 교체·강제 push·작성자 메일 설정이고, 다른 세션을 모두 멈춘 뒤에 한다. GitHub PR 17개의 참조에는 옛 커밋이 남는다(지우려면 GitHub 지원 요청 또는 저장소 재생성) ②GitHub 설명·주제 ③README 첫 화면의 실제 결과 그림 ④`CONTRIBUTING.md`·`SECURITY.md` ⑤push. 절차·규칙: 보관 파일 끝 "2026-12-29 기록 다시 쓰기 준비"
 
 ## 5-1. 완료 이력
 - 11-28~12-21 요구사항 1단계, 게시판, parts 실측 5차, mech C2 확정(PR #1~#4), 회로·PCB 4분할(PR #5), 대시보드(PR #7·#8), 배선 수정 1~38, 감시(PR #9). 줄마다의 이력은 보관 파일 끝 "5-1에서 줄인 이력 원문" (L28~L441)
@@ -71,6 +71,7 @@
 - 12-29 대시보드 결과물 뷰어: STEP 3D(`view3d.js`, `solidcraft-cli`), 회로도·PCB 나란히 보기(`vieweda.js`, `kicad-cli` SVG·넷리스트). 시험 34개, interview-test 실물로 화면 확인. `dashboard-core` → `master` 병합
 
 - 12-29 공개용 README 두 판·MIT 라이선스·개인정보 치환(23개 파일), 관련 시험 통과
+- 12-29 Codex 라이선스 교차 검증(MIT 일치, `NOTICE.md` 4곳 보완), PC 전용 설정 정리(`GRAPHIFY_OUT`은 `.claude/settings.local.json`+`.worktreeinclude`, `sch.json`은 `${USERPROFILE}`), Autodesk 문서 ID 140곳·사진 EXIF 3장 제거
 
 ## 6. 참고: 사용자 환경
 - Windows PC, KiCad 10.0, Fusion 360, ESP-IDF, VS Code, GitHub, Notion, Synology NAS(Git 활용 검토), DDNS 보유

@@ -140,7 +140,7 @@ tools: Read, Write, Grep, Glob, WebSearch, WebFetch, Bash(python scripts/ds_figu
 | 검증에서 설계 자체 검사가 놓친 위반 | `<P>/02-PCB/_temp/*/pcb_verdict.yaml`의 최상위 `notes`에서 "설계 자체 검사가 놓침: …", `<P>/02-PCB/_temp/*/sch_verdict.yaml`의 `fail` 항목(회로 판정에는 "놓침" 표시가 따로 없다) |
 | `guide.revise` 요청 | `<P>/98-Bus/0*/R-*.json`에서 `"topic": "guide.revise"`인 것의 `goal`과 `result`가 가리키는 결과 JSON의 `summary` |
 | 사용자 사유로 닫은 지침 | `<P>/02-PCB/04-Project/**/agent/placement.yaml`의 `deviations`에서 `id: PCB-LAYOUT-GUIDE`이고 `reason`이 "사용자 수락"으로 시작하는 것, 판정 파일의 `waived` |
-| 사용자 피드백 | `<P>/98-Bus/0*/R-*.json`의 `history[]`에서 `by: user`인 줄의 `detail`(수정 요청·답·재시도 메모) |
+| 사용자 피드백 | `<P>/98-Bus/0*/R-*.json`의 `history[]`에서 `by: user`인 줄의 `detail`(고른 답·수정 요청·재시도 사유)과, 줄마다 있으면 `note`(답에 붙인 메모, `bus.py note` 메모). `note` 칸이 생기기 전(2026-12-30 이전)에 단 메모는 남아 있지 않다 |
 | 완료 분석의 교훈 | 입력의 결과 JSON `summary`, `<P>/../_watch/lessons/<에이전트>.md` |
 
 **조사 범위.** PCB 아트워크·EMI/EMC에 더해 **회로 설계 실무** — 전원 설계 여유와 디레이팅, 보호 회로(역전압·과전류·ESD), 풀업·풀다운과 미사용 핀 처리, 리셋·부트·스트랩 핀, 디버그·테스트 포인트, 배터리·충전, 오디오·아날로그 입력단, 커넥터와 케이블 인터페이스, 양산·시험을 위한 설계(DFM·DFT).

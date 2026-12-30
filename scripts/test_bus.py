@@ -1066,6 +1066,17 @@ class TickTest(BusTestBase):
         self.run_idle()
         self.assertIn("사용자 답: A, B\n사용자 메모: A는 5V 상시전원용", self.messages()[-1])
         self.assertIsNone(self.get(req)["answer_note"])
+        (row,) = [h for h in self.get(req)["history"] if h.get("detail") == "사용자 답: A, B"]
+        self.assertEqual((row["by"], row["note"]), ("user", "A는 5V 상시전원용"))  # 처리 뒤에도 읽힌다
+
+    def test_gate_answer_note_in_history(self):  # 게이트 보류 사유도 남는다. 메모가 없으면 칸도 없다
+        for kind in self.reg["topics"]["gate.gate_1"]["needs"]:
+            (self.p / kind).write_text("x", encoding="utf-8")
+        req = self.post("gate.gate_1", [{"kind": k, "path": k} for k in self.reg["topics"]["gate.gate_1"]["needs"]])
+        self.flow.answer(self.p, req["req_id"], ["보류"], note="단가 확인 뒤")
+        self.assertEqual((self.get(req)["history"][-1]["detail"], self.get(req)["history"][-1]["note"]), ("보류", "단가 확인 뒤"))
+        self.flow.answer(self.p, req["req_id"], ["통과"])
+        self.assertNotIn("note", self.get(req)["history"][-1])
 
     def test_multi_question_card(self):  # 2026-12-07: 질문이 둘 이상이면 카드가 모두 보여 주고 질문마다 답을 받는다
         import contextlib
@@ -2610,6 +2621,8 @@ class ReviseTest(BusTestBase):
         req = self.post("parts.verify", [self.SPEC])
         self.flow.note(self.p, req["req_id"], "원본 파일은 _vendor/에 있음")
         got = self.get(req)
+        last = got["history"][-1]  # 재개 뒤 answer_note가 지워져도 남는다
+        self.assertEqual((last["by"], last["status"], last["note"]), ("user", "open", "원본 파일은 _vendor/에 있음"))
         got.update(resume_kind="children", waiting_on=[], task_id="T-1")
         self.assertIn("사용자 메모: 원본 파일은 _vendor/에 있음", self.flow._message(self.p, got))
 

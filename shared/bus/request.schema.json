@@ -30,7 +30,7 @@
     "created": {"type": "string"},
     "history": {
       "type": "array",
-      "items": {"type": "object", "required": ["at", "status"], "properties": {"at": {"type": "string"}, "status": {"type": "string"}, "by": {"type": "string"}}}
+      "items": {"type": "object", "required": ["at", "status"], "properties": {"at": {"type": "string"}, "status": {"type": "string"}, "by": {"type": "string"}, "note": {"type": "string", "description": "사용자가 답이나 bus.py note로 남긴 메모"}}}
     },
     "runs": {"type": "integer", "minimum": 0, "description": "실행 횟수. task_id = req_id.runs"},
     "resumes": {"type": "integer", "minimum": 0},

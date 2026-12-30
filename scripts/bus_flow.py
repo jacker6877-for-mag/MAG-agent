@@ -1185,6 +1185,9 @@ def answer(project, req_id, choices: list[str], file: str | None = None, note: s
             req["answers"], req["resume_kind"] = list(choices), "answer"
             req["answer_note"] = (note or "").strip() or None
             bus_core.transition(project, req, "open", "user", f"사용자 답: {', '.join(choices)}")
+        if (note or "").strip():  # answer_note는 처리 뒤 지워진다. detail 글은 읽는 코드가 있어 그대로 두고 칸을 따로 쓴다
+            req["history"][-1]["note"] = note.strip()
+            bus_core.save(project, req)
         return req
 
 
@@ -1216,7 +1219,7 @@ def revise(project, req_id, note: str) -> dict:
 
 
 def note(project, req_id, text) -> dict:
-    """닫히지 않은 요청에 사용자 메모를 남긴다. 다음 재개 지시문에 실린 뒤 지워진다 (2026-12-08)."""
+    """닫히지 않은 요청에 사용자 메모를 남긴다. 다음 재개 지시문에 실린 뒤 지워지고 history에는 남는다 (2026-12-08)."""
     with bus_core.state_lock(project):
         req = bus_core.load(project, req_id)
         if bus_core.is_closed(req):
@@ -1224,6 +1227,8 @@ def note(project, req_id, text) -> dict:
         if req["status"] == "running":  # 실행이 끝나면 answer_note가 지워져 메모가 사라진다 (2026-12-17)
             raise ValueError(f"실행 중인 요청: {req_id} — 끝난 뒤 retry --note 로 지시한다")
         req["answer_note"] = "; ".join(x for x in (req.get("answer_note"), (text or "").strip()) if x) or None
+        if (text or "").strip():
+            req["history"].append({"at": bus_core._now(), "status": req["status"], "by": "user", "note": text.strip()})
         bus_core.save(project, req)
         return req
 

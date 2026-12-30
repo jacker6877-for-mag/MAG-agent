@@ -234,7 +234,7 @@ class WakeTest(BusTestBase):
 
 
 class LearnTest(BusTestBase):
-    """watch.review가 done이 되면 게시판이 guide.learn을 한 번 올린다 (guide 설계 5.5 ②)."""
+    """프로젝트가 끝난 뒤(gate_final 통과) watch.review가 done이 되면 게시판이 guide.learn을 프로젝트마다 한 번 올린다 (guide 설계 5.5 ②)."""
     REVIEW = "98-Bus/watch/review_R-001.json"
     LEARN = {"status": "done", "artifacts": [{"type": "guide_learn", "path": "02-PCB/_temp/x/learn.md"}]}
 
@@ -254,7 +254,21 @@ class LearnTest(BusTestBase):
     def learns(self):
         return [r for r in bus_core.list_requests(self.p) if r["topic"] == "guide.learn"]
 
+    def finish_project(self):
+        import bus_pipeline
+        self.assertIn("gate", self.reg["stages"]["gate_final"])  # 파이프라인의 마지막 게이트
+        bus_pipeline.pass_gate(self.p, "gate_final")
+
+    def test_unfinished_project_posts_nothing(self):
+        import bus_pipeline
+        bus_pipeline.pass_gate(self.p, "gate_pinmap")  # 다른 게이트는 끝남이 아니다
+        self.script({"watch.review": [{"status": "done"}]})
+        rv = self.review("R-001 parts.verify 완료 분석: 실행 3회")
+        self.run_idle()
+        self.assertEqual((self.get(rv)["status"], self.learns()), ("done", []))
+
     def test_review_done_posts_learn_once(self):
+        self.finish_project()
         ask = {"status": "needs_approval", "approvals": [{"id": "p", "question": "제안?", "options": ["P1", "모두 보류"]}]}
         self.script({"watch.review": [ask, {"status": "done", "summary": "분석"}], "guide.learn": [self.LEARN]})
         rv = self.review("R-001 parts.verify 완료 분석: 실행 3회")
@@ -265,28 +279,25 @@ class LearnTest(BusTestBase):
         (got,), rv = self.learns(), self.get(rv)
         self.assertEqual((got["status"], got["from"], got["parent"]), ("done", "bus", rv["req_id"]))
         self.assertEqual([i["path"] for i in got["inputs"]], [rv["result"], self.REVIEW])
-        rv["status"] = "running"  # 같은 분석의 끝 처리가 되풀이돼도 하나다 (앞의 guide.learn은 이미 닫혔다)
-        with bus_core.state_lock(self.p):
-            bus_core.save(self.p, rv)
-            self.flow._finish(self.p, self.reg, rv["req_id"], None, None, self.agents_dir)
-        self.assertEqual(self.get(rv)["status"], "done")
-        self.assertEqual(len(self.learns()), 1)
+        self.script({"watch.review": [{"status": "done"}]})
+        again = self.review("R-002 pcb.route 완료 분석: 지연 판정")  # 앞의 guide.learn이 닫혔어도 다시 올리지 않는다
+        self.run_idle()
+        self.assertEqual((self.get(again)["status"], len(self.learns())), ("done", 1))
 
-    def test_review_of_learning_does_not_loop(self):  # 학습(과 그 하위 요청)이 늦어 올라온 분석은 다시 학습을 부르지 않는다
-        self.script({"watch.review": [{"status": "done"}] * 3, "guide.learn": [self.LEARN] * 2})
+    def test_user_learn_does_not_count(self):  # 사용자가 올린 학습(①)은 세지 않고 막지도 않는다
+        self.finish_project()
+        self.script({"watch.review": [{"status": "done"}], "guide.learn": [self.LEARN] * 3})
+        self.post("guide.learn", [])
+        self.run_idle()
         self.review("R-001 parts.verify 완료 분석: 지연 판정")
         self.run_idle()
-        (first,) = self.learns()
-        self.review(f"{first['req_id']} guide.learn 완료 분석: 지연 판정")
+        self.assertEqual([r["from"] for r in self.learns()], ["user", "bus"])
+        self.post("guide.learn", [])
         self.run_idle()
-        self.assertEqual(len(self.learns()), 1)
-        mine = self.post("guide.learn", [])  # 사용자가 올린 학습
-        self.run_idle()
-        self.review(f"{mine['req_id']} guide.learn 완료 분석: 지연 판정")
-        self.run_idle()
-        self.assertEqual(len(self.learns()), 2)
+        self.assertEqual([r["status"] for r in self.learns()], ["done"] * 3)
 
     def test_learn_waits_when_guide_is_off(self):  # 실행 목록에 guide가 없으면 카드 없이 기다린다
+        self.finish_project()
         self.script({"watch.review": [{"status": "done"}]})
         self.review("누적 분석: 닫힌 요청 20건")
         self.flow.run_until_idle(self.p, self.reg, self.flow.fake_launcher, agents=["main"],

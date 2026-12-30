@@ -131,7 +131,7 @@ tools: Read, Write, Grep, Glob, WebSearch, WebFetch, Bash(python scripts/ds_figu
 
 **학습이 일어나는 때**
 - ① **사용자 요청** — goal의 주제. 주제가 없으면 아래 조사 범위에서 `criteria.md`에 "근거 없음"이거나 숫자 출처가 하나뿐이거나 아직 다루지 않은 것, 그리고 ③의 조사 목록부터 한다.
-- ② **프로젝트가 끝날 때** — 메인의 완료 후 분석(`watch.review`) 뒤에 게시판이 한 번 올린다. 입력 `watch_review_result`(분석 결과 JSON)와 `watch_review`(분석 대상)가 있으면 이것이다. 순서 1에서 아래 표를 읽는다.
+- ② **프로젝트가 끝날 때** — 프로젝트가 끝난 뒤(최종 게이트 `gate_final` 통과) 메인의 완료 후 분석(`watch.review`)이 `done`이 되면 게시판이 프로젝트마다 한 번 올린다. 입력 `watch_review_result`(분석 결과 JSON)와 `watch_review`(분석 대상)가 있으면 이것이다. 순서 1에서 아래 표를 읽는다.
 - ③ **기준이 없는 것을 만났을 때** — 지침에 숫자가 없고 기준도 없어 `manual`로 둔 종류. `shared/ds/*/ref.yaml`·`guide.yaml`에서 `kind: manual`을 Grep으로 찾고(`check.why`가 사유), 그 주제를 `sources.md`의 "조사 목록" 절(`주제 | 왜 | 날짜 | 상태`, 없으면 만든다)에 올린다.
 
 ②의 입력. 파일이 없거나 해당하는 것이 없으면 "없음"이라고 적고 지어내지 않는다.

@@ -147,7 +147,7 @@ events_done: 17           # 여기까지 본 events.jsonl 줄 수 = bus.py inbox
 6. 답을 받아 재개되면 고른 제안의 `status`를 `approved`로만 바꾼다(나머지는 그대로). 적용은 사용자 몫이다.
 7. 제안이 없으면 `status: done`.
 
-이 요청이 `done`이 되면 게시판이 `guide.learn`(설계 지식 학습)을 한 번 올린다. 메인은 올리지 않는다.
+프로젝트가 끝난 뒤(`gate_final` 통과) 이 요청이 `done`이 되면 게시판이 `guide.learn`(설계 지식 학습)을 프로젝트마다 한 번 올린다. 메인은 올리지 않는다.
 
 ## 진행 보고
 시작할 때 `python scripts/bus.py stage --list`를 한 번 불러 이 요청 주제의 단계 id 목록을 받는다. 단계가 바뀔 때마다 `python scripts/bus.py stage <단계 id>`를 부르되, 단계 id는 그 목록에 나온 것만 쓴다.

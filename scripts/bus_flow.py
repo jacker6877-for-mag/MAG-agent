@@ -680,13 +680,12 @@ def _finish(project, reg, rid, cost, agents, agents_dir):
 
 
 def _post_learn(project, reg, req, agents_dir):
-    """watch.review가 끝난 뒤 guide.learn을 한 번 올린다 (guide 설계 5.5 ②). 호출자가 state_lock을 잡고 있어야 한다.
-    학습이나 그 하위 요청의 분석이면 올리지 않는다: 학습 → 분석 → 학습이 되풀이된다."""
-    reqs = {r["req_id"]: r for r in bus_core.list_requests(project)}
-    target = reqs.get(req["goal"].split(" ")[0], {})  # watch.py의 goal은 "<대상> <주제> 완료 분석: …"
-    if reqs.get(target.get("root"), {}).get("topic") in ("watch.review", "guide.learn"):
+    """프로젝트가 끝난 뒤의 watch.review면 guide.learn을 프로젝트마다 한 번 올린다 (guide 설계 5.5 ②). 호출자가 state_lock을 잡고 있어야 한다.
+    끝남 = 마지막 게이트 gate_final 통과. 사용자가 올린 guide.learn은 세지 않는다."""
+    import bus_pipeline  # 지연 import: bus_pipeline이 bus_flow를 import한다
+    if bus_pipeline.load_state(project)["gates"].get("gate_final") != "passed":
         return
-    if any(r["topic"] == "guide.learn" and r.get("parent") == req["req_id"] for r in reqs.values()):
+    if any(r["topic"] == "guide.learn" and r["from"] == "bus" for r in bus_core.list_requests(project)):
         return
     inputs = [{"kind": "watch_review_result", "path": req["result"]}] + [{"kind": i["kind"], "path": i["path"]} for i in req["inputs"]]
     kid, why = _post(project, reg, "guide.learn", "bus", inputs, f"완료 분석 {req['req_id']} 뒤 계속 학습 — {req['goal']}",

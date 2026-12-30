@@ -1,5 +1,5 @@
 import json, subprocess, sys, os
-D = r"C:/Users/Jacker_Desk/AppData/Local/Temp/claude/s/260717662112/scratchpad/fstyle"
+D = r"C:/Users/<user>/AppData/Local/Temp/claude/s/260717662112/scratchpad/fstyle"
 files = json.load(open(D + "/files.json", encoding="utf-8"))
 tpl = open(D + "/extract.py", encoding="utf-8").read()
 only = sys.argv[1:]  # 선택: 인덱스

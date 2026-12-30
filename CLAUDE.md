@@ -6,6 +6,7 @@
 
 ## 문서
 - `docs/HANDOFF.md` — 지금까지의 논의 요약, 현재 단계, 다음 할 일 (먼저 읽기)
+- `README.md`(영어)·`README.ko.md`(한국어) — 공개용 소개. 내용을 바꾸면 두 판을 함께 고친다. 상세는 `docs/reference.ko.md`
 - `docs/architecture.md` — 아키텍처 v0.5 (결정 사항, 파이프라인, 규칙 체계, 출력 형식)
 - `shared/contracts/spec.md` — 요구사항 → 메인 전달 계약 (필드별 누락 시 동작). 검사: `python scripts/check_spec_contract.py <spec.yaml>`
 - `docs/harness-questions-answered.md` — 사용자의 원본 요구사항 답변과 아키텍처 초안
@@ -117,5 +118,5 @@ Rules:
 - When graphify-out/graph.json exists, run `graphify query "<question>"` before your first grep, search or source-file read for a codebase question, and put this rule in every subagent prompt that explores code. Read raw files only for lines the graph or an earlier read already located. Use `graphify path "<A>" "<B>"` for relationships and `graphify explain "<concept>"` for focused concepts. When the answer is under a Markdown heading, `graphify section "<heading>"` prints that section's text, so the .md need not be opened. These return a scoped subgraph, usually much smaller than GRAPH_REPORT.md or raw grep output.
 - If graphify-out/wiki/index.md exists, use it for broad navigation instead of raw source browsing.
 - Read graphify-out/GRAPH_REPORT.md only for broad architecture review or when query/path/explain do not surface enough context.
-- Do not run `graphify update .` in a worktree: `GRAPHIFY_OUT` points every worktree at the main checkout's graph, and an update there would overwrite it with branch code. The git hooks rebuild the graph on `master` after each commit and merge. In the main checkout, run it only after code changes you have not committed.
+- `GRAPHIFY_OUT` is set in `.claude/settings.local.json` (git-ignored, copied into new worktrees by `.worktreeinclude`), not in the tracked settings. Do not run `graphify update .` in a worktree: `GRAPHIFY_OUT` points every worktree at the main checkout's graph, and an update there would overwrite it with branch code. The git hooks rebuild the graph on `master` after each commit and merge. In the main checkout, run it only after code changes you have not committed.
 - A committed graphify-out/graph.json is rewritten whole on every build, so a large diff to it in a pull request is expected. Do not flag it as churn or suggest skipping the graph rebuild or its hooks.

@@ -120,7 +120,7 @@ origin_shift:
 - -0.0
 source:
   kind: kicad
-  file: C:/Users/Jacker_Desk/Desktop/Project/00. MAG-agent/shared/kicad/hw.pretty/Texas_DRV0006A_WSON-6-1EP_2x2mm_P0.65mm_EP1x1.6mm.kicad_mod
+  file: ../../../kicad/hw.pretty/Texas_DRV0006A_WSON-6-1EP_2x2mm_P0.65mm_EP1x1.6mm.kicad_mod
   footprint: hw:Texas_DRV0006A_WSON-6-1EP_2x2mm_P0.65mm_EP1x1.6mm
   date: '2026-12-23'
   model: ${KICAD10_3DMODEL_DIR}/Package_SON.3dshapes/WSON-6-1EP_2x2mm_P0.65mm_EP1x1.6mm.step

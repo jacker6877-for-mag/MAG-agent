@@ -193,26 +193,34 @@ function renderFlow() {
     for (const [c, p] of Object.entries(CHILD)) pos[c] = [W / 2 + R2 * Math.cos(ang[p]), H / 2 + R2 * Math.sin(ang[p])];
   }
   pos.hub = [W / 2, H / 2];
-  const up = k => CHILD[k] ? [pos[k], pos[CHILD[k]], pos.hub] : [pos[k], pos.hub];  // 노드에서 게시판까지
-  const route = p => CHILD[p.src] === p.dst || CHILD[p.dst] === p.src ? [pos[p.src], pos[p.dst]]
+  // 배선처럼 45도로 꺾는다: 곧게 가다가 비스듬히. 옆에서 오는 선은 게시판의 위·아래로 조금 비켜 붙여 서로 겹치지 않게 한다
+  const trace = (a, b) => {
+    const [x, y] = a, dx = b[0] - x, dy = b[1] - y, ax = Math.abs(dx), ay = Math.abs(dy);
+    if (narrow || ax < 1 || ay < 1) return [a, b];
+    if (ax <= ay) return [a, [x, b[1] - Math.sign(dy) * ax], b];
+    const y1 = b[1] - Math.sign(dy) * 20;
+    return [a, [x + Math.sign(dx) * Math.abs(y1 - y), y1], [b[0], y1], b];
+  };
+  const up = k => CHILD[k] ? [...trace(pos[k], pos[CHILD[k]]), ...trace(pos[CHILD[k]], pos.hub).slice(1)] : trace(pos[k], pos.hub);  // 노드에서 게시판까지
+  const route = p => CHILD[p.src] === p.dst ? trace(pos[p.src], pos[p.dst]) : CHILD[p.dst] === p.src ? trace(pos[p.dst], pos[p.src]).reverse()
     : [...up(p.src), ...up(p.dst).reverse().slice(1)];
   const pairs = S.state.pairs.filter(p => pos[p.src] && pos[p.dst]);
   const inn = {}, out = {};
   for (const p of pairs) { out[p.src] = (out[p.src] || 0) + p.count; inn[p.dst] = (inn[p.dst] || 0) + p.count; }
   const agent = k => S.state.agents.find(a => a.key === k);
 
-  const svg = s('svg', { id: 'flow-svg', class: narrow ? 'narrow' : null, viewBox: `0 0 ${W} ${H}`, width: W, height: H, role: 'img', 'aria-label': '게시판을 가운데 둔 에이전트 요청 흐름' });
+  const svg = s('svg', { id: 'flow-svg', class: narrow ? 'narrow' : null, viewBox: narrow ? `0 0 ${W} ${H}` : '116 130 488 534', width: narrow ? W : 488, height: narrow ? H : 534, role: 'img', 'aria-label': '게시판을 가운데 둔 에이전트 요청 흐름' });
   for (const k of Object.keys(pos)) {
     if (k === 'hub') continue;
     const to = pos[CHILD[k] || 'hub'], busy = inn[k] || out[k];
-    svg.append(s('line', { class: 'spoke' + (busy ? ' on' : ''), x1: pos[k][0], y1: pos[k][1], x2: to[0], y2: to[1] }));
+    svg.append(s('polyline', { class: 'spoke' + (busy ? ' on' : ''), points: trace(pos[k], to).join(' ') }));
   }
   if (!REDUCED) {
     pairs.slice().sort((p, q) => q.live - p.live || q.count - p.count).slice(0, 16).forEach((p, i) => {
       const pts = route(p), d = 'M' + pts.map(q => q.join(' ')).join('L');
       for (let j = 0; j < (p.live ? 3 : 1); j++) {
         svg.append(s('circle', { class: 'dot' + (p.live ? ' live' : ''), r: p.live ? 5 : 3.5 },
-          s('animateMotion', { dur: (1.6 + 0.7 * pts.length).toFixed(1) + 's', begin: (-(i * 0.43 + j * 0.9)).toFixed(2) + 's', repeatCount: 'indefinite', path: d }),
+          s('animateMotion', { dur: (1.6 + (narrow ? 0.7 : 0.4) * pts.length).toFixed(1) + 's', begin: (-(i * 0.43 + j * 0.9)).toFixed(2) + 's', repeatCount: 'indefinite', path: d }),
           s('title', null, `${nameOf(p.src)} → ${nameOf(p.dst)} ${p.count}건`)));
       }
     });
@@ -294,7 +302,7 @@ function branchNames(commits) {  // 커밋마다 속한 가지 이름 (최신순
 function renderGit(g) {
   S.git = g;
   if (!g.commits.length) { fill($('git-tree')); return fill($('git-rows'), h('p', { class: 'muted' }, 'git 기록을 읽지 못했습니다.')); }
-  const RH = 36, LW = 16, name = branchNames(g.commits), rows = [], rowOf = {};
+  const RH = matchMedia('(pointer: coarse)').matches ? 44 : 36, LW = 16, name = branchNames(g.commits), rows = [], rowOf = {};
   let day = '';
   for (const c of g.commits) {
     const d = new Date(c.at * 1000), key = d.toLocaleDateString('ko-KR', { year: 'numeric', month: '2-digit', day: '2-digit', weekday: 'short' });
@@ -351,12 +359,26 @@ async function openCommit(sha, branch) {
       h('ul', { class: 'plain mono' }, c.files.map(f => h('li', null, `+${f.add} −${f.del}  ${f.path}`)))) : null);
 }
 
-// 결과물 바로 보기: 그림은 그대로, 문서·글은 틀 안에서 연다.
+// 결과물 바로 보기: 그림은 그대로, 문서·글은 틀 안에서, STEP은 3D로, KiCad 회로도·PCB는 나란히 보기로 연다.
 function openArt(id, x) {
   const dlg = $('req'), src = `/api/artifact?project=${encodeURIComponent(S.project)}&id=${encodeURIComponent(id)}&n=${x.n}`;
+  let view, note = null;
+  if (x.view === '3d') {  // STEP: 서버가 바꿔 준 것을 view3d.js가 그린다. 옆 칸에 파츠 트리와 단면
+    const canvas = h('canvas', { class: 'artview', 'aria-label': x.path }), panel = h('div', { class: 'v3d-side small' });
+    view = h('div', { class: 'v3d' }, panel, canvas);
+    const bar = h('progress', { max: '100', 'aria-label': '불러오기 진행' }), pct = h('span', {}, '서버에서 변환 중… (처음 여는 파일은 10초쯤)');  // 값이 없는 막대 = 진행률 모름
+    note = h('p', { class: 'muted small v3d-load' }, bar, pct);
+    view3d(canvas, panel, src, f => { bar.value = f * 100; pct.textContent = '내려받는 중 ' + Math.round(f * 100) + '%'; }).then(() => { note.classList.remove('v3d-load'); note.textContent = 'PC: 왼쪽 끌기 옮기기 · 오른쪽 끌기 돌리기 · 휠 확대 / 휴대폰: 한 손가락 옮기기 · 두 손가락 확대 · 세 손가락 돌리기 / 파츠를 누르면 트리에 표시'; },
+      e => { note.textContent = '3D로 열지 못했습니다: ' + e.message; });
+  }
+  if (x.view === 'eda') {  // KiCad 회로도·PCB: vieweda.js가 나란히 보여 준다
+    view = h('div', { class: 'eda' });
+    note = h('p', { class: 'muted small' }, '불러오는 중… (처음 여는 프로젝트는 변환에 5초쯤 걸립니다)');
+    viewEda(view, src, String(x.path).replace(/\\/g, '/')).then(() => { note.remove(); }, e => { note.textContent = '열지 못했습니다: ' + e.message; });
+  }
   fill(dlg, h('div', { class: 'dh' }, h('strong', { class: 'mono' }, x.path), h('button', { onclick: () => dlg.close() }, '닫기')),
-    h('div', { class: 'db' }, x.summary ? h('p', { class: 'muted small' }, x.summary) : null,
-      x.view === 'img' ? h('img', { class: 'artview', src, alt: x.summary || x.path })
+    h('div', { class: 'db' }, x.summary ? h('p', { class: 'muted small' }, x.summary) : null, note,
+      view ? view : x.view === 'img' ? h('img', { class: 'artview', src, alt: x.summary || x.path })
         // 틀에 sandbox 속성을 달면 로그인 쿠키(SameSite=Strict)가 안 실려 빈 화면이 된다. 가두는 것은 서버 응답의 CSP sandbox가 한다.
         : h('iframe', { class: 'artview', src, title: x.path })));
   if (!dlg.open) dlg.showModal();

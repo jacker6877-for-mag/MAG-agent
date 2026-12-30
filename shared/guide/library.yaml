@@ -1,0 +1,4 @@
+# 공유 라이브러리 목록과 형식 버전 (규칙: README.md)
+schema: 1
+paths: [shared/guide, shared/ds]
+license: 미정

@@ -19,10 +19,10 @@
 - 파일 쓰기는 임시 파일 → `os.replace`, `PermissionError`면 0.5초 간격 3회 재시도.
 - 값 표기: 저항 `10K`·`33R`·`0R`, 캐패시터 `100nF`, 미실장 `N.C(22pF)`. 부품 번호 접두어: `R C L D Q U J B MIC TP-<글자>`.
 - 주제 이름은 기존 `sch.netlist`를 그대로 쓴다(스펙의 `sch.draft`와 같은 것, `test_bus.py`가 12곳에서 사용). 이 계획에서는 `returns` 강제를 넣지 않는다.
-- `projects/`는 git 제외이고 주 체크아웃(`C:\Users\Jacker_Desk\Desktop\Project\00. MAG-agent\projects\`)에만 있다. 워크트리에서는 절대 경로로 접근한다.
+- `projects/`는 git 제외이고 주 체크아웃(`C:\Users\<user>\Desktop\Project\00. MAG-agent\projects\`)에만 있다. 워크트리에서는 절대 경로로 접근한다.
 - 시험: `python -m unittest scripts.test_<이름>`. `kicad-cli`·ngspice가 필요한 시험은 실행 파일이 없으면 `skipTest`.
 - 문서·주석·메시지는 한국어. 태스크마다 커밋.
-- 경로 상수: `KICAD_CLI = C:/Program Files/KiCad/10.0/bin/kicad-cli.exe`, ngspice는 환경 변수 `NGSPICE`, 없으면 `C:/Users/Jacker_Desk/tools/ngspice-47/Spice64/bin/ngspice_con.exe`.
+- 경로 상수: `KICAD_CLI = C:/Program Files/KiCad/10.0/bin/kicad-cli.exe`, ngspice는 환경 변수 `NGSPICE`, 없으면 `C:/Users/<user>/tools/ngspice-47/Spice64/bin/ngspice_con.exe`.
 
 ## Review Focus
 
@@ -370,7 +370,7 @@ def test_real_rc_divider(self):   # 10V, 10K/10K → out 5V. 덱이 wrdata로 ou
 - [ ] **Step 2: 실패 확인** — Run: `python -m unittest scripts.test_spice_run`
 - [ ] **Step 3: 구현**
 - [ ] **Step 4: 통과 확인** — Run: `python -m unittest scripts.test_spice_run -v`
-- [ ] **Step 5: TI TLV9042 모델 등록** — 사용자 기존 검증 폴더의 `tlv9042.lib`를 **복사**해 등록한다(원본은 건드리지 않음): `python scripts/spice_run.py register --mpn TLV9042 --file "C:/Users/Jacker_Desk/Desktop/Project/02-0. Node/02. ver2.0/01. PCB/02. Project/node_ver2.0/sim/sound_trigger/tlv9042.lib" --url <TI 제품 페이지의 모델 URL을 찾아 넣는다, 못 찾으면 등록하지 않고 보고> --official --spiceinit "set ngbehavior=ps"`
+- [ ] **Step 5: TI TLV9042 모델 등록** — 사용자 기존 검증 폴더의 `tlv9042.lib`를 **복사**해 등록한다(원본은 건드리지 않음): `python scripts/spice_run.py register --mpn TLV9042 --file "C:/Users/<user>/Desktop/Project/02-0. Node/02. ver2.0/01. PCB/02. Project/node_ver2.0/sim/sound_trigger/tlv9042.lib" --url <TI 제품 페이지의 모델 URL을 찾아 넣는다, 못 찾으면 등록하지 않고 보고> --official --spiceinit "set ngbehavior=ps"`
 - [ ] **Step 6: Commit** — `git add scripts/spice_run.py scripts/test_spice_run.py shared/spice && git commit -m "spice_run: ngspice 실행기(이전 결과 오인 방지)와 모델 등록"`
 
 ---
@@ -440,7 +440,7 @@ def test_sch_pcb_agent_registered(self):
 - [ ] **Step 3: `shared/bus/mcp/sch-pcb.json`**
 
 ```json
-{"mcpServers": {"kicad": {"type": "stdio", "command": "C:\\Program Files\\nodejs\\node.exe", "args": ["C:\\Users\\Jacker_Desk\\tools\\KiCAD-MCP-Server"]}}}
+{"mcpServers": {"kicad": {"type": "stdio", "command": "C:\\Program Files\\nodejs\\node.exe", "args": ["C:\\Users\\<user>\\tools\\KiCAD-MCP-Server"]}}}
 ```
 
 - [ ] **Step 4: `agents.yaml`의 sch-pcb** — `mcp_config: "shared/bus/mcp/sch-pcb.json"`, `tools: [Read, Write, Edit, Grep, Glob, Bash]`, `allowed_tools`: `mcp__kicad`, `Bash(python scripts/sch_block.py:*)`, `Bash(python scripts/sch_check.py:*)`, `Bash(python scripts/spice_run.py:*)`, `Bash(python scripts/sch_symbol_check.py:*)`, `Bash(python scripts/ds_figure.py:*)`, `Bash(python scripts/backup.py:*)`, `Bash("C:/Program Files/KiCad/10.0/bin/kicad-cli.exe":*)`. 파일 머리의 "sch-pcb: 에이전트를 만들 때…" 주석은 지운다.

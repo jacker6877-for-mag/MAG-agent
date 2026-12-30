@@ -60,6 +60,8 @@ guidelines:
     typ: 0.1
     unit: uF
     source: {doc: ds, page: 28, quote: "Place 0.1-µF bypass capacitors close to the power-supply pins"}
+    stage: [sch, place]
+    check: {kind: manual, pin: ["V+", "V–"], why: "바이패스 캐패시터가 전형 회로 parts에 없음(그림 47은 필터 부품만). 0.1 µF가 전원 핀 가까이 있는지 확인"}
   - id: input_current_limit
     class: protection
     text: "입력 핀은 전원 레일로 다이오드 클램프 — 레일보다 0.5 V 넘게 흔들리는 입력은 10 mA 이하로 전류 제한"
@@ -118,10 +120,14 @@ guidelines:
     class: rail
     text: "바이패스 캐패시터는 각 전원 핀과 GND 사이에 소자에 최대한 가깝게"
     source: {doc: ds, page: 28, quote: "pin and ground as close to the device as possible"}
+    stage: [place]
+    check: {kind: manual, pin: ["V+", "V–"], why: "바이패스 캐패시터가 전형 회로 parts에 없음. 전원 핀마다 소자 가까이 있는지 확인"}
   - id: layout_bypass_inductance
     class: rail
     text: "바이패스 캐패시터 배선은 인덕턴스 최소로"
     source: {doc: ds, page: 28, quote: "The bypass capacitor traces should be designed for minimum inductance."}
+    stage: [place, route]
+    check: {kind: manual, pin: ["V+", "V–"], why: "배선 인덕턴스를 재는 종류가 없음. 바이패스 배선의 길이·폭을 확인"}
   - id: layout_bypass_lowesr
     class: rail
     text: "저 ESR 세라믹 바이패스 캐패시터 사용 (레이아웃 예 그림 49)"
@@ -130,14 +136,20 @@ guidelines:
     class: signal
     text: "입력 배선은 전원 배선에서 최대한 멀리 (그림 49)"
     source: {doc: ds, page: 28, quote: "Run the input traces as far away from the supply lines as possible."}
+    stage: [route]
+    check: {kind: manual, pin: ["–IN A", "+IN A", "–IN B", "+IN B", "V+", "V–"], why: "배선 사이 간격을 재는 종류가 없고 문서에 수치가 없음"}
   - id: layout_parts_close
     class: signal
     text: "부품을 소자와 서로 가깝게 두어 기생 오차를 줄임 (그림 49)"
     source: {doc: ds, page: 28, quote: "close to the device and to each other to reduce parasitic errors."}
+    stage: [place]
+    check: {kind: manual, pin: ["–IN", "+IN", OUT], why: "어느 부품인지 문구에 없고 그림 49의 부품이 전형 회로 parts(그림 47 필터)와 다름. 이 소자에 붙는 저항·캐패시터가 소자와 서로에게 가까운지 확인"}
   - id: highz_leakage
     class: signal
     text: "고임피던스 입력(반전 입력 합산점)은 기판 누설이 성능을 떨어뜨림 — 기판 세척, 같은 전압으로 구동한 가드 배선"
     source: {doc: ds, page: 23, quote: "Circuit board leakage can degrade the performance"}
+    stage: [route]
+    check: {kind: manual, pin: ["–IN A", "–IN B"], why: "가드 배선 유무를 재는 종류가 없음. 고임피던스 입력 둘레 가드 배선을 확인"}
 # 핀 표: p4 Pin Functions: OPA2320 의 SOIC, VSSOP 열(DGK = 이 품번) 8핀 전부. SHDN A·B는 이 패키지에 없음('—').
 # '–'·'V–'의 대시는 원문 글자(U+2013). 'OUT A, VOUT A'는 별칭 둘이라 '/'로 적었다.
 pinmap:

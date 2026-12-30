@@ -42,7 +42,7 @@
 - [ ] **Step 1: 실패하는 시험** — `overlaps`에 대해: 떨어진 두 글자 → `[]`; 가로로 절반 겹친 두 글자 → 1건(`a`,`b`가 두 글자); 같은 글자·같은 상자 두 번 → `[]`; 겹친 넓이가 `min_area`보다 작음 → `[]`. `page_words`에 대해: 시험 코드가 pymupdf로 A4 가로 PDF를 만들어(`page.insert_text`) 가장자리 15pt 안의 글자와 오른쪽 아래 표제란 영역(쪽 폭의 오른쪽 35%·아래 12%)의 글자가 빠지는지.
 - [ ] **Step 2:** `python -m unittest scripts.test_sch_text_overlap` → FAIL(모듈 없음).
 - [ ] **Step 3: 구현.** 겹침 = 두 상자의 교집합 넓이 ≥ `min_area`(pt²). 한쪽 상자를 세로로 15% 줄여 비교한다(줄 간격이 붙은 정상 배치를 겹침으로 세지 않게). CLI는 쪽마다 `p<N>: "<a>" 와 "<b>" 겹침 (x,y)`를 찍고 마지막 줄 `겹친 글자 <n>쌍`.
-- [ ] **Step 4:** 시험 PASS. 그리고 실제 PDF로 한 번: `python scripts/sch_text_overlap.py "C:/Users/Jacker_Desk/Desktop/Project/00. MAG-agent/projects/interview-test/02-PCB/_temp/R-20261215-0004/view.pdf"` — 나온 쌍 가운데 5개를 `python scripts/ds_figure.py crop`으로 그림을 만들어(scratchpad에) 실제 겹침인지 눈으로 확인하고, 거짓이면 기준을 고친다. 결과(쌍 수, 확인한 5개의 참·거짓)를 보고에 적는다.
+- [ ] **Step 4:** 시험 PASS. 그리고 실제 PDF로 한 번: `python scripts/sch_text_overlap.py "C:/Users/<user>/Desktop/Project/00. MAG-agent/projects/interview-test/02-PCB/_temp/R-20261215-0004/view.pdf"` — 나온 쌍 가운데 5개를 `python scripts/ds_figure.py crop`으로 그림을 만들어(scratchpad에) 실제 겹침인지 눈으로 확인하고, 거짓이면 기준을 고친다. 결과(쌍 수, 확인한 5개의 참·거짓)를 보고에 적는다.
 - [ ] **Step 5: Commit** `git commit -m "sch_text_overlap: 회로도 PDF 글자 겹침 검사" -- scripts/sch_text_overlap.py scripts/test_sch_text_overlap.py`
 
 ### Task 2: 계획 파일과 상위 시트 검사 `scripts/sch_plan.py`
@@ -118,7 +118,7 @@ signals:
 - [ ] **Step 2: 실패하는 시험 (`test_sch_pin_check`, `test_ds_ref`)** — `compare`: 같음 → `[]`; 심볼에 핀 5 추가 → `심볼에만 있음: 5`; 이름 다름 → 번호가 든 문제; `pinmap` 이름 `EN/UVLO`와 심볼 `EN` → 일치. `lint`: `num` 중복 → 문제, `page` 범위 밖 → 문제, `pinmap` 없음 → 문제 없음.
 - [ ] **Step 3:** 세 시험 모듈 FAIL 확인.
 - [ ] **Step 4: 구현.** `sch_pin_check`의 심볼 핀 읽기는 `.kicad_sym` 글자에서 그 심볼 블록의 `(pin … (name "…") … (number "…")`를 정규식으로.
-- [ ] **Step 5:** `shared/ds/TLV75533PDQNR/ref.yaml`에 `pinmap`을 채운다 — 핀 번호·이름은 데이터시트 핀 기능 표에서 읽는다: `python scripts/ds_figure.py find "<데이터시트 경로>" "Pin Functions"` → `tables`/`text`로 DQN 패키지 열. 데이터시트: `C:\Users\Jacker_Desk\Desktop\Project\00. MAG-agent\projects\interview-test\02-PCB\05-Datasheet\TLV75533PDQNR\LDO_TexasInstruments_TLV75533PDQNR.pdf`(읽기만). 그 뒤 `python scripts/ds_ref.py lint shared/ds/TLV75533PDQNR` 문제 없음, `python scripts/sch_pin_check.py --symlib shared/kicad/hw.kicad_sym --symbol <TLV75533 심볼 이름> --ref shared/ds/TLV75533PDQNR/ref.yaml` 실행 결과를 보고에 적는다(심볼이 틀렸으면 심볼은 고치지 말고 보고).
+- [ ] **Step 5:** `shared/ds/TLV75533PDQNR/ref.yaml`에 `pinmap`을 채운다 — 핀 번호·이름은 데이터시트 핀 기능 표에서 읽는다: `python scripts/ds_figure.py find "<데이터시트 경로>" "Pin Functions"` → `tables`/`text`로 DQN 패키지 열. 데이터시트: `C:\Users\<user>\Desktop\Project\00. MAG-agent\projects\interview-test\02-PCB\05-Datasheet\TLV75533PDQNR\LDO_TexasInstruments_TLV75533PDQNR.pdf`(읽기만). 그 뒤 `python scripts/ds_ref.py lint shared/ds/TLV75533PDQNR` 문제 없음, `python scripts/sch_pin_check.py --symlib shared/kicad/hw.kicad_sym --symbol <TLV75533 심볼 이름> --ref shared/ds/TLV75533PDQNR/ref.yaml` 실행 결과를 보고에 적는다(심볼이 틀렸으면 심볼은 고치지 말고 보고).
 - [ ] **Step 6:** 전체 시험 `python -m unittest scripts.test_sch_check scripts.test_sch_pin_check scripts.test_ds_ref scripts.test_sch_plan` OK.
 - [ ] **Step 7: Commit** `git commit -m "sch_check: EMI 점검·부품별 사유 검사, sch_pin_check: 심볼 핀을 근거 묶음 pinmap과 대조" -- scripts/sch_check.py scripts/test_sch_check.py scripts/sch_pin_check.py scripts/test_sch_pin_check.py scripts/ds_ref.py scripts/test_ds_ref.py shared/ds`
 

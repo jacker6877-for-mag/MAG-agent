@@ -170,6 +170,8 @@ guidelines:
     min: 0.1
     unit: uF
     source: {doc: ds, page: 33, quote: "an input ceramic bypass capacitor higher than 0.1 μF"}
+    stage: [sch, place]
+    check: {kind: manual, part_role: [CIN], pin: [IN], why: "입력 전원에서 먼 정도에 따라 캐패시터 값이 달라지는 지침이라 부품-핀 거리로 잴 수 없음. 전원까지 거리와 고른 값을 배치에서 확인"}
   - id: cin_surge
     class: protection
     text: "서지 시험 등으로 TVS가 필요한 응용은 입력 캐패시터 1 µF 이상"
@@ -217,6 +219,8 @@ guidelines:
     class: power
     text: "대전류 전력 경로는 최대한 짧게, 전부하 전류의 두 배(twice) 이상을 견디는 폭"
     source: {doc: ds, page: 35, quote: "must be sized to carry at least twice the full-load current"}
+    stage: [place, route]
+    check: {kind: width, pin: [IN, OUT], why: "전부하 전류의 두 배 이상을 견디는 폭. 경로가 짧은지도 확인"}
   - id: uvlo_no_float
     class: setting
     text: "UVLO 핀을 띄워 두지 않음"
@@ -257,6 +261,8 @@ guidelines:
     class: rail
     text: "버스 과도 완화를 위해 IN–GND 세라믹 바이패스를 소자 가까이"
     source: {doc: ds, page: 23, quote: "TI recommends a ceramic bypass capacitor close to the device from IN to GND"}
+    stage: [sch, place]
+    check: {kind: near, part_role: [CIN], pin: [IN, GND]}
   - id: psu_rating
     class: power
     text: "전원은 설정한 전류 제한보다 큰 정격 (과전류·단락 때 전압 강하 방지)"
@@ -269,38 +275,56 @@ guidelines:
     class: protection
     text: "차단 과도 완화: 소자 입출력 리드 길이·인덕턴스 최소화"
     source: {doc: ds, page: 33, quote: "Minimizing lead length and inductance into and out of the device"}
+    stage: [place, route]
+    check: {kind: manual, pin: [IN, OUT], why: "배선 길이·인덕턴스를 재는 종류가 없고 문서에 수치가 없음"}
   - id: layout_decap_loop
     class: rail
     text: "디커플링 캐패시터는 IN·GND 단자에 가장 가깝게, 루프 면적 최소"
     source: {doc: ds, page: 35, quote: "minimize the loop area formed by the bypass-capacitor connection"}
+    stage: [place, route]
+    check: {kind: manual, part_role: [CIN], pin: [IN, GND], why: "루프 면적을 재는 종류가 없음. 캐패시터가 IN·GND 단자에 가장 가깝고 연결 루프가 작은지 확인 (거리는 cin_bypass_close가 잼)"}
   - id: layout_rtn_plane
     class: power
     text: "RTN은 구리 면 또는 섬으로"
     source: {doc: ds, page: 35, quote: "must be a copper plane or island."}
+    stage: [route]
+    check: {kind: plane, pin: [RTN]}
   - id: layout_support_close
     class: setting
     text: "R(ILIM)·C(dVdT)·UVLO·OVP 저항을 해당 핀 가까이, 다른 끝은 가장 짧게 RTN에"
     source: {doc: ds, page: 35, quote: "Connect the other end of the component to the RTN with shortest trace length."}
+    stage: [place, route]
+    check: {kind: near, part_role: [RILIM, CdVdT, R1, R2, R3], pin: [ILIM, dVdT, UVLO, OVP], why: "부품의 다른 끝은 가장 짧게 RTN에 이어지는지 확인"}
   - id: layout_rilim_short
     class: setting
     text: "RILIM 배선은 최대한 짧게, 스위칭 신호와 결합 금지 (전류 제한 정확도)"
     source: {doc: ds, page: 35, quote: "These traces must not have any coupling to switching signals on the board."}
+    stage: [place, route]
+    check: {kind: manual, part_role: [RILIM], pin: [ILIM], why: "배선 길이와 스위칭 신호 결합을 재는 종류가 없음"}
   - id: layout_schottky_close
     class: protection
     text: "보호 쇼트키 다이오드는 OUT·GND 핀 가까이"
     source: {doc: ds, page: 35, quote: "it must be physically close to the OUT and GND pins."}
+    stage: [place]
+    check: {kind: manual, pin: [OUT, GND], why: "쇼트키 다이오드가 전형 회로 parts에 없음. OUT·GND 핀 가까이 있는지 확인"}
   - id: layout_pad_rtn
     class: power
     text: "정격 전력 동작에는 PowerPAD를 소자 바로 아래 RTN 면에 납땜"
     source: {doc: ds, page: 35, quote: "the PowerPAD must be soldered directly to the board RTN plane"}
+    stage: [route]
+    check: {kind: plane, pin: [RTN], why: "PowerPAD를 소자 바로 아래 RTN 면에 납땜 (핀 표에 PowerPAD 이름이 없음)"}
   - id: pad_not_only_rtn
     class: power
     text: "PowerPAD를 RTN의 유일한 전기 연결로 쓰지 않음 (RTN 핀도 연결)"
     source: {doc: ds, page: 4, quote: "Do not use PowerPAD as the only electrical connection to RTN."}
+    stage: [route]
+    check: {kind: manual, pin: [RTN], why: "같은 넷이라 회로로는 드러나지 않음. RTN 핀이 PowerPAD와 별도로 구리에 이어졌는지 확인"}
   - id: layout_no_reverse
     class: power
     text: "역극성 보호가 필요 없는 설계는 RTN·GND·PowerPAD를 함께 묶고 PowerPAD를 접지 면에 연결해도 됨"
     source: {doc: ds, page: 35, quote: "can have RTN, GND and PowerPAD connected together"}
+    stage: [sch, route]
+    check: {kind: plane, pin: [RTN, GND], why: "역극성 보호가 필요 없는 설계에만 허용. PowerPAD를 접지 면에 연결"}
 # 핀 표(DRC VSON-10). SLVSDT4F p4 6 Pin Configuration and Functions 표.
 # PowerPAD는 표 번호 칸이 '–'라 넣지 않았다. TI EVM 회로도(SLVUBA1 p3)는 PAD를 11번으로 그린다 —
 # 심볼에 11번 패드가 있으면 sch_pin_check에서 이 차이가 나온다(PowerPAD는 RTN 면에 연결, layout_pad_rtn).

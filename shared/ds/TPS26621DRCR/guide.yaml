@@ -1,0 +1,114 @@
+# TPS26621DRCR 설계 지침 판독 기록 (guide, 2026-12-30~31). 지침은 ref.yaml의 guidelines에 있다.
+mpn: TPS26621DRCR
+date: "2026-12-31"
+documents:
+  - {id: ds, title: "TPS2662x 60-V, 800-mA Industrial eFuse With Integrated Input and Output Reverse Polarity Protection datasheet (SLVSDT4F, Rev. F, 2021-12)", url: "https://www.ti.com/lit/gpn/tps2662", kind: datasheet, status: used, why: "부품 데이터시트 (제품 페이지 Technical documentation 1번)", sha256: ff038eaa557fb618f93c0b6276a5ae08d0d3d9fbff1dddf0c45974a89120aefa}
+  - {id: slvaf94, title: "Fold Back Current Limiting on User Ports of Smart Meters (SLVAF94, 2022-06)", url: "https://www.ti.com/lit/pdf/SLVAF94", kind: app_note, status: not_relevant, why: "스마트 미터 P1 포트용 폴드백 전류 제한 응용 예(외부 MOSFET로 RILIM 전환). 이 부품 자체의 설계·배치 요구는 없고 IOL 식은 데이터시트 식 3과 같음"}
+  - {id: slva833, title: "Simplifying EFT, Surge and Power-Fail Protection Circuits in PLC Systems (SLVA833D, 2021-05)", url: "https://www.ti.com/lit/pdf/SLVA833", kind: app_note, status: not_relevant, why: "PLC 시스템 EFT·서지·전원 차단 시험 예(대부분 TPS2660). TPS2662 쪽은 EFT 회로 예(p6) 하나로, 입력 TVS 지침은 데이터시트 11.1(p33)과 같음"}
+  - {id: sszt254, title: "eFuses in factory automation: all-in-one system power protection (SSZT254, 2020-09)", url: "https://www.ti.com/lit/pdf/SSZT254", kind: other, status: not_relevant, why: "기술 기사(제품 소개). 본문에 TPS2662 언급 없음, 설계 요구 없음"}
+  - {id: slvaeo8, title: "Single Point Failure Protection for Motor Drives and PLC Systems (SLVAEO8, 2020-06)", url: "https://www.ti.com/lit/pdf/SLVAEO8", kind: app_note, status: not_relevant, why: "단일 고장 시험(UL) 소개. TPS2662는 p2에서 제품 예로 한 번 언급, 설계 요구 없음 (RILIM 열림·단락 전류는 데이터시트 전기 특성 표)"}
+  - {id: slvaeo5, title: "eFuse: Safety Certification and why it Matters (SLVAEO5, 2020-03)", url: "https://www.ti.com/lit/pdf/SLVAEO5", kind: other, status: not_relevant, why: "기능 안전·인증 소개. TPS2662는 p2에서 제품 목록으로만 언급 (UL 인정 조건 RILIM ≥ 7.5 kΩ은 데이터시트 1쪽에서 지침으로 뽑음)"}
+  - {id: slvq001, title: "TPS2662 UL Certificate of Compliance IEC 62368-1 (SLVQ001, 2020-01)", url: "https://www.ti.com/lit/pdf/SLVQ001", kind: other, status: not_relevant, why: "인증서. 설계·배치 내용 없음"}
+  - {id: slyy168, title: "11 Ways to Protect Your Power Path (SLYY168, 2019-07)", url: "https://www.ti.com/lit/pdf/SLYY168", kind: other, status: not_relevant, why: "전자책. TPS2662는 p22에서 외부 제어 루프로 전력 제한하는 시뮬레이션 예로만 나옴 — 이 부품의 일반 설계 요구 없음"}
+  - {id: slvaec4, title: "Backplane Power Protection in PLC Systems (SLVAEC4, 2019-06)", url: "https://www.ti.com/lit/pdf/SLVAEC4", kind: app_note, status: not_relevant, why: "PLC 백플레인 보호 개요. TPS2662는 p13 제품 비교표에만 나옴(사양 요약), 설계 요구 없음"}
+  - {id: slvae83, title: "Output Power Port Protection in PLC Systems (SLVAE83, 2019-04)", url: "https://www.ti.com/lit/pdf/SLVAE83", kind: app_note, status: not_relevant, why: "PLC 출력 포트 보호 응용(주로 출력 역극성 보호가 있는 TPS26624/5). 표 1에서 TPS26621은 출력 역전압 보호 없음 — 데이터시트 5절 비교표와 같은 사실, 새 설계 요구 없음"}
+  - {id: slvae60, title: "Advanced High-Side Switch With Dynamic Current Limit for IO-Link Master (SLVAE60, 2019-01)", url: "https://www.ti.com/lit/pdf/SLVAE60", kind: app_note, status: not_relevant, why: "IO-Link용 TPS2660 동적 전류 제한 예. TPS2662는 표 1 대체 부품으로만 언급"}
+  - {id: slva862, title: "Basics of eFuses (SLVA862A, 2018-04)", url: "https://www.ti.com/lit/pdf/SLVA862", kind: app_note, status: not_relevant, why: "eFuse 일반 개요. 본문에 TPS2662 언급 없음"}
+  - {id: slva811, title: "Power Multiplexing Using Load Switches and eFuses (SLVA811A, 2017-06)", url: "https://www.ti.com/lit/pdf/SLVA811", kind: app_note, status: not_relevant, why: "전원 다중화 일반 응용. 본문에 TPS2662 언급 없음"}
+  - {id: slvuba1, title: "TPS26620-23 Evaluation Module user's guide (SLVUBA1, 2017-10, ADVANCE INFORMATION)", url: "https://www.ti.com/lit/pdf/SLVUBA1", kind: evm_guide, status: not_relevant, why: "제품 사양 확정 전(ADVANCE INFORMATION) 판으로 입력 범위 등이 현재 데이터시트와 다름. 5절 'Layout Guidelines'는 배치·배선 그림(p9~10)뿐이고 글로 된 지침이 없음 — 배치 예는 데이터시트 그림 12-1로 대신"}
+  - {id: slvuba5, title: "TPS26624-25 Evaluation Module user's guide (SLVUBA5)", url: "https://www.ti.com/lit/pdf/SLVUBA5", kind: evm_guide, status: not_relevant, why: "다른 변형(TPS26624/5) 전용 EVM. 본문에 TPS26621 언급 없음"}
+  - {id: calc, title: "TPS26621 Design Calculator (SLVC734)", url: "https://www.ti.com/tool/download/SLVC734", kind: other, status: not_relevant, why: "스프레드시트 계산 도구(문서가 아님). 데이터시트 10.1절이 가리키는 식 2·3·6·7·8~11로 같은 값을 계산"}
+outline: {ds: bookmarks}
+sections:
+  - {doc: ds, title: "1 Features", page: 1, end: 1, verdict: guidelines, ids: [ul_rilim_min]}
+  - {doc: ds, title: "2 Applications", page: 1, end: 1, verdict: none, ids: []}
+  - {doc: ds, title: "3 Description", page: 1, end: 1, verdict: none, ids: []}
+  - {doc: ds, title: "Table of Contents", page: 2, end: 2, verdict: none, ids: []}
+  - {doc: ds, title: "4 Revision History", page: 2, end: 3, verdict: none, ids: []}
+  - {doc: ds, title: "5 Device Comparison Table", page: 4, end: 4, verdict: none, ids: []}
+  - {doc: ds, title: "6 Pin Configuration and Functions", page: 4, end: 4, verdict: guidelines, ids: [uvlo_unused_res, uvlo_pin_current, ovp_unused, support_to_rtn, flt_unused, gnd_system, layout_pad_rtn, pad_not_only_rtn]}
+  - {doc: ds, title: "7 Specifications", page: 5, end: 5, verdict: none, ids: []}
+  - {doc: ds, title: "7.1 Absolute Maximum Ratings", page: 5, end: 5, verdict: none, ids: []}
+  - {doc: ds, title: "7.2 ESD Ratings", page: 5, end: 5, verdict: none, ids: []}
+  - {doc: ds, title: "7.3 Recommended Operating Conditions", page: 5, end: 5, verdict: none, ids: []}
+  - {doc: ds, title: "7.4 Thermal Information", page: 6, end: 6, verdict: none, ids: []}
+  - {doc: ds, title: "7.5 Electrical Characteristics", page: 6, end: 7, verdict: none, ids: []}
+  - {doc: ds, title: "7.6 Timing Requirements", page: 8, end: 8, verdict: none, ids: []}
+  - {doc: ds, title: "7.7 Typical Characteristics", page: 9, end: 13, verdict: none, ids: []}
+  - {doc: ds, title: "8 Parameter Measurement Information", page: 14, end: 14, verdict: none, ids: []}
+  - {doc: ds, title: "9 Detailed Description", page: 15, end: 15, verdict: guidelines, ids: [uvlo_unused_res, uvlo_pin_current, uvlo_no_float, ovp_unused, dvdt_open_rate, dvdt_eq, dvdt_slew_eq, rilim_eq, tcl_dly, auto_retry, flt_pgood, flt_unused, flt_pgood_deglitch, cin_bypass_close, vin_range, gnd_system, support_to_rtn, rtn_not_gnd, shdn_off_threshold, shdn_low_sink, shdn_high]}
+  - {doc: ds, title: "9.1 Overview", page: 15, end: 15, verdict: none, ids: []}
+  - {doc: ds, title: "9.2 Functional Block Diagram", page: 16, end: 16, verdict: none, ids: []}
+  - {doc: ds, title: "9.3 Feature Description", page: 16, end: 16, verdict: guidelines, ids: [uvlo_unused_res, uvlo_pin_current, uvlo_no_float, ovp_unused, dvdt_open_rate, dvdt_eq, dvdt_slew_eq, rilim_eq, tcl_dly, auto_retry, flt_pgood, flt_unused, flt_pgood_deglitch, cin_bypass_close, vin_range, gnd_system, support_to_rtn, rtn_not_gnd]}
+  - {doc: ds, title: "9.3.1 Undervoltage Lockout (UVLO)", page: 16, end: 16, verdict: guidelines, ids: [uvlo_unused_res, uvlo_pin_current, uvlo_no_float]}
+  - {doc: ds, title: "9.3.2 Overvoltage Protection (OVP)", page: 17, end: 17, verdict: guidelines, ids: [ovp_unused]}
+  - {doc: ds, title: "9.3.3 Hot Plug-In and Inrush Current Control", page: 17, end: 18, verdict: guidelines, ids: [dvdt_open_rate, dvdt_eq, dvdt_slew_eq]}
+  - {doc: ds, title: "9.3.4 Reverse Polarity Protection", page: 19, end: 19, verdict: none, ids: []}
+  - {doc: ds, title: "9.3.4.1 Input Side Reverse Polarity Protection", page: 19, end: 19, verdict: none, ids: []}
+  - {doc: ds, title: "9.3.4.2 Output Side Reverse Polarity Protection", page: 19, end: 19, verdict: none, ids: []}
+  - {doc: ds, title: "9.3.5 Overload and Short-Circuit Protection", page: 20, end: 20, verdict: guidelines, ids: [rilim_eq, tcl_dly, auto_retry]}
+  - {doc: ds, title: "9.3.5.1 Overload Protection", page: 20, end: 20, verdict: guidelines, ids: [rilim_eq, tcl_dly, auto_retry]}
+  - {doc: ds, title: "9.3.5.2 Short-Circuit Protection", page: 21, end: 21, verdict: none, ids: []}
+  - {doc: ds, title: "9.3.5.2.1 Start-Up With Short-Circuit On Output", page: 22, end: 22, verdict: none, ids: []}
+  - {doc: ds, title: "9.3.6 Reverse Current Protection", page: 22, end: 22, verdict: none, ids: []}
+  - {doc: ds, title: "9.3.7 FAULT Response", page: 23, end: 23, verdict: guidelines, ids: [flt_pgood, flt_unused, flt_pgood_deglitch]}
+  - {doc: ds, title: "9.3.8 IN, OUT, RTN, and GND Pins", page: 23, end: 23, verdict: guidelines, ids: [cin_bypass_close, vin_range, gnd_system, support_to_rtn, rtn_not_gnd]}
+  - {doc: ds, title: "9.3.9 Thermal Shutdown", page: 24, end: 24, verdict: guidelines, ids: [auto_retry]}
+  - {doc: ds, title: "9.4 Device Functional Modes", page: 24, end: 24, verdict: guidelines, ids: [shdn_off_threshold, shdn_low_sink, shdn_high]}
+  - {doc: ds, title: "9.4.1 Low Current Shutdown Control (SHDN)", page: 24, end: 24, verdict: guidelines, ids: [shdn_off_threshold, shdn_low_sink, shdn_high]}
+  - {doc: ds, title: "10 Application and Implementation", page: 25, end: 25, verdict: guidelines, ids: [rilim_eq, uvlo_ovp_eq, r123_high, r123_current, tj_startup, dvdt_eq, inrush_eq, startup_load_pd, startup_pd_tsd, startup_tsd_margin, rflt_range, flt_sink_max, cin_range, uvlo_unused_res, rtn_not_gnd, support_to_rtn, layout_pad_rtn]}
+  - {doc: ds, title: "10.1 Application Information", page: 25, end: 25, verdict: none, ids: []}
+  - {doc: ds, title: "10.2 Typical Application", page: 25, end: 25, verdict: guidelines, ids: [rilim_eq, uvlo_ovp_eq, r123_high, r123_current, tj_startup, dvdt_eq, inrush_eq, startup_load_pd, startup_pd_tsd, startup_tsd_margin, rflt_range, flt_sink_max, cin_range]}
+  - {doc: ds, title: "10.2.1 Design Requirements", page: 25, end: 25, verdict: none, ids: []}
+  - {doc: ds, title: "10.2.2 Detailed Design Procedure", page: 26, end: 26, verdict: guidelines, ids: [rilim_eq, uvlo_ovp_eq, r123_high, r123_current, tj_startup, dvdt_eq, inrush_eq, startup_load_pd, startup_pd_tsd, startup_tsd_margin, rflt_range, flt_sink_max, cin_range]}
+  - {doc: ds, title: "10.2.2.1 Step-by-Step Design Procedure", page: 26, end: 26, verdict: none, ids: []}
+  - {doc: ds, title: "10.2.2.2 Programming the Current Limit Threshold R(ILIM) Selection", page: 26, end: 26, verdict: guidelines, ids: [rilim_eq]}
+  - {doc: ds, title: "10.2.2.3 Undervoltage Lockout and Overvoltage Set Point", page: 26, end: 26, verdict: guidelines, ids: [uvlo_ovp_eq, r123_high, r123_current]}
+  - {doc: ds, title: "10.2.2.4 Setting Output Voltage Ramp Time—(tdVdT)", page: 26, end: 26, verdict: guidelines, ids: [tj_startup, dvdt_eq]}
+  - {doc: ds, title: "10.2.2.4.1 Case 1: Start-Up Without Load—Only Output Capacitance C(OUT) Draws Current During Start-Up", page: 27, end: 27, verdict: guidelines, ids: [inrush_eq]}
+  - {doc: ds, title: "10.2.2.4.2 Case 2: Start-Up With Load —Output Capacitance C(OUT) and Load Draws Current During Start-Up", page: 27, end: 28, verdict: guidelines, ids: [startup_load_pd, startup_pd_tsd, startup_tsd_margin]}
+  - {doc: ds, title: "10.2.2.4.3 Support Component Selections – RFLT and C(IN)", page: 29, end: 29, verdict: guidelines, ids: [rflt_range, flt_sink_max, cin_range]}
+  - {doc: ds, title: "10.2.3 Application Curves", page: 30, end: 30, verdict: none, ids: []}
+  - {doc: ds, title: "10.3 System Examples", page: 31, end: 31, verdict: guidelines, ids: [uvlo_unused_res]}
+  - {doc: ds, title: "10.3.1 Field Supply Protection in PLC, DCS I/O Modules", page: 31, end: 31, verdict: none, ids: []}
+  - {doc: ds, title: "10.3.2 Simple 24-V Power Supply Path Protection", page: 32, end: 32, verdict: guidelines, ids: [uvlo_unused_res]}
+  - {doc: ds, title: "10.3.3 Power Stealing in Smart Thermostat", page: 32, end: 32, verdict: none, ids: []}
+  - {doc: ds, title: "10.4 Do's and Don'ts", page: 32, end: 32, verdict: guidelines, ids: [rtn_not_gnd, support_to_rtn, layout_pad_rtn]}
+  - {doc: ds, title: "11 Power Supply Recommendations", page: 33, end: 33, verdict: guidelines, ids: [vin_range, cin_far_supply, psu_rating, transient_short_leads, transient_gnd_plane, out_schottky, transient_cin_small, cin_spike_eq, tvs_optional, cin_surge, vin_fall_slew]}
+  - {doc: ds, title: "11.1 Transient Protection", page: 33, end: 34, verdict: guidelines, ids: [transient_short_leads, transient_gnd_plane, out_schottky, transient_cin_small, cin_spike_eq, tvs_optional, cin_surge, vin_fall_slew]}
+  - {doc: ds, title: "12 Layout", page: 35, end: 35, verdict: guidelines, ids: [layout_decap, layout_decap_loop, layout_power_path, layout_rtn_plane, layout_support_close, layout_rilim_short, layout_protection_close, layout_schottky_close, layout_pad_rtn, layout_heat_planes, layout_no_reverse, layout_example_fig]}
+  - {doc: ds, title: "12.1 Layout Guidelines", page: 35, end: 35, verdict: guidelines, ids: [layout_decap, layout_decap_loop, layout_power_path, layout_rtn_plane, layout_support_close, layout_rilim_short, layout_protection_close, layout_schottky_close, layout_pad_rtn, layout_heat_planes, layout_no_reverse]}
+  - {doc: ds, title: "12.2 Layout Example", page: 36, end: 36, verdict: guidelines, ids: [layout_example_fig]}
+  - {doc: ds, title: "13 Device and Documentation Support", page: 37, end: 37, verdict: none, ids: []}
+  - {doc: ds, title: "13.1 Documentation Support", page: 37, end: 37, verdict: none, ids: []}
+  - {doc: ds, title: "13.1.1 Related Documentation", page: 37, end: 37, verdict: none, ids: []}
+  - {doc: ds, title: "13.2 Receiving Notification of Documentation Updates", page: 37, end: 37, verdict: none, ids: []}
+  - {doc: ds, title: "13.3 Support Resources", page: 37, end: 37, verdict: none, ids: []}
+  - {doc: ds, title: "13.4 Trademarks", page: 37, end: 37, verdict: none, ids: []}
+  - {doc: ds, title: "13.5 Electrostatic Discharge Caution", page: 37, end: 37, verdict: none, ids: []}
+  - {doc: ds, title: "13.6 Glossary", page: 37, end: 37, verdict: none, ids: []}
+  - {doc: ds, title: "14 Mechanical, Packaging, and Orderable Information", page: 37, end: 46, verdict: guidelines, ids: [pad_soldered, pad_via_fill, pad_via_location, land_nsmd, stencil_pad]}
+figures:
+  - {id: fig12_1_layout, doc: ds, page: 36, box: [95, 85, 540, 556], guideline: layout_example_fig}
+changes: []
+codex:
+  status: done
+  req_id: R-20261231-0002
+  date: "2026-12-31"
+  only_guide: 38
+  only_codex: 14
+  multi: 0
+  note: "Codex note: '기구 도면의 치수는 패키지 도면 치수로서 PCB 설계 권고 지침으로 별도 변환하지 않았다' — p38~46 패키지 쪽의 치수는 독립 판독하지 않음(지침 4개 pad_soldered·pad_via_fill·pad_via_location·stencil_pad는 같은 쪽 주석에서 Codex도 냄, land_nsmd는 Codex 없음). c34(p44 비아 위치)는 새 지침 pad_via_location으로 더함"
+  kept:
+    - {guide: [], codex: [c1, c2, c3, c4, c5], note: "ds p5 권장 동작 조건 표(IN 4.5~60V, ILIM 7.5~267kΩ, IN·OUT 외부 캐패시턴스 0.01µF 이상, dVdT 6.8nF, Tj −40~125°C)는 extract.yaml의 vin_roc·rilim_roc·cext_roc·cdvdt_roc·tj_roc 줄(R1 정격 근거)에 같은 값으로 있다 — 지침으로 겹쳐 적지 않음"}
+    - {guide: [rilim_eq, support_to_rtn], codex: [c9, c10], note: "ds p20 'Connect a resistor across ILIM to RTN'·p4 'A capacitor from this pin to RTN sets output voltage slew rate'는 rilim_eq(R(ILIM)은 ILIM–RTN)와 support_to_rtn(p24)이 다루는 요구"}
+    - {guide: [cin_far_supply], codex: [c14], note: "ds p33 같은 문장('If the input supply is located more than a few inches … higher than 0.1 μF')의 다른 구간. 값·뜻 같음"}
+    - {guide: [layout_decap_loop, cin_bypass_close], codex: [c21], note: "ds p35 'optimum placement of decoupling capacitor is closest to the IN and GND terminals' — 같은 항목의 다음 문장을 layout_decap_loop이 인용하고 글에 '가장 가깝게'를 담음, 거리는 cin_bypass_close(near)가 잼"}
+    - {guide: [layout_support_close], codex: [c24], note: "ds p35 같은 항목의 첫 문장('Locate all the TPS2662x family support components') — layout_support_close가 두 번째 문장을 인용하고 글에 둘 다 담음"}
+    - {guide: [layout_no_reverse], codex: [c30], note: "ds p35 같은 문장('Designs that do not need … can have RTN, GND and PowerPAD connected together')의 다른 구간"}
+    - {guide: [rtn_not_gnd, layout_pad_rtn], codex: [c31, c32], note: "ds p32 Do's and Don'ts의 'Do not connect RTN to GND'·'Do connect device PowerPAD to the RTN plane'은 p24 rtn_not_gnd·p35 layout_pad_rtn과 같은 요구의 반복. 10.4 절 ids에 넣어 둠"}
+    - {guide: [uvlo_unused_res, uvlo_no_float, ovp_unused, flt_unused, rflt_range, cin_range, psu_rating, transient_short_leads, transient_gnd_plane, transient_cin_small, cin_surge, layout_decap, layout_power_path, layout_rtn_plane, layout_rilim_short, layout_protection_close, layout_schottky_close, layout_pad_rtn, layout_heat_planes, pad_soldered, pad_via_fill, stencil_pad], codex: [c6, c7, c8, c11, c12, c13, c15, c16, c17, c18, c19, c20, c22, c23, c25, c26, c27, c28, c29, c33, c35, c36], note: "class 차이: Codex가 목록 밖 값(plane·place·mech 등)을 씀. check.kind 차이: sch만인 값 지침에 Codex는 manual, 보호 소자·RILIM 배선 지침에 near를 달았으나 TVS·쇼트키는 전형 회로 parts에 없고 배선 길이·결합은 잴 종류가 없어 manual 유지. stage 차이: 면·PowerPAD·열 패드는 배선·풋프린트 사항이라 mech가 아님"}
+    - {guide: [cin_surge], codex: [c19], note: "ds p33 '20 V/µs'는 전압 하강 기울기(vin_fall_slew의 max 20 V/µs)라 거리 기준 check.max(mm)가 아님 — Codex YAML의 check.max 20 mm는 원문과 맞지 않음(Codex note도 같은 판단)"}
+    - {guide: [stencil_pad], codex: [c36], note: "ds p45 '80% PRINTED SOLDER COVERAGE BY AREA'는 스텐실 예의 값(typ 80). Codex는 min"}
+    - {guide: [vin_range, uvlo_pin_current, rilim_eq, r123_current, dvdt_eq, dvdt_open_rate, startup_tsd_margin, tcl_dly, auto_retry, flt_sink_max, vin_fall_slew, shdn_low_sink, shdn_high, shdn_off_threshold, uvlo_ovp_eq, r123_high, flt_pgood, gnd_system, out_schottky, layout_decap_loop, pad_not_only_rtn, ul_rilim_min, dvdt_slew_eq, flt_pgood_deglitch, tj_startup, inrush_eq, startup_load_pd, startup_pd_tsd, cin_spike_eq, tvs_optional, layout_example_fig, land_nsmd], codex: [], note: "ds p1·p4·p17~p36·p44: Codex가 같은 쪽을 읽고도 내지 않은 지침. 모두 그 쪽 text에 인용문이 있고(lint 대조 통과) must·recommend·식·설정 문장 또는 배치 예 그림이라 유지"}
+    - {guide: [pad_via_fill, pad_via_location], codex: [c34], note: "ds p44 주석 5 첫 문장(Vias are optional depending on application)의 구간 — 비아 선택은 pad_via_fill 글에, 위치는 새 지침 pad_via_location(같은 주석 둘째 문장)에 담음"}

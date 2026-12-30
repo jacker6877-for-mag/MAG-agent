@@ -4,6 +4,11 @@
 #   quote는 그 글자 그대로다(p29·p30 그림 글자는 µ가 제대로 나온다).
 # 전형 회로 그림(p29·p30)의 핀 번호(A1·B2 …)는 WLP 범프 번호다. 이 품번(TQFN)은 pinmap의 번호를 쓴다 — pins에는 핀 이름만 적었다.
 # 데이터시트 PDF는 유통사 사본(_copy)이다.
+# 2026-12-30 guide: 받아 둔 사본 ds는 Rev 7(2/16)이고 제조사 최신판은 Rev 16(2/26)이다(문서 ds16). Rev 11(5/18)에서 Class D 스위칭 주파수·
+#   Layout and Grounding이, Rev 12(4/19)에서 Startup 절이 바뀌었다. 지침은 모두 ds16에서 다시 확인해 출처를 ds16으로 옮겼고(ds16은 µ·Ω 글자가 제대로 나온다),
+#   인용문이 바뀐 지침과 글이 바뀐 지침(layout_parasitic_cap: 330kHz → 300kHz)은 guide.yaml의 changes에 적었다.
+#   typical·pinmap·extract.yaml은 아직 ds(Rev 7)를 가리킨다 — parts 소관이라 고치지 않았다.
+# 2026-12-31 guide: Codex 대조(codex.guide R-20261231-0003) 뒤 p18 시동 순서와 평가 보드 p3 비드 정격을 요구 하나에 지침 하나로 나눴다.
 mpn: MAX98357AETE+T
 documents:
   - id: ds
@@ -14,10 +19,27 @@ documents:
     url: https://www.analog.com/en/products/max98357a.html
     retrieved: "2026-12-26"
     note: "PDF는 projects/parts-ref-run/02-PCB/05-Datasheet/MAX98357AETE+T/ 에 게시판이 받아 둔 사본. url은 제조사 제품 페이지(웹 검색 결과). 같은 폴더의 LandPattern 90-0031·Package 21-0136 PDF는 풋프린트·기구용이라 이 묶음에 쓰지 않음. sha256은 tables.yaml의 값"
+  - id: ds16
+    kind: datasheet
+    title: "MAX98357A/MAX98357B Tiny, Low-Cost, PCM Class D Amplifier with Class AB Performance (19-6779; Rev 16; 2/26)"
+    file: max98357a-max98357b_rev16.pdf
+    sha256: dea228ad619901d34c2f5f106243bdb9b9e95e38989d4d66fd6c6c489bfa6f1c
+    url: https://www.analog.com/media/en/technical-documentation/data-sheets/max98357a-max98357b.pdf
+    retrieved: "2026-12-30"
+  - id: evk
+    kind: evm
+    title: "MAX98357 Evaluation System (TQFN), MAX98357DEVTQFN/MAX98357EVSYSTQFN (19-6843; Rev 3; 9/18)"
+    file: MAX98357DEVTQFN-MAX98357EVSYSTQFN.pdf
+    sha256: 77dbd3bafe0ce1488c6e6c17ac824a500e9deaa36c848e4a2380781a74000d1b
+    url: https://www.analog.com/media/en/technical-documentation/data-sheets/MAX98357DEVTQFN-MAX98357EVSYSTQFN.pdf
+    retrieved: "2026-12-30"
 searched: >-
   2026-12-26 웹 검색 1회 "MAX98357A evaluation kit MAX98357AEVKIT application note" → MAX98357 DEV 보드(TQFN·WLP)와 EV 시스템
   (MAX98357EVSYS) 페이지, WLP 레이아웃 응용 노트(AN6643)와 ez.analog.com FAQ를 찾음. DEV 보드 설명서는 이번에
   받지 않았다(데이터시트 Applications Information·Layout 절로 지침 충분, 받지 않은 문서는 지침에 쓰지 않음). AN6643은 WLP 전용이라 이 품번(TQFN)과 무관.
+  2026-12-30 guide: 제품 페이지(analog.com/en/products/max98357a.html)의 문서 목록을 확인했다 — 데이터시트 Rev 16(2/26), 설계 노트 AN6643(WLP 전용),
+  기술 기사 1건(MAX98360 소개), 평가 보드 4종(TQFN용 MAX98357DEVTQFN·EVSYSTQFN 설명서 19-6843 Rev 3), 패키지 도면 21-0136, PCN.
+  받아 둔 사본이 Rev 7이라 최신판과 TQFN 평가 보드 설명서를 받아(사이트가 스크립트 내려받기를 막아 브라우저로) 절마다 읽고 지침을 더했다.
 typical:
   - id: fig15
     doc: ds
@@ -89,7 +111,7 @@ typical:
       - {pin: VDD, connect: "2.5V~5.5V, 10µF·0.1µF", page: 30, quote: "2.5V TO 5.5V"}
       - {pin: GND, connect: "접지", page: 30, quote: "GND", conditions_apply: false}
 guidelines:
-  # ---- 수치가 있는 요구
+  # ---- 수치가 있는 요구 (출처는 최신판 ds16, 쪽은 Rev 16)
   - id: vdd_range
     class: rating
     text: "VDD 2.5V~5.5V가 IC(스피커 앰프 포함)에 전원"
@@ -97,153 +119,287 @@ guidelines:
     min: 2.5
     max: 5.5
     unit: V
-    source: {doc: ds, page: 33, quote: "VDD, which ranges from 2.5V to 5.5V, powers the IC"}
+    source: {doc: ds16, page: 33, quote: "VDD, which ranges from 2.5V to 5.5V, powers the IC"}
+    stage: [sch]
   - id: vdd_bypass_small
     class: rail
     text: "VDD를 0.1µF와 10µF로 GND에 바이패스 (0.1µF 쪽)"
     param: C (VDD bypass)
     typ: 0.1
     unit: uF
-    source: {doc: ds, page: 33, quote: "Bypass VDD with a 0.1FF and 10FF capacitor to GND."}
+    source: {doc: ds16, page: 33, quote: "Bypass VDD with a 0.1µF and 10µF capacitor to GND."}
+    stage: [sch]
   - id: vdd_bypass_bulk
     class: rail
     text: "VDD를 0.1µF와 10µF로 GND에 바이패스 (10µF 쪽). 일부 응용은 10µF 하나만으로도 됨"
     param: C (VDD bulk)
     typ: 10
     unit: uF
-    source: {doc: ds, page: 33, quote: "require only the 10FF bypass capacitor"}
+    source: {doc: ds16, page: 33, quote: "require only the 10µF bypass capacitor"}
+    stage: [sch]
   - id: speaker_inductance
     class: signal
     text: "필터 없는 출력 — 직렬 인덕턴스 10µH 초과 스피커 사용 (보통 8Ω 스피커는 20~100µH)"
     param: L (speaker)
     min: 10
     unit: uH
-    source: {doc: ds, page: 33, quote: "Use a speaker with a series inductance > 10FH."}
+    source: {doc: ds16, page: 33, quote: "Use a speaker with a series inductance > 10µH."}
+    stage: [sch]
   - id: sd_series_r
     class: protection
     text: "왼쪽 채널 모드(SD_MODE를 로직 High로 직접 구동)에서 VDD > VDDIO를 보장할 수 없으면(예: VDD < 3.0V, VDDIO = 3.3V) SD_MODE에 약 2kΩ 직렬 저항으로 전류 제한. 오른쪽·좌우 합 모드는 해당 없음"
     param: R (SD_MODE series)
     typ: 2
     unit: "kΩ"
-    source: {doc: ds, page: 17, quote: "small resistance (~2kI) in series with SD_MODE"}
+    source: {doc: ds16, page: 17, quote: "small resistance (~2kΩ) in series with SD_MODE"}
+    stage: [sch]
   - id: sd_rsmall_3v3
     class: setting
     text: "표 6: VDDIO 3.3V에서 RSMALL 210.2kΩ (식 sd_rsmall_eq와 일치)"
     param: RSMALL (VDDIO 3.3V)
     typ: 210.2
     unit: "kΩ"
-    source: {doc: ds, page: 17, quote: "210.2"}
+    source: {doc: ds16, page: 17, quote: "210.2"}
+    stage: [sch]
   - id: sd_rlarge_3v3
     class: setting
     text: "표 6: VDDIO 3.3V에서 RLARGE 634kΩ (식 sd_rlarge_eq 도출값 633.26kΩ를 올린 값)"
     param: RLARGE (VDDIO 3.3V)
     typ: 634
     unit: "kΩ"
-    source: {doc: ds, page: 17, quote: "634"}
+    source: {doc: ds16, page: 17, quote: "634"}
+    stage: [sch]
   - id: gain_slot_resistor
     class: setting
     text: "표 8: GAIN_SLOT을 100kΩ ±5% 저항으로 GND면 15dB, VDD면 3dB. 직접 GND 12dB, 열림 9dB, 직접 VDD 6dB (I2S/LJ 모드)"
     param: R (GAIN_SLOT)
     typ: 100
     unit: "kΩ"
-    source: {doc: ds, page: 28, quote: "Connect to GND through 100kI"}
+    source: {doc: ds16, page: 28, quote: "Connect to GND through 100kΩ"}
+    stage: [sch]
   - id: tdm_gain
     class: setting
     text: "TDM 모드에서 이득은 12dB 고정 (GAIN_SLOT은 채널 선택용)"
     param: AV (TDM)
     typ: 12
     unit: dB
-    source: {doc: ds, page: 28, quote: "is automatically set at a fixed 12dB"}
+    source: {doc: ds16, page: 19, quote: "In TDM mode, the MAX98357A/MAX98357B has a fixed gain of 12dB."}
+    stage: [sch]
   - id: dac_fullscale
     class: signal
     text: "이득 기준은 DAC 풀스케일 출력 2.1dBV. 출력 레벨(dBV) = 입력(dBFS) + 2.1dB + 선택 이득(dB)"
     param: DAC full-scale
     typ: 2.1
     unit: dBV
-    source: {doc: ds, page: 28, quote: "DAC, which is 2.1dBV"}
+    source: {doc: ds16, page: 28, quote: "DAC, which is 2.1dBV"}
+    stage: [sch]
   # ---- 수치가 없는 요구 (식·상대 값 포함)
   - id: sd_rsmall_eq
     class: setting
     text: "SD_MODE 오른쪽 채널 선택 저항 RSMALL(kΩ) = 94.0 × VDDIO − 100 (VDDIO = SD_MODE를 구동하는 로직 전압)"
-    source: {doc: ds, page: 17, quote: "RSMALL (kI) = 94.0 x VDDIO - 100"}
+    source: {doc: ds16, page: 17, quote: "RSMALL (kΩ) = 94.0 x VDDIO - 100"}
+    stage: [sch]
   - id: sd_rlarge_eq
     class: setting
     text: "SD_MODE 좌우 합(L/2 + R/2) 선택 저항 RLARGE(kΩ) = 222.2 × VDDIO − 100"
-    source: {doc: ds, page: 17, quote: "RLARGE (kI) = 222.2 x VDDIO - 100"}
+    source: {doc: ds16, page: 17, quote: "RLARGE (kΩ) = 222.2 x VDDIO - 100"}
+    stage: [sch]
   - id: sd_mode_channel
     class: setting
     text: "SD_MODE: 직접 High = 왼쪽, RSMALL 풀업 = 오른쪽, RLARGE 풀업 = (L/2 + R/2), Low = 끔 (표 5, 문턱 B0·B1·B2는 extract.yaml sd_b0~b2)"
-    source: {doc: ds, page: 17, quote: "Drive SD_MODE high to select the left word of the stereo"}
+    source: {doc: ds16, page: 17, quote: "Drive SD_MODE high to select the left word of the stereo"}
+    stage: [sch]
   - id: sd_vdd_above_vddio
     class: protection
     text: "SD_MODE를 직접 High로 구동하면 절대 최대 정격을 넘지 않게 — VDD를 항상 VDDIO보다 높게 하는 것이 한 방법"
-    source: {doc: ds, page: 17, quote: "VDD is always greater than VDDIO is one way to prevent"}
+    source: {doc: ds16, page: 17, quote: "VDD is always greater than VDDIO is one way to prevent"}
+    stage: [sch]
   - id: other_pins_absmax
     class: rating
     text: "VDD·LRCLK·BCLK·DIN 밖의 핀(SD_MODE·GAIN_SLOT) 절대 최대 -0.3V ~ (VDD + 0.3V) (상대 값, p4)"
-    source: {doc: ds, page: 4, quote: "All Other Pins to GND"}
+    source: {doc: ds16, page: 4, quote: "All Other Pins to GND"}
+    stage: [sch]
   - id: gain_slot_trip
     class: threshold
     text: "GAIN_SLOT 문턱(p7, VDD 상대값): 3dB 0.65~0.85 × VDD, 6dB 0.9 × VDD~VDD, 9dB 0.4~0.6 × VDD, 12dB 0~0.1 × VDD, 15dB 0.15~0.35 × VDD"
-    source: {doc: ds, page: 7, quote: "GAIN_SLOT COMPARATOR TRIP POINTS"}
+    source: {doc: ds16, page: 7, quote: "GAIN COMPARATOR TRIP POINTS"}
+    stage: [sch]
   - id: bclk_ratio
     class: signal
     text: "BCLK는 LRCLK의 32·48·64배여야 함 (p6)"
-    source: {doc: ds, page: 6, quote: "BCLK must be 32, 48, or 64X of LRCLK"}
+    source: {doc: ds16, page: 6, quote: "BCLK must be 32, 48, or 64X of LRCLK"}
+    stage: [sch]
   - id: dac_filter_auto
     class: signal
     text: "DAC 디지털 저역 필터는 샘플링 속도에 따라 자동 선택(표 4: LRCLK < 30kHz 음성 IIR, 그 위 FIR). 차단 주파수는 fLRCLK의 배수(0.446 × fLRCLK 등)"
-    source: {doc: ds, page: 17, quote: "Table 4 shows the"}
+    source: {doc: ds16, page: 17, quote: "Table 4 shows the"}
+    stage: [sch]
   - id: bulk_long_trace
     class: rail
     text: "VDD와 전원 사이 입력 배선이 길면 IC 가까이 벌크 캐패시턴스를 더함"
-    source: {doc: ds, page: 33, quote: "additional bulk capacitance at the ICs if long input traces"}
+    source: {doc: ds16, page: 33, quote: "additional bulk capacitance at the ICs if long input traces"}
     stage: [sch, place]
     check: {kind: near, part_role: [C_bulk], pin: [VDD], why: "VDD 입력 배선이 길 때 적용"}
   - id: filterless
     class: signal
     text: "필터 없는 변조 — 출력 필터 불필요. 스피커 코일 인덕턴스와 스피커·귀의 자연 필터로 복원"
-    source: {doc: ds, page: 33, quote: "filterless modulation scheme does not require an output filter"}
+    source: {doc: ds16, page: 33, quote: "filterless modulation scheme does not require an output filter"}
+    stage: [sch]
   - id: layout_wide_output
     class: power
     text: "출력 배선은 넓고 저저항으로. 넓은 출력·전원·접지 배선은 IC 방열에도 유리"
-    source: {doc: ds, page: 33, quote: "Use wide, low-resistance output traces."}
+    source: {doc: ds16, page: 33, quote: "Use wide, low-resistance output traces."}
     stage: [route]
     check: {kind: width, pin: [OUTP, OUTN, VDD, GND], why: "문서에 선폭 수치가 없음"}
   - id: layout_parasitic_cap
     class: power
-    text: "출력 배선의 기생 캐패시턴스는 대기 전류를 VDD × 330kHz × CPARASITIC만큼 늘림 (예: 5V·100pF → 165µA)"
-    source: {doc: ds, page: 33, quote: "Parasitic capacitance on the output traces cause"}
+    text: "출력 배선의 기생 캐패시턴스는 대기 전류를 VDD × 300kHz × CPARASITIC만큼 늘림 (예: 5V·100pF → 150µA)"
+    source: {doc: ds16, page: 33, quote: "Parasitic capacitance on the output traces cause"}
     stage: [route]
     check: {kind: manual, pin: [OUTP, OUTN], why: "배선 기생 캐패시턴스를 재는 종류가 없음. 출력 배선의 길이·접지와 겹침을 확인"}
   - id: layout_ground_fill
     class: signal
     text: "최상 성능을 위해 상·하면의 모든 신호 배선 둘레에 접지 채움"
-    source: {doc: ds, page: 33, quote: "signal traces on top or bottom PCB planes"}
+    source: {doc: ds16, page: 33, quote: "signal traces on top or bottom PCB planes"}
     stage: [route]
     check: {kind: plane, why: "상·하면 신호 배선 둘레의 접지 채움을 확인"}
   - id: ep_ground
     class: power
     text: "EP(노출 패드)는 내부 연결 없음 — 방열을 위해 단단한 접지면에 연결"
-    source: {doc: ds, page: 15, quote: "Connect the exposed page to a solid ground plane for thermal dissipation."}
+    source: {doc: ds16, page: 15, quote: "Connect the exposed page to a solid ground plane for thermal dissipation."}
     stage: [route]
     check: {kind: plane, pin: [EP]}
   - id: nc_pins
     class: setting
     text: "N.C. 핀(5, 6, 12, 13)은 연결 없음"
-    source: {doc: ds, page: 15, quote: "No Connection"}
+    source: {doc: ds16, page: 15, quote: "No Connection"}
+    stage: [sch]
   - id: pop_ramp_down
     class: signal
     text: "끌 때 볼륨 램프다운이 없음 — 최상 클릭·팝 성능을 위해 전원을 끄기 전에 SDIN 디지털 데이터를 줄임"
-    source: {doc: ds, page: 28, quote: "ramp down the digital data on SDIN before powering down"}
+    source: {doc: ds16, page: 28, quote: "ramp down the digital data on SDIN before powering down"}
+    stage: [sch]
   - id: current_limit_retry
     class: protection
     text: "출력 전류가 전류 제한(2.8A typ)을 넘으면 약 100µs 출력을 끄고 다시 켬 — 고장이 남아 있으면 반복"
-    source: {doc: ds, page: 28, quote: "the IC disables the outputs for"}
+    source: {doc: ds16, page: 28, quote: "the IC disables the outputs for"}
+    stage: [sch]
   - id: standby_no_bclk
     class: power
     text: "BCLK가 없으면 자동으로 대기 모드(출력 고임피던스, 340µA). 완전 끔(0.6µA)은 SD_MODE Low"
-    source: {doc: ds, page: 17, quote: "Standby mode can be used to reduce"}
+    source: {doc: ds16, page: 17, quote: "Standby mode can be used to reduce"}
+    stage: [sch]
+  # ---- 2026-12-30 guide가 더한 지침 (Rev 16)
+  - id: lrclk_rates
+    class: signal
+    text: "LRCLK은 8·16·32·44.1·48·88.2·96kHz만 지원 — 11.025·12·22.05·24kHz는 지원하지 않음"
+    source: {doc: ds16, page: 16, quote: "LRCLK ONLY supports 8kHz, 16kHz, 32kHz, 44.1kHz"}
+    stage: [sch]
+  - id: lrclk_no_remove
+    class: protection
+    text: "BCLK가 있는 동안 LRCLK을 없애지 않음 — 큰 DC 출력 전압 등 예상치 못한 출력이 날 수 있음"
+    source: {doc: ds16, page: 16, quote: "Do not remove LRCLK while BCLK is present."}
+    stage: [sch]
+  - id: startup_lrclk
+    class: startup
+    text: "시동(BCLK 256kHz 밖): LRCLK은 BCLK 시작 뒤 LRCLK 반 주기 안에 시작해야 함"
+    source: {doc: ds16, page: 18, quote: "LRCLK must start within 1/2 LRCLK period of BCLK starting"}
+    stage: [sch]
+  - id: startup_256k_seq
+    class: startup
+    text: "BCLK 256kHz 모드 시동 1단계: 소자가 켜지기(enable) 전에 BCLK·LRCLK을 인가하지 않음 (그림 6)"
+    source: {doc: ds16, page: 18, quote: "BCLK and LRCLK cannot be applied before the part"}
+    stage: [sch]
+  - id: startup_256k_low
+    class: startup
+    text: "BCLK 256kHz 모드 시동 2단계: BCLK·LRCLK은 로직 Low에서 시작해 High로 바뀜"
+    source: {doc: ds16, page: 18, quote: "BCLK and LRCLK must start from logic low"}
+    stage: [sch]
+  - id: startup_256k_wait
+    class: startup
+    text: "BCLK 256kHz 모드: VDD > 2.3V이고 SD_MODE가 High가 된 뒤 BCLK·LRCLK 시작 전 10µs 이상 대기"
+    param: t (SD_MODE high → BCLK)
+    min: 10
+    unit: "µs"
+    source: {doc: ds16, page: 18, quote: "there must be a 10μs wait time before starting BCLK and"}
+    stage: [sch]
+  - id: startup_256k_window
+    class: startup
+    text: "BCLK 256kHz 모드 시동 4·5단계: LRCLK은 BCLK 시작 뒤 BCLK 반 주기 이상, LRCLK 반 주기 이하 사이에 시작"
+    source: {doc: ds16, page: 18, quote: "LRCLK must start at least 1/2 BCLK after BCLK starts."}
+    stage: [sch]
+  - id: startup_256k_full_cycle
+    class: startup
+    text: "BCLK 256kHz 모드 시동 6단계: LRCLK은 온전한 한 주기를 마침 (중간에 끊긴 주기 없음)"
+    source: {doc: ds16, page: 18, quote: "LRCLK must complete a full cycle; no partial LRCLK"}
+    stage: [sch]
+  - id: startup_256k_stop
+    class: startup
+    text: "BCLK 256kHz 모드: 동작 중 BCLK·LRCLK을 끊지 않음 — 멈추려면 먼저 SD_MODE를 0V로, 다시 켤 때는 시동 순서를 처음부터"
+    source: {doc: ds16, page: 18, quote: "If BCLK and LRCLK need to be stopped, SD_MODE must first be set to 0V."}
+    stage: [sch]
+  - id: tdm_bclk_frame
+    class: signal
+    text: "TDM 모드는 프레임당 BCLK 128(16비트)·256(32비트) 주기, 데이터는 16·32비트만"
+    source: {doc: ds16, page: 19, quote: "there must be 128 (16-bit mode) or 256"}
+    stage: [sch]
+  - id: tdm_slot_select
+    class: setting
+    text: "TDM 채널 선택(표 7): SD_MODE(VDD 또는 RLARGE 경유)와 GAIN_SLOT(GND·VDD·열림·100kΩ 경유) 조합으로 슬롯 0~7, SD_MODE Low면 끔"
+    source: {doc: ds16, page: 20, quote: "Table 7. TDM Mode Channel Selection"}
+    stage: [sch]
+  # ---- 평가 보드 설명서 (TQFN, 19-6843 Rev 3)
+  - id: evk_emi_ferrite
+    class: protection
+    text: "스피커선이 약 12인치(30cm)를 넘게 길면 출력마다 페라이트 비드 + 접지 캐패시터 필터로 EMI 추가 억제 (평가 보드 FB1·FB2, C8·C9)"
+    param: speaker lead length
+    min: 12
+    unit: in
+    source: {doc: evk, page: 3, quote: "speaker leads/wires are long (exceeding approximately 12 inches)"}
+    stage: [sch]
+  - id: evk_fb_spec
+    class: protection
+    text: "EMI 필터 페라이트 비드: 낮은 DC 저항, 고주파(> 600MHz) 임피던스 100Ω~600Ω"
+    param: Z (ferrite bead, HF)
+    min: 100
+    max: 600
+    unit: "Ω"
+    source: {doc: evk, page: 3, quote: "between 100Ω and 600Ω"}
+    stage: [sch]
+  - id: evk_fb_current
+    class: rating
+    text: "EMI 필터 페라이트 비드 전류 정격: 스피커 임피던스에 따라 최소 1A~2A"
+    param: I rated (ferrite bead)
+    min: 1
+    unit: A
+    source: {doc: evk, page: 3, quote: "rated for at least 1A-2A, depending on the speaker impedance."}
+    stage: [sch]
+  - id: evk_fb_cap
+    class: protection
+    text: "EMI 필터 캐패시터는 1nF 미만, 비드와 스피커선 길이에 맞춰 EMI 시험으로 고름 (680pF + BLM18SG331TN1이 대체로 잘 맞음)"
+    param: C (EMI filter)
+    max: 1
+    unit: nF
+    source: {doc: evk, page: 3, quote: "Select a capacitor less than 1nF"}
+    stage: [sch]
+  - id: evk_fb_no_lc
+    class: protection
+    text: "페라이트 비드 EMI 필터와 Class D LC 출력 필터를 함께 쓰지 않음"
+    source: {doc: evk, page: 3, quote: "Do not use the optional ferrite bead filter in conjunction"}
+    stage: [sch]
+  - id: evk_layout_fig
+    class: power
+    text: "TQFN 평가 보드 배치(위층·2층·3층·아래층, 실크) — 0.1µF·10µF 바이패스와 출력 비드(FB1·FB2)를 IC 옆에 둔 배치 참고"
+    source: {doc: evk, page: 7, quote: "MAX98357 DEV Board PCB Layout—Component Side"}
+    stage: [place, route]
+    check: {kind: figure}
+  # ---- 2026-12-31 재판독(사용자 답 '다시 읽어라'): Rev 16 p34 그림 23 배치 예
+  - id: layout_example_wlp_fig
+    class: power
+    text: "배치 예(그림 23, WLP 패키지): VDD 바이패스 캐패시터 하나를 IC에 바로 붙여 전체 1.78mm × 2.49mm. 이 품번(TQFN)은 핀 배치가 달라 그림을 그대로 쓰지 않고, 바이패스 캐패시터를 IC 바로 옆에 두는 배치만 참고"
+    source: {doc: ds16, page: 34, quote: "Figure 23. Example Layout Configured for Left-Channel Audio and Gain of 12dB."}
+    stage: [place, route]
+    check: {kind: figure}
 # 핀 표: p15 Pin Description의 TQFN 열 16핀 + EP. EP는 표에 번호가 없어(WLP·TQFN 모두 '—') num을 'EP'로 적었다.
 # GAIN_SLOT은 표에서 'GAIN_ / SLOT' 두 줄로 나뉘어 있다.
 pinmap:

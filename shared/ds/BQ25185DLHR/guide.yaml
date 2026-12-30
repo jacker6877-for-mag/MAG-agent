@@ -1,0 +1,143 @@
+# BQ25185DLHR 설계 지침 판독 기록 (guide, 2026-12-30~31). 지침은 ref.yaml의 guidelines에 있다.
+mpn: BQ25185DLHR
+date: "2026-12-31"
+documents:
+  - {id: ds, title: "BQ25185 1-Cell, 1A Standalone Linear Battery Charger With Power Path, Factory Mode, and Battery Tracking VINDPM datasheet (SLUSF65B, Rev. B, 2026-08)", url: "https://www.ti.com/lit/gpn/bq25185", kind: datasheet, status: used, why: "부품 데이터시트 (제품 페이지 Technical documentation 1번)", sha256: c73ed7d63e6532bb05e26df30edd37c6ac2de310c1222a84a77625e15e133684}
+  - {id: ts_an, title: "Designing the TS Pin Network for Battery Chargers with Current-Based Battery NTC Temperature Sensing (SPVA059, 2026-06)", url: "https://www.ti.com/lit/pdf/spva059", kind: app_note, status: used, why: "전류 바이어스 TS 핀(이 부품과 같은 방식)의 NTC 보상 저항 설계법 — 데이터시트 p18 '다른 NTC면 보상 저항' 지침의 상세", sha256: d8d04c5167097fcce7863aaa1bdc0b3f7d4c2266483a754023f86bd9e81ddb28}
+  - {id: vindpm_ab, title: "Using Battery Tracking VINDPM to Make the Most of Solar and High-Impedance Power Sources (SLUAAX4, 2025-03)", url: "https://www.ti.com/lit/pdf/sluaax4", kind: app_note, status: used, why: "이 부품(BQ25185)으로 고임피던스 입력을 충전한 예와 충전 전류 설정 권장", sha256: 5fb162805ad86fe5c90fc172666ab2f42133d8ff570682a342b981bdf5e35783}
+  - {id: doc_ssz, title: "BQ25185EVM EU Declaration of Conformity (DoC) (SSZQRK3, 2023-10)", url: "https://www.ti.com/lit/pdf/SSZQRK3", kind: other, status: not_relevant, why: "EVM의 EU 적합성 선언서(인증 문서). 부품 설계·배치 내용 없음"}
+  - {id: evm, title: "EVM User's Guide: BQ25185EVM, BQ25185 Evaluation Module (SLUUCS1, 2023-10)", url: "https://www.ti.com/lit/pdf/sluucs1", kind: evm_guide, status: used, why: "제품 페이지 Design kits & EVMs의 BQ25185EVM 설명서 — 회로도 주석·배치 그림·권장 동작 조건", sha256: 32e0bf9cecddb220242ae5d93ac99f88809e8b46910798ec64df065626f91ee6}
+outline: {ds: bookmarks, ts_an: bookmarks, vindpm_ab: none, evm: bookmarks}
+sections:
+  # ---- ds (SLUSF65B)
+  - {doc: ds, title: "1 Features", page: 1, end: 1, verdict: none, ids: []}
+  - {doc: ds, title: "2 Applications", page: 1, end: 1, verdict: none, ids: []}
+  - {doc: ds, title: "3 Description", page: 1, end: 2, verdict: none, ids: []}
+  - {doc: ds, title: "Table of Contents", page: 3, end: 3, verdict: none, ids: []}
+  - {doc: ds, title: "4 Pin Configuration and Functions", page: 4, end: 4, verdict: guidelines, ids: [cin_min, csys_min, csys_eff_min, cbat_min, layout_gnd_plane, stat_pullup_r, stat_pullup_v_typ, stat_pullup_v_max, stat_float, iset_rc_low_current, iset_one_resistor, ce_active_low, tsmr_factory_mode]}
+  - {doc: ds, title: "5 Specifications", page: 5, end: 5, verdict: none, ids: []}
+  - {doc: ds, title: "5.1 Absolute Maximum Ratings", page: 5, end: 5, verdict: none, ids: []}
+  - {doc: ds, title: "5.2 ESD Ratings", page: 5, end: 5, verdict: none, ids: []}
+  - {doc: ds, title: "5.3 Thermal Information", page: 5, end: 5, verdict: none, ids: []}
+  - {doc: ds, title: "5.4 Recommended Operating Conditions", page: 5, end: 5, verdict: none, ids: []}
+  - {doc: ds, title: "5.5 Electrical Characteristics", page: 6, end: 7, verdict: none, ids: []}
+  - {doc: ds, title: "5.6 Timing Requirements", page: 8, end: 8, verdict: none, ids: []}
+  - {doc: ds, title: "5.7 Typical Characteristics", page: 9, end: 9, verdict: none, ids: []}
+  - {doc: ds, title: "6 Detailed Description", page: 10, end: 10, verdict: guidelines, ids: [iset_short, iset_open, iset_resistor_tol, iset_formula, iset_rc_below_50ma, iset_monitor, bsup_vbat_above_buvlo, vsys_tracking, ilim_vset_detect_ce, ilim_vset_open, ilim_vset_short, rmap_open, rmap_130, rmap_100, rmap_75, rmap_56, rmap_43, rmap_33, rmap_24, rmap_18, rmap_13, rmap_9_1, rmap_6_8, rmap_5_1, rmap_3_6, rmap_2_4, rmap_short, batocp_hiccup, sys_ovp_rising, sys_ovp_falling, thermal_budget, safety_timer_clear, factory_mode_wake, tsmr_factory_mode, ts_fault_suspend, ntc_r25, ntc_beta, ntc_other, ts_unused, stat_float, stat_no_battery, stat_state_table]}
+  - {doc: ds, title: "6.1 Overview", page: 10, end: 10, verdict: guidelines, ids: [iset_short, iset_open, iset_resistor_tol, iset_formula, iset_rc_below_50ma, iset_monitor]}
+  - {doc: ds, title: "6.1.1 Battery Charging Process", page: 10, end: 10, verdict: guidelines, ids: [iset_short, iset_open, iset_resistor_tol, iset_formula, iset_rc_below_50ma, iset_monitor]}
+  - {doc: ds, title: "6.1.1.1 Trickle Charge", page: 11, end: 11, verdict: none, ids: []}
+  - {doc: ds, title: "6.1.1.2 Precharge", page: 12, end: 12, verdict: none, ids: []}
+  - {doc: ds, title: "6.1.1.3 Fast Charge", page: 12, end: 12, verdict: none, ids: []}
+  - {doc: ds, title: "6.1.1.4 ISET Pin Detection", page: 12, end: 12, verdict: guidelines, ids: [iset_short, iset_open, iset_resistor_tol, iset_formula, iset_rc_below_50ma, iset_monitor]}
+  - {doc: ds, title: "6.1.1.5 Termination", page: 12, end: 13, verdict: none, ids: []}
+  - {doc: ds, title: "6.2 Functional Block Diagram", page: 14, end: 14, verdict: none, ids: []}
+  - {doc: ds, title: "6.3 Feature Description", page: 14, end: 14, verdict: guidelines, ids: [bsup_vbat_above_buvlo, vsys_tracking, ilim_vset_detect_ce, ilim_vset_open, ilim_vset_short, rmap_open, rmap_130, rmap_100, rmap_75, rmap_56, rmap_43, rmap_33, rmap_24, rmap_18, rmap_13, rmap_9_1, rmap_6_8, rmap_5_1, rmap_3_6, rmap_2_4, rmap_short, batocp_hiccup, sys_ovp_rising, sys_ovp_falling, thermal_budget, safety_timer_clear, factory_mode_wake, tsmr_factory_mode, ts_fault_suspend, ntc_r25, ntc_beta, ntc_other, ts_unused, stat_float, stat_no_battery, stat_state_table]}
+  - {doc: ds, title: "6.3.1 Input Voltage Based Dynamic Power Management (VINDPM)", page: 14, end: 14, verdict: none, ids: []}
+  - {doc: ds, title: "6.3.2 Dynamic Power Path Management Mode (DPPM)", page: 14, end: 14, verdict: none, ids: []}
+  - {doc: ds, title: "6.3.3 Battery Supplement Mode", page: 15, end: 15, verdict: guidelines, ids: [bsup_vbat_above_buvlo]}
+  - {doc: ds, title: "6.3.4 Sleep Mode", page: 15, end: 15, verdict: none, ids: []}
+  - {doc: ds, title: "6.3.5 SYS Regulation", page: 15, end: 15, verdict: guidelines, ids: [vsys_tracking]}
+  - {doc: ds, title: "6.3.6 ILIM/VSET Control", page: 15, end: 15, verdict: guidelines, ids: [ilim_vset_detect_ce, ilim_vset_open, ilim_vset_short, rmap_open, rmap_130, rmap_100, rmap_75, rmap_56, rmap_43, rmap_33, rmap_24, rmap_18, rmap_13, rmap_9_1, rmap_6_8, rmap_5_1, rmap_3_6, rmap_2_4, rmap_short]}
+  - {doc: ds, title: "6.3.7 Protection Mechanisms", page: 16, end: 16, verdict: guidelines, ids: [batocp_hiccup, sys_ovp_rising, sys_ovp_falling, thermal_budget, safety_timer_clear]}
+  - {doc: ds, title: "6.3.7.1 Input Overvoltage Protection", page: 16, end: 16, verdict: none, ids: []}
+  - {doc: ds, title: "6.3.7.2 Battery Undervoltage Lockout", page: 16, end: 16, verdict: none, ids: []}
+  - {doc: ds, title: "6.3.7.3 Battery Overcurrent Protection", page: 16, end: 16, verdict: guidelines, ids: [batocp_hiccup]}
+  - {doc: ds, title: "6.3.7.4 System Overvoltage Protection", page: 16, end: 16, verdict: guidelines, ids: [sys_ovp_rising, sys_ovp_falling]}
+  - {doc: ds, title: "6.3.7.5 System Short Protection", page: 17, end: 17, verdict: none, ids: []}
+  - {doc: ds, title: "6.3.7.6 Thermal Protection and Thermal Regulation", page: 17, end: 17, verdict: guidelines, ids: [thermal_budget]}
+  - {doc: ds, title: "6.3.7.7 Safety Timer", page: 17, end: 17, verdict: guidelines, ids: [safety_timer_clear]}
+  - {doc: ds, title: "6.3.8 Pushbutton Long Press Function", page: 17, end: 17, verdict: guidelines, ids: [factory_mode_wake, tsmr_factory_mode]}
+  - {doc: ds, title: "6.3.9 External NTC Monitoring (TS)", page: 18, end: 18, verdict: guidelines, ids: [ts_fault_suspend, ntc_r25, ntc_beta, ntc_other, ts_unused]}
+  - {doc: ds, title: "6.3.9.1 TS Biasing and Function", page: 18, end: 18, verdict: guidelines, ids: [ts_fault_suspend, ntc_r25, ntc_beta, ntc_other, ts_unused]}
+  - {doc: ds, title: "6.3.10 Status Pins", page: 18, end: 18, verdict: guidelines, ids: [stat_float, stat_no_battery, stat_state_table]}
+  - {doc: ds, title: "6.4 Device Functional Modes", page: 19, end: 19, verdict: none, ids: []}
+  - {doc: ds, title: "7 Application and Implementation", page: 20, end: 20, verdict: guidelines, ids: [r_ilim_design, r_iset_design, cap_dielectric, cap_voltage_rating, cap_eff_min, csys_range, cbat_range, cin_range, vin_supply_range, vbat_min_operation, layout_caps_close, layout_gnd_plane, layout_button_gnd, layout_trace_width, layout_example_fig]}
+  - {doc: ds, title: "7.1 Application Information", page: 20, end: 20, verdict: none, ids: []}
+  - {doc: ds, title: "7.2 Typical Application", page: 20, end: 20, verdict: guidelines, ids: [r_ilim_design, r_iset_design, cap_dielectric, cap_voltage_rating, cap_eff_min, csys_range, cbat_range, cin_range]}
+  - {doc: ds, title: "7.2.1 Design Requirements", page: 20, end: 20, verdict: none, ids: []}
+  - {doc: ds, title: "7.2.2 Detailed Design Procedure", page: 21, end: 21, verdict: guidelines, ids: [r_ilim_design, r_iset_design, cap_dielectric, cap_voltage_rating, cap_eff_min, csys_range, cbat_range, cin_range]}
+  - {doc: ds, title: "7.2.2.1 Input Current and Battery Regulation Voltage - ILIM/VSET", page: 21, end: 21, verdict: guidelines, ids: [r_ilim_design]}
+  - {doc: ds, title: "7.2.2.2 Fast Charge Current- ISET", page: 21, end: 21, verdict: guidelines, ids: [r_iset_design]}
+  - {doc: ds, title: "7.2.2.3 Recommended Passive Components", page: 21, end: 21, verdict: guidelines, ids: [cap_dielectric, cap_voltage_rating, cap_eff_min, csys_range, cbat_range, cin_range]}
+  - {doc: ds, title: "7.2.3 Application Curves", page: 21, end: 22, verdict: none, ids: []}
+  - {doc: ds, title: "7.3 Power Supply Recommendations", page: 23, end: 23, verdict: guidelines, ids: [vin_supply_range, vbat_min_operation]}
+  - {doc: ds, title: "7.4 Layout", page: 23, end: 23, verdict: guidelines, ids: [layout_caps_close, layout_gnd_plane, layout_button_gnd, layout_trace_width, layout_example_fig]}
+  - {doc: ds, title: "7.4.1 Layout Guidelines", page: 23, end: 23, verdict: guidelines, ids: [layout_caps_close, layout_gnd_plane, layout_button_gnd, layout_trace_width]}
+  - {doc: ds, title: "7.4.2 Layout Example", page: 23, end: 23, verdict: guidelines, ids: [layout_example_fig]}
+  - {doc: ds, title: "8 Device and Documentation Support", page: 24, end: 24, verdict: none, ids: []}
+  - {doc: ds, title: "8.1 Device Support", page: 24, end: 24, verdict: none, ids: []}
+  - {doc: ds, title: "8.1.1 Third-Party Products Disclaimer", page: 24, end: 24, verdict: none, ids: []}
+  - {doc: ds, title: "8.2 Receiving Notification of Documentation Updates", page: 24, end: 24, verdict: none, ids: []}
+  - {doc: ds, title: "8.3 Support Resources", page: 24, end: 24, verdict: none, ids: []}
+  - {doc: ds, title: "8.4 Trademarks", page: 24, end: 24, verdict: none, ids: []}
+  - {doc: ds, title: "8.5 Electrostatic Discharge Caution", page: 24, end: 24, verdict: none, ids: []}
+  - {doc: ds, title: "8.6 Glossary", page: 24, end: 24, verdict: none, ids: []}
+  - {doc: ds, title: "9 Revision History", page: 24, end: 24, verdict: none, ids: []}
+  - {doc: ds, title: "10 Mechanical, Packaging, and Orderable Information", page: 25, end: 32, verdict: guidelines, ids: [pad_soldered, pad_via_fill, pad_via_location, land_nsmd, stencil_pad]}
+  # ---- ts_an (SPVA059)
+  - {doc: ts_an, title: "Table of Contents", page: 1, end: 1, verdict: none, ids: []}
+  - {doc: ts_an, title: "Trademarks", page: 1, end: 1, verdict: none, ids: []}
+  - {doc: ts_an, title: "1 Introduction", page: 2, end: 2, verdict: guidelines, ids: [ts_an_compensation]}
+  - {doc: ts_an, title: "2 Design Procedure", page: 3, end: 3, verdict: guidelines, ids: [ts_an_compensation, ts_an_verify]}
+  - {doc: ts_an, title: "2.1 Step-by-Step Calculation Method", page: 3, end: 3, verdict: guidelines, ids: [ts_an_compensation, ts_an_verify]}
+  - {doc: ts_an, title: "3 Design Examples", page: 4, end: 4, verdict: none, ids: []}
+  - {doc: ts_an, title: "3.1 Example 1: BQ25190 with Standard NTC Beta Value, 10°C to 45°C", page: 4, end: 4, verdict: none, ids: []}
+  - {doc: ts_an, title: "3.2 Example 2: BQ25188 with Different NTC Beta Value, 0°C to 45°C", page: 5, end: 5, verdict: none, ids: []}
+  - {doc: ts_an, title: "3.3 Example 3: BQ25170 with Standard NTC Beta Value, -10°C to 60°C", page: 6, end: 6, verdict: none, ids: []}
+  - {doc: ts_an, title: "4 Error Analysis", page: 7, end: 7, verdict: guidelines, ids: [ts_an_worst_case]}
+  - {doc: ts_an, title: "4.1 Worst-Case Analysis Method", page: 7, end: 8, verdict: guidelines, ids: [ts_an_worst_case]}
+  - {doc: ts_an, title: "4.2 Example: Worst-Case Error Analysis for BQ25190, 10°C to 45°C", page: 9, end: 9, verdict: none, ids: []}
+  - {doc: ts_an, title: "5 NTC Thermistor Modeling", page: 10, end: 10, verdict: guidelines, ids: [ts_an_beta_range]}
+  - {doc: ts_an, title: "6 Summary", page: 11, end: 11, verdict: guidelines, ids: [ts_an_rt_table]}
+  - {doc: ts_an, title: "7 References", page: 11, end: 12, verdict: none, ids: []}
+  # ---- vindpm_ab (SLUAAX4, 절 목록 없음 → 쪽 단위)
+  - {doc: vindpm_ab, title: "p.1", page: 1, end: 1, verdict: guidelines, ids: [vindpm_hiz_ichg]}
+  - {doc: vindpm_ab, title: "p.2", page: 2, end: 2, verdict: none, ids: []}
+  - {doc: vindpm_ab, title: "p.3", page: 3, end: 3, verdict: none, ids: []}
+  - {doc: vindpm_ab, title: "p.4", page: 4, end: 4, verdict: none, ids: []}
+  # ---- evm (SLUUCS1)
+  - {doc: evm, title: "Description", page: 1, end: 1, verdict: none, ids: []}
+  - {doc: evm, title: "Features", page: 1, end: 1, verdict: none, ids: []}
+  - {doc: evm, title: "1 Evaluation Model Overview", page: 2, end: 2, verdict: none, ids: []}
+  - {doc: evm, title: "1.1 Introduction", page: 2, end: 2, verdict: none, ids: []}
+  - {doc: evm, title: "1.2 Kit Contents", page: 2, end: 2, verdict: none, ids: []}
+  - {doc: evm, title: "1.3 Specifications", page: 2, end: 2, verdict: none, ids: []}
+  - {doc: evm, title: "1.4 Device Information", page: 2, end: 2, verdict: none, ids: []}
+  - {doc: evm, title: "2 Hardware", page: 2, end: 2, verdict: guidelines, ids: [evm_vin_recommended, evm_vin_range, evm_ta_range]}
+  - {doc: evm, title: "2.1 EVM Setup", page: 2, end: 2, verdict: guidelines, ids: [evm_vin_recommended, evm_vin_range, evm_ta_range]}
+  - {doc: evm, title: "2.2 EVM Connectors and Test Points", page: 3, end: 3, verdict: none, ids: []}
+  - {doc: evm, title: "3 Testing Procedures", page: 4, end: 4, verdict: guidelines, ids: [evm_vset_new_cycle, iset_formula]}
+  - {doc: evm, title: "3.1 Equipment", page: 4, end: 4, verdict: none, ids: []}
+  - {doc: evm, title: "3.2 Charge Mode", page: 4, end: 4, verdict: guidelines, ids: [evm_vset_new_cycle, iset_formula]}
+  - {doc: evm, title: "3.3 Factory Mode Entry and Exit", page: 5, end: 5, verdict: none, ids: []}
+  - {doc: evm, title: "4 Hardware Design Files", page: 6, end: 6, verdict: guidelines, ids: [evm_iset_close, evm_layout_fig]}
+  - {doc: evm, title: "4.1 Schematics", page: 7, end: 7, verdict: guidelines, ids: [evm_iset_close]}
+  - {doc: evm, title: "4.2 Layout", page: 8, end: 9, verdict: guidelines, ids: [evm_layout_fig]}
+  - {doc: evm, title: "4.3 Bill of Materials", page: 10, end: 12, verdict: none, ids: []}
+  - {doc: evm, title: "5 Additional Information", page: 13, end: 13, verdict: none, ids: []}
+  - {doc: evm, title: "5.1 Trademarks", page: 13, end: 13, verdict: none, ids: []}
+  - {doc: evm, title: "6 Revision History", page: 13, end: 13, verdict: none, ids: []}
+  - {doc: evm, title: "STANDARD TERMS FOR EVALUATION MODULES", page: 14, end: 19, verdict: none, ids: []}
+figures:
+  - {id: fig7_9_layout, doc: ds, page: 23, box: [50, 250, 560, 532], guideline: layout_example_fig}
+  - {id: evm_fig4_2_layout, doc: evm, page: 8, box: [79, 96, 537, 468], guideline: evm_layout_fig}
+  - {id: evm_fig4_1_iset, doc: evm, page: 7, box: [47, 337, 149, 485], guideline: evm_iset_close}
+changes: []
+codex:
+  status: done
+  req_id: R-20261231-0001
+  date: "2026-12-31"
+  only_guide: 67
+  only_codex: 3
+  multi: 0
+  note: "Codex는 ds·evm·ts_an·vindpm_ab를 모두 쪽마다 열었으나(codex 로그) 지침은 ds에서만 19개 냈다. c17(p30 비아 위치)은 새 지침 pad_via_location으로 더함"
+  kept:
+    - {guide: [csys_min], codex: [c3], note: "ds p4 SYS 핀 설명 한 문장에 '10µF 이상'과 'SYS·GND 핀에 가깝게'가 함께 있다. csys_min 글에 둘 다 있고 check near [CSYS]/[SYS, GND]로 잰다 — 인용 구간만 달라 짝이 안 됨"}
+    - {guide: [layout_gnd_plane], codex: [c5], note: "ds p4 GND 핀 'Connect to the ground plane of the circuit.'은 p23 layout_gnd_plane과 같은 요구. p4 절 ids에 layout_gnd_plane을 넣어 둠"}
+    - {guide: [cin_min, csys_eff_min, cbat_min, iset_one_resistor, iset_rc_below_50ma, ts_unused, layout_caps_close, layout_gnd_plane, layout_button_gnd, layout_trace_width, cap_dielectric, cap_voltage_rating, cin_range, pad_soldered, pad_via_fill, layout_example_fig], codex: [c1, c2, c4, c6, c7, c8, c9, c10, c11, c12, c13, c14, c15, c16, c18, c19], note: "class 차이: Codex가 class 칸에 목록 밖 값(place·plane·route·width·mech·via·sch·figure)을 씀. check.kind 차이: 회로 단계(sch)만인 값 지침에 Codex는 manual을 달았으나 sch만인 지침은 check가 필요 없다"}
+    - {guide: [layout_button_gnd], codex: [c11], note: "ds p23: 누름 단추가 전형 회로 parts에 없어 near의 part_role을 정할 수 없음 → manual 유지"}
+    - {guide: [layout_gnd_plane, cap_dielectric, pad_soldered, pad_via_fill], codex: [c10, c13, c16, c18], note: "stage 차이: 접지면(p23)은 배선 단계, X7R/X5R 선택(p21)은 회로 단계도 포함, 열 패드 납땜·비아(p29·p30)는 풋프린트·배선 사항이라 기구(mech)가 아님"}
+    - {guide: [iset_rc_below_50ma, ts_unused, cap_voltage_rating], codex: [c7, c8, c14], note: "수치 칸: p12 'using 50pF capacitance'는 권장 값(typ 50), p18 'connect a 10kΩ resistor'는 정해진 값(typ 10), p21 '25V rated capacitors'는 정격 하한(min 25). Codex는 셋 다 max"}
+    - {guide: [stat_pullup_r, stat_pullup_v_typ, stat_pullup_v_max, stat_float, iset_rc_low_current, ce_active_low, tsmr_factory_mode, iset_resistor_tol, iset_open, iset_short, iset_formula, iset_monitor, bsup_vbat_above_buvlo, vsys_tracking, ilim_vset_open, ilim_vset_short, ilim_vset_detect_ce, rmap_open, rmap_130, rmap_100, rmap_75, rmap_56, rmap_43, rmap_33, rmap_24, rmap_18, rmap_13, rmap_9_1, rmap_6_8, rmap_5_1, rmap_3_6, rmap_2_4, rmap_short, batocp_hiccup, sys_ovp_rising, sys_ovp_falling, thermal_budget, safety_timer_clear, factory_mode_wake, ntc_r25, ntc_beta, ntc_other, ts_fault_suspend, stat_no_battery, stat_state_table, r_ilim_design, r_iset_design, cap_eff_min, csys_range, cbat_range, vin_supply_range, vbat_min_operation, land_nsmd, stencil_pad], codex: [], note: "ds p4·p12·p15~19·p21·p23·p29~31: Codex가 같은 쪽을 읽고도 내지 않은 지침. 모두 그 쪽 text에 인용문이 있고(lint 대조 통과) 요구·권장·설정 표·보호 동작 문장이라 유지"}
+    - {guide: [evm_vin_range, evm_ta_range, evm_vin_recommended, evm_vset_new_cycle, evm_iset_close, evm_layout_fig, ts_an_compensation, ts_an_verify, ts_an_worst_case, ts_an_beta_range, ts_an_rt_table, vindpm_hiz_ichg], codex: [], note: "evm p2~8·ts_an p3~11·vindpm_ab p1: Codex가 쪽을 열었으나 지침 0개. ts_an은 'it is best', 'should be analyzed', 'should be considered', 'use the NTC R-T table' 권장 문장, evm_iset_close는 회로도 그림 속 글(글자 층 없음)이라 text로는 읽히지 않음. 유지"}

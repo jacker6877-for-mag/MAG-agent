@@ -7,6 +7,8 @@
 #     그래서 typical.parts의 RILIM에는 값을 두지 않았다(그림의 5kΩ은 쓰지 않는다). 본문 값은 확인용 지침 r_ilim_design·r_iset_design.
 #   - 7.2.1(p20)은 "design example in Figure 9-1"이라고 적지만 이 판에서 그림 번호는 7-1이다(절 번호가 한 단계씩 밀린 개정 흔적).
 #   - 권장 동작 조건 VIN 2.7~5.5V(p5)와 7.3절 3.3V~18V(p23)·VIN_OP 3.6~18V(p6)·EVM 표 2-2 3.3~18V가 다르다. 지침 vin_supply_range에 p23 값을 적었다.
+# 2026-12-30 guide: 문서 조사·절 단위 판독으로 지침을 더함(guide.yaml에 문서 목록·절 판정). 기존 지침은 id·글·quote를 바꾸지 않고 stage만 더했다.
+# 2026-12-31 guide: Codex 대조(codex.guide R-20261231-0001) 뒤 p30 열 패드 비아 위치 지침(pad_via_location)을 더했다.
 mpn: BQ25185DLHR
 documents:
   - id: ds
@@ -25,11 +27,28 @@ documents:
     url: https://www.ti.com/lit/pdf/sluucs1
     retrieved: "2026-12-26"
     note: "projects/interview-test/02-PCB/_temp/parts-ref-trial/docs/ 에 받음(커밋 안 함). 회로도·BOM 쪽(p7~)은 그림이라 글자로 읽히지 않아 옮기지 않았다. 권장 동작 조건 표 2-2와 J1 설명만 지침으로 옮김"
+  - id: ts_an
+    kind: app_note
+    title: "Designing the TS Pin Network for Battery Chargers with Current-Based Battery NTC Temperature Sensing (SPVA059, 2026-06)"
+    file: spva059.pdf
+    sha256: d8d04c5167097fcce7863aaa1bdc0b3f7d4c2266483a754023f86bd9e81ddb28
+    url: https://www.ti.com/lit/pdf/spva059
+    retrieved: "2026-12-30"
+  - id: vindpm_ab
+    kind: app_note
+    title: "Using Battery Tracking VINDPM to Make the Most of Solar and High-Impedance Power Sources (SLUAAX4, 2025-03)"
+    file: sluaax4.pdf
+    sha256: 5fb162805ad86fe5c90fc172666ab2f42133d8ff570682a342b981bdf5e35783
+    url: https://www.ti.com/lit/pdf/sluaax4
+    retrieved: "2026-12-30"
 searched: >-
   2026-12-26 웹 검색 2회. ① "BQ25185EVM user's guide TI" → SLUUCS1(ti.com/lit/pdf/sluucs1)을 찾아 fetch로 받고 extract를 돌림
   (19쪽, 표준 절은 Recommended Operating Conditions 하나). ② "BQ25185 application note site:ti.com" → 이 부품 전용 응용 노트는 없음.
   결과는 데이터시트(SLUSF65·SLUSF65A HTML 판, 일본어 판), 제품 페이지, EVM 설명서뿐. 데이터시트가 가리키는 일반 열 지표 응용 노트
   (Semiconductor and IC Package Thermal Metrics, 부품 전용 아님)는 받지 않았다. 제품 페이지 Tech Docs 탭은 열어 보지 않았다.
+  2026-12-30 guide: 제품 페이지(ti.com/product/BQ25185) Technical documentation 4건과 EVM 설명서를 확인했다 — 데이터시트, SPVA059(TS 핀 보상 저항 설계),
+  SLUAAX4(배터리 추종 VINDPM과 고임피던스 입력), SSZQRK3(EVM 적합성 선언서, 지침 없음), SLUUCS1(EVM). SPVA059·SLUAAX4를 받아 절마다 읽고 지침을 더했다.
+  데이터시트 패키지 주석이 가리키는 SLUA271(QFN/SON 실장)은 제품 페이지 목록에 없어 받지 않았다.
 typical:
   - id: fig7_1
     doc: ds
@@ -67,6 +86,7 @@ guidelines:
     min: 1
     unit: uF
     source: {doc: ds, page: 4, quote: "Bypass IN to GND with at least 1µF of capacitance using a ceramic capacitor."}
+    stage: [sch]
   - id: csys_min
     class: rail
     text: "SYS–GND에 10µF 이상 세라믹 캐패시터, SYS·GND 핀에 최대한 가깝게"
@@ -83,6 +103,7 @@ guidelines:
     min: 1
     unit: uF
     source: {doc: ds, page: 4, quote: "at least 1µF of capacitance after DC bias derating"}
+    stage: [sch]
   - id: cbat_min
     class: rail
     text: "BAT–GND에 세라믹 캐패시터로 1µF 이상"
@@ -90,6 +111,7 @@ guidelines:
     min: 1
     unit: uF
     source: {doc: ds, page: 4, quote: "Bypass BAT to GND with at least 1µF of capacitance using a ceramic capacitor."}
+    stage: [sch]
   - id: stat_pullup_r
     class: signal
     text: "STAT1·STAT2 풀업 저항 1kΩ~20kΩ"
@@ -98,6 +120,7 @@ guidelines:
     max: 20
     unit: "kΩ"
     source: {doc: ds, page: 4, quote: "Can be pulled up with a 1kΩ to 20kΩ resistor."}
+    stage: [sch]
   - id: stat_pullup_v_typ
     class: signal
     text: "STAT 풀업 전압 전형 1.8V"
@@ -105,6 +128,7 @@ guidelines:
     typ: 1.8
     unit: V
     source: {doc: ds, page: 4, quote: "Typical pull-up voltage = 1.8V."}
+    stage: [sch]
   - id: stat_pullup_v_max
     class: rating
     text: "STAT 풀업 전압 최대 5V"
@@ -112,26 +136,32 @@ guidelines:
     max: 5
     unit: V
     source: {doc: ds, page: 4, quote: "Maximum pull-up voltage = 5V."}
+    stage: [sch]
   - id: stat_float
     class: signal
     text: "STAT1·STAT2는 쓰지 않으면 떠 있어도 됨"
     source: {doc: ds, page: 4, quote: "Can be left floating if unused."}
+    stage: [sch]
   - id: iset_rc_low_current
     class: setting
     text: "충전 전류가 낮으면 ISET에 RC 권장, ISET 핀에는 저항 하나만 쓰는 것이 좋음"
     source: {doc: ds, page: 4, quote: "An RC is recommended for low charge current values."}
+    stage: [sch]
   - id: iset_one_resistor
     class: setting
     text: "ISET 핀에는 저항 하나만 쓰는 것이 좋음"
     source: {doc: ds, page: 4, quote: "Using only one resistor on the ISET pin is preferred."}
+    stage: [sch]
   - id: ce_active_low
     class: setting
     text: "CE 낮음 = 충전 허용, 높음 = 충전 금지"
     source: {doc: ds, page: 4, quote: "Connect CE to a low logic level to enable charging."}
+    stage: [sch]
   - id: tsmr_factory_mode
     class: setting
     text: "TS/MR을 tLPRESS보다 오래 낮게 잡으면 factory mode"
     source: {doc: ds, page: 4, quote: "must be held low for longer than tLPRESS to enter factory mode"}
+    stage: [sch]
   # ---- 6.1.1.4 ISET (p12)
   - id: iset_resistor_tol
     class: setting
@@ -140,6 +170,7 @@ guidelines:
     max: 1
     unit: "%"
     source: {doc: ds, page: 12, quote: "(±1% or better recommended to minimize charge current error)"}
+    stage: [sch]
   - id: iset_rc_below_50ma
     class: setting
     text: "충전 전류 50mA 미만이면 ISET에 50pF RC 추가 권장"
@@ -147,6 +178,7 @@ guidelines:
     typ: 50
     unit: pF
     source: {doc: ds, page: 12, quote: "For charge currents below 50mA, an extra RC circuit using 50pF capacitance"}
+    stage: [sch]
   - id: iset_open
     class: protection
     text: "ISET이 열려 있으면 약 1.5mA의 아주 낮은 전류로 충전"
@@ -154,10 +186,12 @@ guidelines:
     typ: 1.5
     unit: mA
     source: {doc: ds, page: 12, quote: "the charger charges with a very low charging current on the order of 1.5mA"}
+    stage: [sch]
   - id: iset_short
     class: protection
     text: "시작 때 ISET 단락(RISET < RISET_SHORT)이면 VIN 또는 CE를 토글할 때까지 고장 상태"
     source: {doc: ds, page: 12, quote: "If a short is detected, the charger remains in the fault state until VIN or the"}
+    stage: [sch]
   - id: iset_formula
     class: setting
     text: "충전 전류 ICHG = KISET / RISET (KISET 전형 300AΩ)"
@@ -165,7 +199,18 @@ guidelines:
     typ: 300
     unit: "AΩ"
     source: {doc: ds, page: 12, quote: "Electrical Characteristics table (typically 300AΩ)"}
-  # ---- 6.3.5·6.3.6 SYS·ILIM/VSET (p15)
+    stage: [sch]
+  - id: iset_monitor
+    class: signal
+    text: "ICHG 조정 중이 아닐 때 ISET 핀 전압으로 소자 전류를 감시할 수 있음: ICHG = KISET × VISET / RISET (식 2)"
+    source: {doc: ds, page: 12, quote: "The ISET pin can also be used to monitor device current"}
+    stage: [sch]
+  # ---- 6.3.3·6.3.5·6.3.6 보충 모드·SYS·ILIM/VSET (p15)
+  - id: bsup_vbat_above_buvlo
+    class: power
+    text: "배터리가 입력을 보충(supplement mode)하려면 VBAT가 VBUVLO보다 높아야 함"
+    source: {doc: ds, page: 15, quote: "Battery voltage must be higher than the battery undervoltage lockout threshold"}
+    stage: [sch]
   - id: vsys_tracking
     class: rail
     text: "VBATREG 설정이 4.3V보다 높으면 SYS는 배터리 추종 모드: VSYS = VBAT + 225mV (VBAT < 3.6V이면 VMINSYS)"
@@ -173,6 +218,7 @@ guidelines:
     typ: 225
     unit: mV
     source: {doc: ds, page: 15, quote: "VSYS is regulated to 225mV above the battery voltage"}
+    stage: [sch]
   - id: ilim_vset_open
     class: protection
     text: "ILIM/VSET이 열려 있으면 충전 금지, SYS는 조정하고 입력 전류는 500mA로 제한"
@@ -180,14 +226,17 @@ guidelines:
     typ: 500
     unit: mA
     source: {doc: ds, page: 15, quote: "continues to regulate the SYS pin and limits the input current to 500mA"}
+    stage: [sch]
   - id: ilim_vset_short
     class: protection
     text: "ILIM/VSET이 단락이면 battery-only mode에 머묾"
     source: {doc: ds, page: 15, quote: "short is detected on the ILIM/VSET pin, the device stays in battery-only mode."}
+    stage: [sch]
   - id: ilim_vset_detect_ce
     class: startup
     text: "ILIM/VSET 검출 중 충전을 피하려면 TS/MR이 LOW가 아닐 때 CE를 토글"
     source: {doc: ds, page: 15, quote: "Toggle the CE pin when the TS/MR pin is not LOW to avoid charging"}
+    stage: [sch]
   # ---- 표 6-1 ILIM and VBATREG Resistor Map (p16). 세로 병합 칸(VBATREG·VLOWV)은 그림으로 확인. VLOWV는 130~2.4kΩ 전부 3.0V
   - id: rmap_open
     class: setting
@@ -196,6 +245,7 @@ guidelines:
     min: 180
     unit: "kΩ"
     source: {doc: ds, page: 16, quote: "> 180 ILIM500 Charge Disabled"}
+    stage: [sch]
   - id: rmap_130
     class: setting
     text: "130kΩ: ILIM500, VBATREG 4.1V, VLOWV 3.0V"
@@ -203,6 +253,7 @@ guidelines:
     typ: 130
     unit: "kΩ"
     source: {doc: ds, page: 16, quote: "130 ILIM500 4.1 3.0"}
+    stage: [sch]
   - id: rmap_100
     class: setting
     text: "100kΩ: ILIM1100, VBATREG 4.1V"
@@ -210,6 +261,7 @@ guidelines:
     typ: 100
     unit: "kΩ"
     source: {doc: ds, page: 16, quote: "100 ILIM1100"}
+    stage: [sch]
   - id: rmap_75
     class: setting
     text: "75kΩ: ILIM500, VBATREG 4.4V"
@@ -217,6 +269,7 @@ guidelines:
     typ: 75
     unit: "kΩ"
     source: {doc: ds, page: 16, quote: "75 ILIM500 4.4"}
+    stage: [sch]
   - id: rmap_56
     class: setting
     text: "56kΩ: ILIM1100, VBATREG 4.4V"
@@ -224,6 +277,7 @@ guidelines:
     typ: 56
     unit: "kΩ"
     source: {doc: ds, page: 16, quote: "56 ILIM1100"}
+    stage: [sch]
   - id: rmap_43
     class: setting
     text: "43kΩ: ILIM500, VBATREG 4.35V"
@@ -231,6 +285,7 @@ guidelines:
     typ: 43
     unit: "kΩ"
     source: {doc: ds, page: 16, quote: "43 ILIM500 4.35"}
+    stage: [sch]
   - id: rmap_33
     class: setting
     text: "33kΩ: ILIM1100, VBATREG 4.35V"
@@ -238,6 +293,7 @@ guidelines:
     typ: 33
     unit: "kΩ"
     source: {doc: ds, page: 16, quote: "33 ILIM1100"}
+    stage: [sch]
   - id: rmap_24
     class: setting
     text: "24kΩ: ILIM100, VBATREG 4.2V"
@@ -245,6 +301,7 @@ guidelines:
     typ: 24
     unit: "kΩ"
     source: {doc: ds, page: 16, quote: "24 ILIM100 4.2"}
+    stage: [sch]
   - id: rmap_18
     class: setting
     text: "18kΩ: ILIM500, VBATREG 4.2V"
@@ -252,6 +309,7 @@ guidelines:
     typ: 18
     unit: "kΩ"
     source: {doc: ds, page: 16, quote: "18 ILIM500"}
+    stage: [sch]
   - id: rmap_13
     class: setting
     text: "13kΩ: ILIM1100, VBATREG 4.2V"
@@ -259,6 +317,7 @@ guidelines:
     typ: 13
     unit: "kΩ"
     source: {doc: ds, page: 16, quote: "13 ILIM1100"}
+    stage: [sch]
   - id: rmap_9_1
     class: setting
     text: "9.1kΩ: ILIM500, VBATREG 4.05V"
@@ -266,6 +325,7 @@ guidelines:
     typ: 9.1
     unit: "kΩ"
     source: {doc: ds, page: 16, quote: "9.1 ILIM500 4.05"}
+    stage: [sch]
   - id: rmap_6_8
     class: setting
     text: "6.8kΩ: ILIM1100, VBATREG 4.05V"
@@ -273,6 +333,7 @@ guidelines:
     typ: 6.8
     unit: "kΩ"
     source: {doc: ds, page: 16, quote: "6.8 ILIM1100"}
+    stage: [sch]
   - id: rmap_5_1
     class: setting
     text: "5.1kΩ: ILIM1100, VBATREG 3.65V"
@@ -280,6 +341,7 @@ guidelines:
     typ: 5.1
     unit: "kΩ"
     source: {doc: ds, page: 16, quote: "5.1 ILIM1100 3.65"}
+    stage: [sch]
   - id: rmap_3_6
     class: setting
     text: "3.6kΩ: ILIM500, VBATREG 3.6V"
@@ -287,6 +349,7 @@ guidelines:
     typ: 3.6
     unit: "kΩ"
     source: {doc: ds, page: 16, quote: "3.6 ILIM500 3.6"}
+    stage: [sch]
   - id: rmap_2_4
     class: setting
     text: "2.4kΩ: ILIM1100, VBATREG 3.6V"
@@ -294,6 +357,7 @@ guidelines:
     typ: 2.4
     unit: "kΩ"
     source: {doc: ds, page: 16, quote: "2.4 ILIM1100"}
+    stage: [sch]
   - id: rmap_short
     class: setting
     text: "RILIM/VSET < 1.5kΩ: Battery-Only Mode"
@@ -301,7 +365,8 @@ guidelines:
     max: 1.5
     unit: "kΩ"
     source: {doc: ds, page: 16, quote: "< 1.5 Battery-Only Mode"}
-  # ---- 6.3.7 보호 (p16)
+    stage: [sch]
+  # ---- 6.3.7 보호 (p16~17)
   - id: batocp_hiccup
     class: protection
     text: "BATOCP에 걸리면 배터리 방전 FET을 끄고 tREC_SC(250ms) 뒤 다시 켜는 hiccup"
@@ -309,6 +374,7 @@ guidelines:
     typ: 250
     unit: ms
     source: {doc: ds, page: 16, quote: "re-enabling the BATFET tREC_SC (250ms) after being turned off"}
+    stage: [sch]
   - id: sys_ovp_rising
     class: protection
     text: "SYS_OVP_RISING 문턱은 목표 SYS 전압의 104%~106%"
@@ -317,6 +383,7 @@ guidelines:
     max: 106
     unit: "%"
     source: {doc: ds, page: 16, quote: "The SYS_OVP_RISING threshold is 104% to 106% of the target SYS voltage"}
+    stage: [sch]
   - id: sys_ovp_falling
     class: protection
     text: "SYS_OVP_FALLING 문턱은 목표 SYS 전압의 101.5%~103.5%"
@@ -325,7 +392,23 @@ guidelines:
     max: 103.5
     unit: "%"
     source: {doc: ds, page: 16, quote: "threshold is 101.5% to 103.5% of the target SYS voltage"}
-  # ---- 6.3.9·6.3.10 NTC·STAT (p18)
+    stage: [sch]
+  - id: thermal_budget
+    class: budget
+    text: "소자 손실 PDISS = (VIN − VSYS) × IIN + (VSYS − VBAT) × IBAT, TJ = TA + θJA × PDISS로 한계 안인지 확인 (θJA는 보드 배치·층·동박 두께에 크게 좌우)"
+    source: {doc: ds, page: 17, quote: "the power dissipated by the device can be calculated using the following"}
+    stage: [sch]
+  - id: safety_timer_clear
+    class: setting
+    text: "안전 타이머 고장은 CE나 입력 전원을 토글해야 풀림"
+    source: {doc: ds, page: 17, quote: "To clear the safety timer, toggle the CE pin or the input power."}
+    stage: [sch]
+  - id: factory_mode_wake
+    class: setting
+    text: "factory mode는 유효한 VIN을 연결해야만 깨어남 (누름 단추로는 깨울 수 없음)"
+    source: {doc: ds, page: 17, quote: "The pushbutton cannot be used to wake the device from factory mode."}
+    stage: [sch]
+  # ---- 6.3.9·6.3.10 NTC·STAT (p18~19)
   - id: ntc_r25
     class: setting
     text: "TS 기능은 25°C에서 10kΩ NTC 기준"
@@ -333,6 +416,7 @@ guidelines:
     typ: 10
     unit: "kΩ"
     source: {doc: ds, page: 18, quote: "NTC thermistor with a resistance of 10kΩ at 25°C"}
+    stage: [sch]
   - id: ntc_beta
     class: setting
     text: "NTC β(25/85) = 3435K 기준"
@@ -340,10 +424,12 @@ guidelines:
     typ: 3435
     unit: K
     source: {doc: ds, page: 18, quote: "a beta value of β(25/85) = 3435K"}
+    stage: [sch]
   - id: ntc_other
     class: setting
     text: "다른 NTC를 쓰면 TS/MR에 보상 저항이 필요할 수 있음"
     source: {doc: ds, page: 18, quote: "If a different NTC is used, compensating resistors can be required"}
+    stage: [sch]
   - id: ts_unused
     class: setting
     text: "TS 기능이 필요 없으면 TS/MR–GND에 10kΩ 저항"
@@ -351,14 +437,22 @@ guidelines:
     typ: 10
     unit: "kΩ"
     source: {doc: ds, page: 18, quote: "connect a 10kΩ resistor from the TS/MR pin to GND"}
+    stage: [sch]
   - id: ts_fault_suspend
     class: protection
     text: "VTS < VHOT 또는 VTS > VCOLD이면 충전·안전 타이머 정지"
     source: {doc: ds, page: 18, quote: "Charging and safety timers are suspended when VTS < VHOT or VTS > VCOLD."}
+    stage: [sch]
   - id: stat_no_battery
     class: signal
     text: "배터리가 없으면 STAT1은 고정, STAT2는 HIGH·LOW를 오감"
     source: {doc: ds, page: 18, quote: "the STAT2 pin toggles between HIGH and LOW"}
+    stage: [sch]
+  - id: stat_state_table
+    class: signal
+    text: "STAT 상태표(표 6-2): STAT1·STAT2 = HIGH·HIGH 완료·sleep·충전 금지, HIGH·LOW 충전 중, LOW·HIGH 회복 가능 고장, LOW·LOW 회복 불가 고장"
+    source: {doc: ds, page: 19, quote: "Table 6-2. Status Pins State Table"}
+    stage: [sch]
   # ---- 7.2.2 상세 설계 (p21)
   - id: r_ilim_design
     class: setting
@@ -367,6 +461,7 @@ guidelines:
     typ: 18
     unit: "kΩ"
     source: {doc: ds, page: 21, quote: "set the RILIM/VSET resistor to 18kΩ"}
+    stage: [sch]
   - id: r_iset_design
     class: setting
     text: "설계 예(확인용): 충전 전류 300mA에 RISET 1kΩ — 식 KISET/ICHG(iset_formula) 계산값과 같다. 도출 근거는 식"
@@ -374,6 +469,7 @@ guidelines:
     typ: 1
     unit: "kΩ"
     source: {doc: ds, page: 21, quote: "set the RISET resistor to 1kΩ"}
+    stage: [sch]
   - id: cap_dielectric
     class: rail
     text: "입력 디커플링에는 X7R·X5R 저ESR 세라믹, IC의 전원·접지 핀에 최대한 가깝게"
@@ -387,6 +483,7 @@ guidelines:
     min: 25
     unit: V
     source: {doc: ds, page: 21, quote: "TI recommends that 25V rated capacitors are used for the IN and SYS pins"}
+    stage: [sch]
   - id: cap_eff_min
     class: rail
     text: "감소 뒤 최소 캐패시턴스 1µF 초과"
@@ -394,6 +491,7 @@ guidelines:
     min: 1
     unit: uF
     source: {doc: ds, page: 21, quote: "After derating, the minimum capacitance must be greater than 1µF."}
+    stage: [sch]
   - id: csys_range
     class: rail
     text: "SYS 캐패시턴스 MIN 1, NOM 10, MAX 100µF (7.2.2.3 표)"
@@ -403,6 +501,7 @@ guidelines:
     max: 100
     unit: uF
     source: {doc: ds, page: 21, quote: "Capacitance on SYS pin 1 10 100"}
+    stage: [sch]
   - id: cbat_range
     class: rail
     text: "BAT 캐패시턴스 MIN 1, NOM 1µF (MAX '-')"
@@ -411,6 +510,7 @@ guidelines:
     typ: 1
     unit: uF
     source: {doc: ds, page: 21, quote: "Capacitance on BAT pin 1 1 -"}
+    stage: [sch]
   - id: cin_range
     class: rail
     text: "IN 캐패시턴스 MIN 1µF (tVIN_PRESENT > 25ms 조건)"
@@ -418,6 +518,7 @@ guidelines:
     min: 1
     unit: uF
     source: {doc: ds, page: 21, quote: "Capacitance on IN pin (tVIN_PRESENT > 25ms) 1"}
+    stage: [sch]
   # ---- 7.3·7.4 전원·레이아웃 (p23)
   - id: vin_supply_range
     class: rating
@@ -427,6 +528,7 @@ guidelines:
     max: 18
     unit: V
     source: {doc: ds, page: 23, quote: "requires the adapter or IN supply to be between 3.3V and 18V"}
+    stage: [sch]
   - id: vbat_min_operation
     class: rail
     text: "정상 동작에는 배터리 전압이 3.15V 또는 VBUVLO보다 높아야 함"
@@ -434,6 +536,7 @@ guidelines:
     min: 3.15
     unit: V
     source: {doc: ds, page: 23, quote: "The battery voltage must be greater than 3.15V or VBUVLO"}
+    stage: [sch]
   - id: layout_caps_close
     class: rail
     text: "IN·SYS·BAT 캐패시터를 소자에 최대한 가깝게"
@@ -458,6 +561,46 @@ guidelines:
     source: {doc: ds, page: 23, quote: "must be sized appropriately for the maximum charge current"}
     stage: [route]
     check: {kind: width, pin: [IN, SYS, BAT], why: "문서에 선폭 수치가 없음. 최대 충전 전류 기준"}
+  - id: layout_example_fig
+    class: power
+    text: "배치 예(그림 7-9): IN·SYS·BAT 캐패시터(0402)를 각 핀 바로 옆에, 열 패드 가운데 비아 2개로 아래층 GND에, RISET·RILIM/VSET 저항을 해당 핀 옆에"
+    source: {doc: ds, page: 23, quote: "Figure 7-9. Board Layout Example"}
+    stage: [place, route]
+    check: {kind: figure}
+  # ---- 10 패키지 도면 주석 (p29~31)
+  - id: pad_soldered
+    class: power
+    text: "패키지 열 패드는 보드에 납땜 (열·기계 성능)"
+    source: {doc: ds, page: 29, quote: "The package thermal pad must be soldered to the printed circuit board"}
+    stage: [place]
+    check: {kind: manual, why: "풋프린트에 열 패드 랜드(11번)와 페이스트 개구가 있는지 확인. 열 패드는 pinmap에 번호가 없음"}
+  - id: pad_via_fill
+    class: power
+    text: "열 패드 비아는 선택(데이터시트 참조). 비아를 두면 페이스트 아래 비아는 메우거나 막거나 덮음"
+    source: {doc: ds, page: 30, quote: "It is recommended that vias under paste be filled, plugged or tented."}
+    stage: [route]
+    check: {kind: via, why: "열 패드(페이스트 아래) 비아의 메움·막음·덮음 지정 확인"}
+  - id: pad_via_location
+    class: power
+    text: "열 패드 비아를 두면 패키지 예시 보드 레이아웃 도면(p30, 지름 0.2mm 비아 표시)에 그린 자리에 둠"
+    source: {doc: ds, page: 30, quote: "If any vias are implemented, refer to their locations shown"}
+    stage: [route]
+    check: {kind: via, why: "열 패드 비아가 p30 EXAMPLE BOARD LAYOUT 도면의 비아 자리와 맞는지 확인"}
+  - id: land_nsmd
+    class: setting
+    text: "랜드 패턴은 비솔더마스크 정의(NSMD)가 우선"
+    source: {doc: ds, page: 30, quote: "NON SOLDER MASK DEFINED (PREFERRED)"}
+    stage: [place]
+    check: {kind: manual, why: "풋프린트 패드의 솔더 마스크 정의(NSMD) 확인"}
+  - id: stencil_pad
+    class: setting
+    text: "스텐실 예: 0.125mm 두께 기준 노출 패드 인쇄 면적 88%"
+    param: exposed pad paste coverage
+    typ: 88
+    unit: "%"
+    source: {doc: ds, page: 31, quote: "88% PRINTED COVERAGE BY AREA"}
+    stage: [place]
+    check: {kind: manual, why: "풋프린트 열 패드의 페이스트 개구 면적 비율 확인"}
   # ---- EVM 설명서 SLUUCS1
   - id: evm_vin_range
     class: rating
@@ -467,6 +610,7 @@ guidelines:
     max: 18
     unit: V
     source: {doc: evm, page: 3, quote: "VIN Input voltage range 3.3 18 V"}
+    stage: [sch]
   - id: evm_ta_range
     class: rating
     text: "EVM 권장 동작 주위 온도 -40~85°C (표 2-2, 데이터시트 표에는 TA 줄 없음)"
@@ -475,6 +619,7 @@ guidelines:
     max: 85
     unit: "°C"
     source: {doc: evm, page: 3, quote: "Operating ambient temperature range -40 85"}
+    stage: [sch]
   - id: evm_vin_recommended
     class: rating
     text: "EVM 입력 권장 5V, OVP 18.5V, OVP 중 최대 입력 25V (J1 설명)"
@@ -483,6 +628,56 @@ guidelines:
     max: 25
     unit: V
     source: {doc: evm, page: 2, quote: "Recommended voltage is 5 V and OVP is 18.5 V. Max input voltage is 25 V"}
+    stage: [sch]
+  - id: evm_vset_new_cycle
+    class: setting
+    text: "VSET/ILIM 설정은 새 충전 주기가 시작될 때마다(VIN 연결, /CE 낮춤) 다시 읽음 — 저항을 바꾸면 VIN이나 /CE를 다시 토글"
+    source: {doc: evm, page: 5, quote: "change the VSET/ILIM setting each time a new charge cycle is started"}
+    stage: [sch]
+  - id: evm_iset_close
+    class: setting
+    text: "EVM 회로도 주석(그림 4-1 안의 글, 글자 층 없음 — 그림 evm_fig4_1_iset로 확인): ISET 저항(R8, R12)과 RC 캐패시터(C7)를 IC 가까이"
+    source: {doc: evm, page: 7, quote: "Figure 4-1. BQ25185EVM Schematic"}
+    stage: [sch, place]
+    check: {kind: near, part_role: [RISET], pin: [ISET]}
+  - id: evm_layout_fig
+    class: power
+    text: "EVM 배치·배선 그림(그림 4-2~4-7, 위층·아래층·실크) — 배치 참고"
+    source: {doc: evm, page: 8, quote: "Figure 4-4. Top Layer"}
+    stage: [place, route]
+    check: {kind: figure}
+  # ---- 응용 노트 SPVA059 (TS 핀 회로)
+  - id: ts_an_compensation
+    class: setting
+    text: "배터리 NTC가 10kΩ·β(25/85)=3435K가 아니거나 다른 온도 한계가 필요하면 NTC에 직렬 RS·병렬 RP 보상 저항(식 2·3) — COLD·HOT 문턱을 정확히 맞추고 WARM·COOL 문턱은 확인"
+    source: {doc: ts_an, page: 3, quote: "it is best to meet the COLD and HOT thresholds exactly"}
+    stage: [sch]
+  - id: ts_an_verify
+    class: setting
+    text: "고른 RS·RP로 원하는 온도의 RNTC를 넣어 VTS = IBIAS × (RP ∥ (RS + RNTC))(식 4)를 계산해 데이터시트 TS 문턱과 비교"
+    source: {doc: ts_an, page: 3, quote: "Verify the HOT and COLD entry TS thresholds"}
+    stage: [sch]
+  - id: ts_an_worst_case
+    class: setting
+    text: "TS 회로는 NTC R25·β 오차, RS·RP 오차, TS 바이어스 전류·문턱 변동의 최악 조건으로 HOT·COLD 동작 온도를 확인"
+    source: {doc: ts_an, page: 7, quote: "the TS network should be analyzed using worst-case analysis"}
+    stage: [sch]
+  - id: ts_an_beta_range
+    class: setting
+    text: "NTC β는 배터리 충전 온도 범위에 가장 가까운 구간의 값을 씀 (예: 0~60°C면 β(25/85))"
+    source: {doc: ts_an, page: 10, quote: "the beta value range which most closely matches the charging temperature range"}
+    stage: [sch]
+  - id: ts_an_rt_table
+    class: setting
+    text: "NTC 데이터시트에 R-T 표가 있으면 그것으로 계산하고, 없을 때만 β 식으로 근사"
+    source: {doc: ts_an, page: 11, quote: "If available, use the NTC R-T table for the most accurate temperature"}
+    stage: [sch]
+  # ---- 응용 요약 SLUAAX4 (배터리 추종 VINDPM)
+  - id: vindpm_hiz_ichg
+    class: power
+    text: "태양전지 같은 고임피던스 입력에서는 충전 전류를 입력원 정격보다 높게 잡아 배터리 추종 VINDPM 루프가 입력 전압을 조정하게 할 수 있음 (VIN이 VBAT보다 일정 전압 위로 유지)"
+    source: {doc: vindpm_ab, page: 1, quote: "Selecting a charge current higher than the rated current of the input allows"}
+    stage: [sch]
 # 핀 표(DLH 10핀 WSON). SLUSF65B p.4 Table 4-1. 열 패드는 표에 줄도 번호도 없고 그림 4-1에 THERMAL PAD로만 있어 옮기지 않았다.
 # CE는 표 이름 그대로 'CE'(그림 4-1에는 '/CE', 능동 낮음).
 pinmap:

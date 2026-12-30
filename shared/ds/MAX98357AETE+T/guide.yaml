@@ -1,0 +1,130 @@
+# MAX98357AETE+T 설계 지침 판독 기록 (guide, 2026-12-30~31). 지침은 ref.yaml의 guidelines에 있다.
+# 받아 둔 사본(ds, Rev 7)은 구판이라 제조사 최신판(ds16, Rev 16)을 받아 절마다 읽었다.
+# 2026-12-31 사용자 답 '다시 읽어라'(sections[64] 그림 23): 다시 읽어 배치 예 그림 지침 layout_example_wlp_fig를 더했다.
+mpn: MAX98357AETE+T
+date: "2026-12-31"
+documents:
+  - {id: ds16, title: "MAX98357A/MAX98357B Tiny, Low-Cost, PCM Class D Amplifier with Class AB Performance Data Sheet (19-6779, Rev 16, 2/26)", url: "https://www.analog.com/media/en/technical-documentation/data-sheets/max98357a-max98357b.pdf", kind: datasheet, status: used, why: "제품 페이지의 최신 데이터시트(Rev 16). 받아 둔 사본(Rev 7)보다 Startup 절·스위칭 주파수·Layout and Grounding이 새로움", sha256: dea228ad619901d34c2f5f106243bdb9b9e95e38989d4d66fd6c6c489bfa6f1c}
+  - {id: ds, title: "MAX98357A/MAX98357B PCM Input Class D Audio Power Amplifiers (19-6779, Rev 7, 2/16, 유통사 사본)", url: "https://www.analog.com/en/products/max98357a.html", kind: datasheet, status: not_relevant, why: "구판(Rev 7). 최신 Rev 16(ds16)으로 대체해 판독 — Rev 11(5/18) 스위칭 주파수 330→300kHz·Layout and Grounding 갱신, Rev 12(4/19) Startup 절 추가. typical·pinmap·extract.yaml은 아직 이 판을 가리킴(parts 소관)", sha256: abac92d3522a204f093c911257c0e0ffa958d8f8acc1da3103a291d0403e8cd9}
+  - {id: evk, title: "MAX98357 Evaluation System (TQFN), MAX98357DEVTQFN/MAX98357EVSYSTQFN Data Sheet (19-6843, Rev 3, 9/18)", url: "https://www.analog.com/media/en/technical-documentation/data-sheets/MAX98357DEVTQFN-MAX98357EVSYSTQFN.pdf", kind: evm_guide, status: used, why: "이 패키지(TQFN) 평가 보드 설명서 — EMI 페라이트 비드 필터 권장, 배치 그림", sha256: 77dbd3bafe0ce1488c6e6c17ac824a500e9deaa36c848e4a2380781a74000d1b}
+  - {id: an6643, title: "Optimize Cost, Size, and Performance with MAX98357 WLP (Application Note 6643, 2018-05)", url: "https://www.analog.com/en/resources/design-notes/optimize-cost-size-and-performance-with-max98357-wlp.html", kind: app_note, status: not_relevant, why: "WLP 패키지 전용(비아 없이 WLP 범프를 배선하는 방법). 이 품번은 16핀 TQFN"}
+  - {id: article, title: "Make Wearable and IoT Audio Effortless with a Plug'n'Play Class D Amplifier (Technical Article, 2020-07)", url: "https://www.analog.com/en/resources/technical-articles/make-wearable-and-iot-audio-effortless-with-a-plugnplay-class-d-amplifier.html", kind: other, status: not_relevant, why: "MAX98360 소개 기사. 이 부품의 설계 요구 없음"}
+  - {id: evk_wlp, title: "MAX98357DEVWLP / MAX98357EVSYS#WLP Evaluation System (WLP)", url: "https://www.analog.com/en/resources/evaluation-hardware-and-software/evaluation-boards-kits/max98357devwlp.html", kind: evm_guide, status: not_relevant, why: "WLP 패키지 평가 보드. 이 품번(TQFN)은 TQFN 평가 보드 설명서(evk)를 씀"}
+  - {id: pkg, title: "16-Lead TQFN (3mm x 3mm x 0.75mm) package outline 21-0136", url: "https://mds.analog.com/api/public/content/tqfn_21-0136.pdf", kind: other, status: not_relevant, why: "패키지 외형 치수 도면 — 기구·풋프린트 치수 자료이고 설계 지침 문장 없음"}
+  - {id: landpat, title: "Package Land Pattern, 16L TQFN 3x3 mm (90-0031 Rev C)", url: "https://www.analog.com/en/resources/packaging-quality-symbols-footprints/package-resources.html", kind: other, status: not_relevant, why: "랜드 패턴 치수 도면(글자 층 없는 그림이라 쪽 그림으로 확인) — 패드 치수와 IPC7351A 준수 주석뿐, 설계 지침 문장 없음"}
+  - {id: reliab, title: "Reliability Report (MAX98357AETE+T)", url: "https://www.analog.com/en/products/max98357a.html", kind: other, status: not_relevant, why: "신뢰성 시험 보고서. 설계·배치 내용 없음"}
+  - {id: pcns, title: "Product/Process Change Notices (pcn_2505, pcn_1789, pcn_1682a, pcn_1620, pcn_1612, pcn_1436, pcn_2571d, pcn_1594, pcn_2455b, pcn_2161)", url: "https://www.analog.com/en/products/max98357a.html", kind: other, status: not_relevant, why: "제조·공정·포장 변경 공지. 설계·배치 내용 없음"}
+outline: {ds16: toc, evk: none}
+sections:
+  # ---- ds16 (Rev 16, 목차 쪽에서 뽑은 절 목록)
+  - {doc: ds16, title: "General Description", page: 1, end: 1, verdict: none, ids: []}
+  - {doc: ds16, title: "Features", page: 1, end: 1, verdict: none, ids: []}
+  - {doc: ds16, title: "Applications", page: 1, end: 1, verdict: none, ids: []}
+  - {doc: ds16, title: "Simplified Block Diagram", page: 1, end: 3, verdict: none, ids: []}
+  - {doc: ds16, title: "Absolute Maximum Ratings", page: 4, end: 4, verdict: guidelines, ids: [other_pins_absmax]}
+  - {doc: ds16, title: "Package Thermal Characteristics", page: 4, end: 4, verdict: none, ids: []}
+  - {doc: ds16, title: "Electrical Characteristics", page: 4, end: 7, verdict: guidelines, ids: [bclk_ratio, gain_slot_trip]}
+  - {doc: ds16, title: "Figure 1. I2S Audio Interface Timing Diagram (MAX98357A)", page: 8, end: 8, verdict: none, ids: []}
+  - {doc: ds16, title: "Figure 2. Left-Justified Audio Interface Timing Diagram (MAX98357B)", page: 8, end: 8, verdict: none, ids: []}
+  - {doc: ds16, title: "Figure 3. TDM Audio Interface Timing Diagram", page: 8, end: 8, verdict: none, ids: []}
+  - {doc: ds16, title: "Typical Operating Characteristics", page: 9, end: 14, verdict: none, ids: []}
+  - {doc: ds16, title: "Pin Configurations", page: 15, end: 15, verdict: none, ids: []}
+  - {doc: ds16, title: "Pin Description", page: 15, end: 15, verdict: guidelines, ids: [ep_ground, nc_pins]}
+  - {doc: ds16, title: "Detailed Description", page: 16, end: 16, verdict: none, ids: []}
+  - {doc: ds16, title: "Digital Audio Interface Modes", page: 16, end: 16, verdict: none, ids: []}
+  - {doc: ds16, title: "MCLK Elimination", page: 16, end: 16, verdict: none, ids: []}
+  - {doc: ds16, title: "BCLK Jitter Tolerance", page: 16, end: 16, verdict: none, ids: []}
+  - {doc: ds16, title: "BCLK Polarity", page: 16, end: 16, verdict: none, ids: []}
+  - {doc: ds16, title: "LRCLK Polarity", page: 16, end: 16, verdict: guidelines, ids: [lrclk_rates, lrclk_no_remove]}
+  - {doc: ds16, title: "Standby Mode", page: 16, end: 16, verdict: guidelines, ids: [standby_no_bclk]}
+  - {doc: ds16, title: "Table 1. RMS Jitter Tolerance", page: 16, end: 16, verdict: none, ids: []}
+  - {doc: ds16, title: "Table 2. BCLK Polarity", page: 16, end: 16, verdict: none, ids: []}
+  - {doc: ds16, title: "Table 3. LRCLK Polarity", page: 16, end: 16, verdict: none, ids: []}
+  - {doc: ds16, title: "DAC Digital Filters", page: 17, end: 17, verdict: guidelines, ids: [dac_filter_auto]}
+  - {doc: ds16, title: "SD_MODE and Shutdown Operation", page: 17, end: 17, verdict: guidelines, ids: [sd_mode_channel, sd_rsmall_eq, sd_rlarge_eq, sd_vdd_above_vddio, sd_series_r]}
+  - {doc: ds16, title: "Table 4. Digital Filter Settings", page: 17, end: 17, verdict: guidelines, ids: [dac_filter_auto]}
+  - {doc: ds16, title: "Table 5. SD_MODE Control", page: 17, end: 17, verdict: guidelines, ids: [sd_mode_channel]}
+  - {doc: ds16, title: "Table 6. Examples of SD_MODE Pullup Resistor Values", page: 17, end: 17, verdict: guidelines, ids: [sd_rsmall_3v3, sd_rlarge_3v3]}
+  - {doc: ds16, title: "Startup", page: 18, end: 18, verdict: guidelines, ids: [startup_lrclk, startup_256k_seq, startup_256k_low, startup_256k_wait, startup_256k_window, startup_256k_full_cycle, startup_256k_stop]}
+  - {doc: ds16, title: "Figure 4. SD_MODE Resistor Connected Using Open-Drain Driver", page: 18, end: 18, verdict: guidelines, ids: [sd_rsmall_eq, sd_rlarge_eq]}
+  - {doc: ds16, title: "Figure 5. SD_MODE Resistor Connected Using Push-Pull Driver", page: 18, end: 18, verdict: guidelines, ids: [sd_rsmall_eq, sd_rlarge_eq]}
+  - {doc: ds16, title: "I2S and Left Justified Mode", page: 19, end: 19, verdict: guidelines, ids: [lrclk_rates, lrclk_no_remove, sd_mode_channel]}
+  - {doc: ds16, title: "TDM Mode", page: 19, end: 19, verdict: guidelines, ids: [tdm_gain, tdm_bclk_frame, tdm_slot_select]}
+  - {doc: ds16, title: "Figure 6. Required startup sequence when using BCLK = 256kHz", page: 19, end: 19, verdict: guidelines, ids: [startup_256k_seq, startup_256k_wait, startup_256k_window]}
+  - {doc: ds16, title: "Figure 7. MAX98357A I2S Digital Audio Interface Timing, 16-Bit Resolution", page: 20, end: 20, verdict: none, ids: []}
+  - {doc: ds16, title: "Table 7. TDM Mode Channel Selection", page: 20, end: 20, verdict: guidelines, ids: [tdm_slot_select]}
+  - {doc: ds16, title: "Figure 8. MAX98357A I2S Digital Audio Interface Timing, 32-Bit Resolution", page: 21, end: 21, verdict: none, ids: []}
+  - {doc: ds16, title: "Figure 9. MAX98357B Left-Justified Digital Audio Interface Timing, 16-Bit Resolution", page: 22, end: 22, verdict: none, ids: []}
+  - {doc: ds16, title: "Figure 10. MAX98357B Left-Justified Digital Audio Interface Timing, 32-Bit Resolution", page: 23, end: 23, verdict: none, ids: []}
+  - {doc: ds16, title: "Figure 11. MAX98357A TDM 16-Bit DAI Timing", page: 24, end: 24, verdict: none, ids: []}
+  - {doc: ds16, title: "Figure 12. MAX98357A TDM 32-Bit DAI Timing", page: 25, end: 25, verdict: none, ids: []}
+  - {doc: ds16, title: "Figure 13. MAX98357B TDM 16-Bit DAI Timing", page: 26, end: 26, verdict: none, ids: []}
+  - {doc: ds16, title: "Figure 14. MAX98357B TDM 32-Bit DAI Timing", page: 27, end: 27, verdict: none, ids: []}
+  - {doc: ds16, title: "Class D Speaker Amplifier", page: 28, end: 28, verdict: none, ids: []}
+  - {doc: ds16, title: "Ultra-Low EMI Filterless Output Stage", page: 28, end: 28, verdict: none, ids: []}
+  - {doc: ds16, title: "Speaker Current Limit", page: 28, end: 28, verdict: guidelines, ids: [current_limit_retry]}
+  - {doc: ds16, title: "Gain Selection", page: 28, end: 28, verdict: guidelines, ids: [gain_slot_resistor, tdm_gain, dac_fullscale]}
+  - {doc: ds16, title: "Click-and-Pop Suppression", page: 28, end: 28, verdict: guidelines, ids: [pop_ramp_down]}
+  - {doc: ds16, title: "Figure 15. EMI with 12in of Speaker Cable and No Output Filtering", page: 28, end: 28, verdict: none, ids: []}
+  - {doc: ds16, title: "Table 8. Gain Selection", page: 28, end: 28, verdict: guidelines, ids: [gain_slot_resistor]}
+  - {doc: ds16, title: "Applications Information", page: 29, end: 29, verdict: none, ids: []}
+  - {doc: ds16, title: "Figure 16. Left-Channel PCM Operation with 6dB Gain", page: 29, end: 29, verdict: none, ids: []}
+  - {doc: ds16, title: "Figure 17. Left-Channel PCM Operation with 12dB Gain", page: 29, end: 29, verdict: none, ids: []}
+  - {doc: ds16, title: "Figure 18. Right-Channel PCM Operation with 6dB Gain", page: 30, end: 30, verdict: guidelines, ids: [sd_rsmall_eq]}
+  - {doc: ds16, title: "Figure 19. (Left/2 + Right/2) PCM Operation with 6dB Gain", page: 30, end: 30, verdict: guidelines, ids: [sd_rlarge_eq]}
+  - {doc: ds16, title: "Figure 20. Stereo PCM Operation Using Two ICs", page: 31, end: 31, verdict: none, ids: []}
+  - {doc: ds16, title: "Figure 21. Channel TDM Operation (Gain Fixed at 12dB)", page: 32, end: 32, verdict: none, ids: []}
+  - {doc: ds16, title: "Filterless Class D Operation", page: 33, end: 33, verdict: guidelines, ids: [filterless, speaker_inductance]}
+  - {doc: ds16, title: "Power-Supply Input", page: 33, end: 33, verdict: guidelines, ids: [vdd_range, vdd_bypass_small, vdd_bypass_bulk, bulk_long_trace]}
+  - {doc: ds16, title: "Layout and Grounding", page: 33, end: 33, verdict: guidelines, ids: [layout_wide_output, layout_parasitic_cap, layout_ground_fill]}
+  - {doc: ds16, title: "Functional Diagram", page: 33, end: 33, verdict: none, ids: []}
+  - {doc: ds16, title: "WLP Applications Information", page: 34, end: 34, verdict: none, ids: []}
+  - {doc: ds16, title: "Ordering Information", page: 34, end: 34, verdict: none, ids: []}
+  - {doc: ds16, title: "Figure 22. WLP Pin Connect for set 12dB Gain Without Via", page: 34, end: 34, verdict: none, ids: []}
+  - {doc: ds16, title: "Figure 23. Example Layout Configured for Left-Channel Audio and Gain of 12dB", page: 34, end: 34, verdict: guidelines, ids: [layout_example_wlp_fig]}
+  - {doc: ds16, title: "Figure 24. MAX98357A/MAX98357B WLP Ball Dimensions", page: 34, end: 34, verdict: none, ids: []}
+  - {doc: ds16, title: "Package Information", page: 35, end: 37, verdict: none, ids: []}
+  - {doc: ds16, title: "Revision History", page: 38, end: 38, verdict: none, ids: []}
+  # ---- evk (TQFN 평가 보드, 절 목록 없음 → 쪽 단위)
+  - {doc: evk, title: "p.1", page: 1, end: 1, verdict: none, ids: []}
+  - {doc: evk, title: "p.2", page: 2, end: 2, verdict: none, ids: []}
+  - {doc: evk, title: "p.3", page: 3, end: 3, verdict: guidelines, ids: [evk_emi_ferrite, evk_fb_spec, evk_fb_current, evk_fb_cap, evk_fb_no_lc, sd_series_r]}
+  - {doc: evk, title: "p.4", page: 4, end: 4, verdict: guidelines, ids: [sd_rsmall_eq, sd_rlarge_eq]}
+  - {doc: evk, title: "p.5", page: 5, end: 5, verdict: none, ids: []}
+  - {doc: evk, title: "p.6", page: 6, end: 6, verdict: none, ids: []}
+  - {doc: evk, title: "p.7", page: 7, end: 7, verdict: guidelines, ids: [evk_layout_fig]}
+  - {doc: evk, title: "p.8", page: 8, end: 8, verdict: guidelines, ids: [evk_layout_fig]}
+  - {doc: evk, title: "p.9", page: 9, end: 9, verdict: none, ids: []}
+figures:
+  - {id: evk_layout_top, doc: evk, page: 7, box: [56, 150, 549, 425], guideline: evk_layout_fig}
+  - {id: fig23_wlp_layout, doc: ds16, page: 34, box: [54, 380, 297, 542], guideline: layout_example_wlp_fig}
+changes:
+  - {id: vdd_bypass_small, before_hash: "6995829b", after_hash: "14747693", why: "출처를 구판 Rev 7(ds) p33에서 최신 Rev 16(ds16) p33으로 — 구판 글자 층 오류 '0.1FF and 10FF'를 원문 '0.1µF and 10µF'로. 뜻은 같음"}
+  - {id: vdd_bypass_bulk, before_hash: "c1e96d55", after_hash: "9f543d03", why: "출처를 ds16 p33으로 — 인용문 '10FF'를 '10µF'로. 뜻은 같음"}
+  - {id: speaker_inductance, before_hash: "83dc7946", after_hash: "1dd492b6", why: "출처를 ds16 p33으로 — 인용문 '10FH'를 '10µH'로. 뜻은 같음"}
+  - {id: sd_series_r, before_hash: "de67c6e7", after_hash: "a98cf40c", why: "출처를 ds16 p17로 — 인용문 '(~2kI)'를 '(~2kΩ)'로. 뜻은 같음"}
+  - {id: gain_slot_resistor, before_hash: "4e9b9cb0", after_hash: "ffd3e0fa", why: "출처를 ds16 p28로 — 인용문 '100kI'를 '100kΩ'으로. 뜻은 같음"}
+  - {id: tdm_gain, before_hash: "35cdf2e6", after_hash: "e49be927", why: "출처를 ds16으로 — Rev 16 p28의 같은 문장은 줄 끝 소프트 하이픈(auto­matically)으로 인용문 대조가 안 되어 같은 뜻의 p19 TDM Mode 문장으로 바꿈. 값 12dB 같음"}
+  - {id: sd_rsmall_eq, before_hash: "f4011ad1", after_hash: "5beb7ff3", why: "출처를 ds16 p17로 — 인용문 '(kI)'를 '(kΩ)'로. 식은 같음"}
+  - {id: sd_rlarge_eq, before_hash: "54aab1e3", after_hash: "cd8b401f", why: "출처를 ds16 p17로 — 인용문 '(kI)'를 '(kΩ)'로. 식은 같음"}
+  - {id: gain_slot_trip, before_hash: "8276bd80", after_hash: "d1aaf290", why: "출처를 ds16 p7로 — Rev 16 표 머리글이 'GAIN COMPARATOR TRIP POINTS'로 바뀜. 문턱 값은 같음"}
+  - {id: layout_parasitic_cap, before_hash: "eb092e82", after_hash: "6f8913d2", why: "틀린 값 수정: Rev 11(5/18)에서 Class D 스위칭 주파수가 바뀌어 최신 Rev 16 p33은 'VDD x 300kHz x CPARASITIC', 예 150µA. 지침 글의 330kHz·165µA(구판 값)를 300kHz·150µA로"}
+  - {id: startup_256k_seq, before_hash: "4105763c", after_hash: "95dc298d", why: "Codex 대조(R-20261231-0003, c10·c11·c13·c14): p18 BCLK 256kHz 시동 1·2·4·5·6단계를 한 지침에 묶어 '요구 하나에 지침 하나'를 어김 — 글을 1단계(인용문 그대로)로 줄이고 나머지는 startup_256k_low·startup_256k_window·startup_256k_full_cycle로 나눔"}
+  - {id: evk_fb_spec, before_hash: "35124302", after_hash: "fe28c6d8", why: "Codex 대조(R-20261231-0003, c25): evk p3 비드 요구(DCR·임피던스·전류 정격)를 한 지침에 묶음 — 전류 정격을 evk_fb_current로 나누고 이 지침 글에서 뺌"}
+codex:
+  status: done
+  req_id: R-20261231-0003
+  date: "2026-12-31"
+  only_guide: 25
+  only_codex: 10
+  multi: 0
+  note: "Codex note: 'ds16의 25~27쪽 텍스트 출력에는 절 제목과 그림 캡션만 확인되었고, 해당 페이지의 그림 내부 세부 표기는 지침으로 추출하지 못했다' — 그림 12~14(TDM 타이밍도) 내부는 독립 판독 안 됨(내 판정도 none). 위치 못 찾음 1(c23)은 find로 evk p1·p2에서 찾음. c11·c13·c14·c25는 새 지침으로 더하고 startup_256k_seq·evk_fb_spec 글을 고침"
+  kept:
+    - {guide: [layout_wide_output], codex: [c6], note: "ds16 p33 'Wide output, supply, and ground traces also improve the power dissipation' — layout_wide_output 글에 '넓은 출력·전원·접지 배선은 IC 방열에도 유리'가 있고 pin에 VDD·GND 포함. 같은 단락 다른 문장"}
+    - {guide: [tdm_slot_select], codex: [c18], note: "ds16 p19 'GAIN_SLOT and SD_MODE are used to select to which of 8 channels' — tdm_slot_select(p20 표 7)와 같은 요구"}
+    - {guide: [gain_slot_resistor], codex: [c19], note: "ds16 p28 'five programmable gain selections through a single gain input' — gain_slot_resistor(표 8)가 같은 설정을 다룸"}
+    - {guide: [sd_vdd_above_vddio], codex: [c20], note: "ds16 p17 'take care to avoid violating the Absolute Maximum Ratings limits for SD_MODE' — sd_vdd_above_vddio 글이 담고 다음 문장을 인용"}
+    - {guide: [], codex: [c22, c28], note: "evk p2: MAXAUDINT001# 보드 전원 제한(평가 보드 전원 선택)과 평가 보드 필터 출력 단자용 부품 실장 절차 — 평가 보드 사용법이라 이 부품의 설계 지침이 아님"}
+    - {guide: [filterless], codex: [c23], note: "evk p1·p2 'outputs can be connected directly to a speaker load for filterless applications'(find로 위치 확인) — ds16 p33 filterless와 같은 사실"}
+    - {guide: [vdd_range, vdd_bypass_small, bulk_long_trace, speaker_inductance, layout_wide_output, layout_ground_fill, ep_ground, startup_lrclk, startup_256k_seq, startup_256k_wait, startup_256k_stop, lrclk_no_remove, tdm_bclk_frame, sd_series_r, evk_emi_ferrite, evk_fb_cap, evk_fb_no_lc], codex: [c1, c2, c3, c4, c5, c7, c8, c9, c10, c12, c15, c16, c17, c21, c24, c26, c27], note: "class 차이: Codex가 목록 밖 값(route·plane 등)을 씀. check.kind 차이: 회로 단계(sch)만인 지침에 Codex는 order·figure·manual을 달았으나 sch만이면 check가 필요 없음(order는 배치 순서 검사). stage 차이: 스피커 인덕턴스(c4 mech)·바이패스(c2 place)·비드 필터(c24 route, c26 place)는 문서가 배치를 말하지 않아 sch 유지, 접지 채움·EP(c7·c8)는 배선 단계"}
+    - {guide: [vdd_bypass_bulk, sd_rsmall_3v3, sd_rlarge_3v3, gain_slot_resistor, tdm_gain, dac_fullscale, sd_rsmall_eq, sd_rlarge_eq, sd_mode_channel, sd_vdd_above_vddio, other_pins_absmax, gain_slot_trip, bclk_ratio, dac_filter_auto, filterless, layout_parasitic_cap, nc_pins, pop_ramp_down, current_limit_retry, standby_no_bclk, lrclk_rates, tdm_slot_select, evk_fb_spec, evk_layout_fig, layout_example_wlp_fig], codex: [], note: "ds16 p4~p34·evk p3·p7: Codex가 같은 쪽을 읽고도 내지 않은 지침. 모두 그 쪽 text에 인용문이 있고(lint 대조 통과) 식·설정 표·must/do not 문장·배치 예 그림이라 유지"}

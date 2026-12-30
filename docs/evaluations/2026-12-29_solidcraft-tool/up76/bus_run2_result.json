@@ -1,0 +1,59 @@
+{
+ "task_id": "R-20261230-0001.1",
+ "agent": "mech",
+ "status": "needs_approval",
+ "req_id": "R-20261230-0001",
+ "session_id": "9f280988-1c25-455c-9b7f-28020f9a85c8",
+ "created": "2026-12-30T09:55:00+09:00",
+ "summary": "확정 C2 케이스(배터리 리드선 홈 포함)를 SolidCraft로 다시 빌드했다. Fusion 비교 기준 STEP(R-20261216-0031.1/images/case.step)과 cad.py compare 결과가 '같음'이다(컴포넌트 16개, 몸체 수·부피·겉넓이·경계 상자·무게중심, 허용 0.01 mm). 측정에서 겹침 0, L1 0건, L2는 MECH-S07 16건이며 모두 이전 Fusion 검사와 같은 의도된 접촉·간극이다. 확정 폴더(02-STEP·05-Assembly)는 바꾸지 않았고 승인을 기다린다.",
+ "inputs": [
+  {"kind": "spec", "path": "00-Spec/spec.yaml", "sha256": "bb28501c7d78533e240909b41d5844e5583776b0814b82506d2be975611dc8d9"},
+  {"kind": "interface", "path": "01-Case/03-PCB/interface.yaml", "sha256": "3542e20c378e2bc9c735fa6717f9edf3ba3719d2eac24b473962368200dd0148"},
+  {"kind": "features", "path": "01-Case/_temp/R-20261216-0031.1/model/features.json"},
+  {"kind": "params", "path": "01-Case/_temp/R-20261216-0031.1/model/params.json"},
+  {"kind": "reference_step", "path": "01-Case/_temp/R-20261216-0031.1/images/case.step"}
+ ],
+ "artifacts": [
+  {"type": "step", "path": "01-Case/_temp/R-20261230-0001.1/images/case.step", "summary": "SolidCraft 조립 STEP(컴포넌트 16개). 승인되면 01-Case/05-Assembly·02-STEP으로 옮길 후보"},
+  {"type": "step", "path": "01-Case/_temp/R-20261230-0001.1/images/case_parts/CASE_TRAY.step", "summary": "최상위 컴포넌트별 STEP 16개(case_parts/). measure의 steps.json 입력"},
+  {"type": "sc", "path": "01-Case/_temp/R-20261230-0001.1/images/case.sc", "summary": "SolidCraft 히스토리 파일. Fusion .f3d와 서로 열리지 않음"},
+  {"type": "script", "path": "01-Case/_temp/R-20261230-0001.1/model/case_sc.py", "summary": "SolidCraft 형상 스크립트 commands(P, concept, mode). Fusion case.py와 같은 값·순서. build·explode·step1~6 지원",
+   "index": [{"topic": "트레이(리드선 홈·USB 구멍·필렛)", "loc": "build_tray"}, {"topic": "탑캡", "loc": "build_cap"}, {"topic": "PCB·부품 STEP 배치", "loc": "build_pcbs"}, {"topic": "다이얼·버튼·볼트·범폰", "loc": "build_parts"}]},
+  {"type": "params", "path": "01-Case/_temp/R-20261230-0001.1/model/params.json", "summary": "이전 params.json을 base로 읽고 깨진 절대 경로(features_json·parts_dir·part_step_override)만 바꾼 사본. steps는 실행기가 직접 읽어 같은 값을 옮겨 적음"},
+  {"type": "compare_json", "path": "01-Case/_temp/R-20261230-0001.1/model/compare.json", "summary": "same: true, diff 없음, only_a·only_b 없음 (허용 0.01 mm)"},
+  {"type": "measure_json", "path": "01-Case/_temp/R-20261230-0001.1/model/measure.json", "summary": "몸체 84, 겹침 0, 틈 41, 벽 2. wall_samples CASE_TRAY rays 6730·skipped 12·edge_mm 5·mesh_tol 0.2 / CASE_TOPCAP rays 5586·skipped 0·edge_mm 4·mesh_tol 0.2"},
+  {"type": "check_json", "path": "01-Case/_temp/R-20261230-0001.1/model/check.json", "summary": "pass: true. L1 0건, L2 MECH-S07 16건"},
+  {"type": "image", "path": "01-Case/_temp/R-20261230-0001.1/sections/sc_x-8p1.png", "summary": "SolidCraft 단면 x = −8.1: ① 리드선 홈, ② J4 플러그. 비교 기준 fusion_ref_x-8p1.png와 선이 같음"},
+  {"type": "image", "path": "01-Case/_temp/R-20261230-0001.1/sections/sc_y0.png", "summary": "SolidCraft 단면 y = 0: ① USB 구멍·바깥 막, ② 탑캡 USB 누름 탭. 비교 기준 fusion_ref_y0.png와 선이 같음"},
+  {"type": "image", "path": "01-Case/_temp/R-20261230-0001.1/sections/fusion_ref_x-8p1.png", "summary": "비교 기준(Fusion STEP)을 같은 실행기로 자른 단면 x = −8.1"},
+  {"type": "image", "path": "01-Case/_temp/R-20261230-0001.1/sections/fusion_ref_y0.png", "summary": "비교 기준(Fusion STEP)을 같은 실행기로 자른 단면 y = 0"},
+  {"type": "image", "path": "01-Case/_temp/R-20261230-0001.1/images/case_iso.png", "summary": "7방향 그림(case_top|bottom|front|back|left|right|iso.png), MECH-S14"},
+  {"type": "image", "path": "01-Case/_temp/R-20261230-0001.1/images/case_explode.png", "summary": "분해도 (이전 explode 값 그대로)"},
+  {"type": "image", "path": "01-Case/_temp/R-20261230-0001.1/images/case_step1.png", "summary": "조립 순서 그림 case_step1~6.png (MECH-S24): 자석 → 포고 PCB → 배터리·전선 → 메인 PCB → J4 플러그 → 탑캡·스피커·도광 링"}
+ ],
+ "checks": [
+  {"name": "cad.py compare (도구 바꾸기)", "level": "hard", "result": "pass", "detail": "Fusion 비교 기준 STEP과 SolidCraft 조립 STEP이 같음: 컴포넌트 16개, 몸체 수·부피·겉넓이·경계 상자·무게중심, 허용 0.01 mm. compare는 이 값이 모두 같은 다른 형상은 잡지 못하므로, 같은 실행기로 자른 두 단면(x = −8.1, y = 0)도 선이 같은지 눈으로 대조함"},
+  {"name": "check_interface.py", "level": "hard", "result": "fail", "detail": "오류 1건: functions 'UART 디버그·공장 기록'의 refs TP-M1~M4가 fixed_parts에 없음. 경고 3건: mounting_holes 3개 MECH-S11(사용자 선택 c, 2026-12-12로 이미 기록된 예외).", "reason": "케이스 형상과 무관한 기능 대조 오류다. interface.yaml 183행 주석에 '패드가 fixed_parts에 아직 없어 검사 오류'로 이미 적혀 있고, pcb가 TP 위치를 정한 뒤 mech.interface가 넣을 항목이다. 지금 interface로 case_features.py를 다시 돌린 features_now.json에서 이번 빌드가 쓰는 보스 3개·pogo 리브 값이 이전 features.json과 같음을 확인하고 진행함. 승인 카드에 적음"},
+  {"name": "mech_check L1 (겹침)", "level": "hard", "result": "pass", "detail": "overlaps 0, L1 0건"},
+  {"name": "MECH-S07", "level": "soft", "result": "warn", "detail": "L2 16건: 접촉 0.0 13건(범폰 3 ↔ 트레이, 배터리 ↔ 트레이, 자석 2 ↔ 트레이, 도광 링 ↔ 탑캡, 포고 PCB 3 ↔ 트레이, 메인 PCB ↔ 탑캡, 메인 PCB ↔ 트레이, 탑캡 ↔ 트레이), MOVE_DIAL ↔ PCB_MAIN 수직 0.1, PART_WIRE ↔ CASE_TRAY 수평 0.19 2건. 이전 Fusion check.json과 값이 같음", "reason": "접촉 0.0은 얹힘·누름 면이다. 범폰은 포켓 천장에 붙이고, 배터리는 자리 바닥 z 0.8, 자석은 바닥 z 1.8에 놓인다. 도광 링 플랜지는 탑캡 천장 z 23.2에 닿고, 포고 PCB는 바닥·리브에, 메인 PCB는 보스 리브 z 8.9와 탑캡 보스 z 10.5 사이에 물린다. 탑캡·트레이는 분할면 z 15.05에서 만난다. 다이얼–엔코더 0.1은 적층 방향 간극이다(MECH-S28 표, 0007.1 승인값). 전선 0.19는 확인용 Ø1.0(AWG24 가정, 상한값)과 홈 옆면 사이로, 실제 AWG26은 더 가늘다(0031.2 사용자 메모)"},
+  {"name": "MECH-S04", "level": "soft", "result": "pass", "detail": "벽 최소 CASE_TRAY 1.0, CASE_TOPCAP 1.0 (한도 1.0). 광선 표본 간격 4~5 mm라 그보다 좁은 얇은 곳은 놓칠 수 있음(wall_samples)"},
+  {"name": "MECH-S08", "level": "soft", "result": "pass", "detail": "볼트 지름 1종 (M2)"},
+  {"name": "MECH-S09", "level": "soft", "result": "pass", "detail": "BOLT_M2x12_ISO10642 접시머리"},
+  {"name": "MECH-S43", "level": "soft", "result": "pass", "detail": "리드선 홈·USB 트임·FFC 통로가 위로 열린 형상 그대로 (단면 x = −8.1, y = 0이 Fusion과 같음)"},
+  {"name": "MECH-S44", "level": "soft", "result": "pass", "detail": "USB 구멍 둘레가 트레이 한 파트, 바깥 막 가운데 1.35 / 양끝 1.03, 탑캡 누름 탭은 트임 안쪽에만 (단면 y = 0)"},
+  {"name": "MECH-S14", "level": "soft", "result": "pass", "detail": "7방향 그림을 열어 깨짐·가림이 없음을 확인함"},
+  {"name": "MECH-S24", "level": "soft", "result": "pass", "detail": "분해도와 조립 순서 그림 6장을 SolidCraft로 다시 만듦 (params steps·explode 그대로)"},
+  {"name": "MECH-S45", "level": "soft", "result": "warn", "detail": "형상이 이전 승인 모델과 같아(compare 같음) 조립 동선·고정 근거는 이전 결과와 같다. 볼트는 아래에서 올라와 탑캡 하혈에 물리고, PCB는 보스 리브와 탑캡 보스 사이에 누름, 다이얼은 스냅 후크로 고정된다.", "reason": "Codex 교차 검증은 하지 못함. 이 실행의 허용 명령에 codex exec가 없음"},
+  {"name": "MECH-S26", "level": "soft", "result": "pass", "detail": "단면 2장에 번호 표시(①②). 형상 변경이 없으므로 이전 형상 회색 점선 대신 같은 위치의 Fusion 기준 단면을 나란히 붙임"},
+  {"name": "Codex 교차 검증", "level": "soft", "result": "skip", "reason": "이 실행의 허용 명령에 codex exec가 없어 하지 못함. 메인이나 사용자가 실행할 것"}
+ ],
+ "approvals": [
+  {"id": "case-approval",
+   "question": "[C2 케이스 SolidCraft 재빌드 승인]\n결론: Fusion으로 만든 확정 C2(리드선 홈 포함)와 형상이 같습니다. cad.py compare 결과는 '같음'입니다(컴포넌트 16개, 허용 0.01 mm). 겹침 0, L1 0건.\n\n그림:\n- 단면 x = −8.1: 01-Case/_temp/R-20261230-0001.1/sections/sc_x-8p1.png (① 리드선 홈 폭 2.4·깊이 1.2·남는 벽 1.15, ② J4 530470210 + 51021-0200 플러그 윗면 z 15.7), 비교 기준: sections/fusion_ref_x-8p1.png\n- 단면 y = 0: sections/sc_y0.png (① USB4105-GF-A 구멍 9.34×3.56 R1.48·바깥 막 1.35, ② 탑캡 USB 누름 탭), 비교 기준: sections/fusion_ref_y0.png\n- 7방향: images/case_iso.png 외 6장 / 분해도 images/case_explode.png / 조립 순서 images/case_step1~6.png\n- 관련 부품: 배터리 DZ603030 3.7V 500mAh 30×30×6, 엔코더 EC21A1540401 + 다이얼 ø30, 케이스 ø68×25\n\nL2 (MECH-S07, 16건, 모두 이전 Fusion 검사와 같은 값):\n- 접촉 0.0, 13건: 얹힘·누름 면(범폰, 배터리, 자석, 도광 링, 포고 PCB, 메인 PCB, 탑캡–트레이 분할면)\n- 다이얼–엔코더 수직 0.1: 적층 간극(MECH-S28)\n- 확인용 전선 Ø1.0 ↔ 홈 0.19, 2건: AWG24 가정 상한값\n\n참고:\n(1) check_interface.py 오류 1건: 테스트 패드 TP-M1~M4가 fixed_parts에 없습니다. 케이스 형상과 무관하고 interface 주석에 이미 적힌 미완 항목입니다.\n(2) 벽 두께 표본 간격은 4~5 mm입니다.\n(3) Codex 교차 검증은 이 실행에서 할 수 없어 하지 않았습니다.",
+   "options": ["승인", "수정 요청"]},
+  {"id": "pcb-version",
+   "question": "[확정 폴더에 둘 PCB 판]\n이 빌드는 비교를 위해 Fusion 기준과 같은 2026-12-16 PCB 값으로 만들었습니다(params.json: U301 rot 225, U5 TLV75533PDQNR). 지금 interface.yaml은 그 뒤에 바뀐 판입니다(2026-12-17: U301 rot 315, U5 TLV75733PDRVR WSON-6 2×2×0.8). 이미 있는 05-Assembly/C2_ASSEMBLY.step도 그 뒤 판입니다. 케이스 형상(보스·리브)은 두 판에서 같습니다(case_features 다시 계산해 확인). 확정 폴더(02-STEP·05-Assembly)에 어떤 판을 둘까요?",
+   "options": ["현재 interface PCB(U301 rot 315, U5 TLV75733PDRVR)로 PCB만 바꿔 다시 빌드한 뒤 확정 폴더에 둠", "이 빌드(2026-12-16 PCB) 그대로 확정 폴더에 둠", "케이스(CASE_TRAY·CASE_TOPCAP)만 확정 폴더에 두고 조립 STEP은 그대로 둠"]}
+ ],
+ "next": "승인되면 shared/mech/detail.md 7번을 따른다. pcb-version 답에 맞춰 (필요하면 PCB만 다시 빌드한 뒤 compare·measure) 01-Case/02-STEP·05-Assembly를 백업(backup.py)하고 SolidCraft STEP을 둔다. 지난 Fusion STEP은 지우거나 덮어쓰지 않고 백업 zip에 남긴다. 그다음 작업 폴더를 archive한다. 별건: check_interface 오류(TP-M1~M4)는 pcb가 테스트 패드 위치를 정한 뒤 mech.interface에서 fixed_parts에 넣어야 풀린다. Codex 교차 검증은 codex exec를 쓸 수 있는 세션에서 한다."
+}

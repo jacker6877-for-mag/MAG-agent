@@ -454,7 +454,7 @@ class HttpTest(unittest.TestCase):
         ck = {"Cookie": h["Set-Cookie"].split(";")[0]}
         st, h, body = self.call("GET", "/api/state?project=p1", headers=ck)
         self.assertEqual(st, 200)
-        self.assertEqual(len(json.loads(body)["agents"]), 10)
+        self.assertEqual(len(json.loads(body)["agents"]), 11)
         self.assertIn("default-src 'self'", h["Content-Security-Policy"])
         self.assertEqual(self.call("GET", "/api/state?project=p1", headers={**ck, "If-None-Match": h["ETag"]})[0], 304)
         for bad in ("/api/state?project=..", "/api/state?project=nobus", "/api/state",

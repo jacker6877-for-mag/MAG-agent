@@ -148,7 +148,7 @@ ngspice가 `~/tools/ngspice-47`에 없으면 환경 변수 `NGSPICE`에 `ngspice
 
    ```powershell
    python scripts/bus.py post --project my-product --topic main.start --from user --input spec=00-Spec/spec.yaml --goal "명세서의 제품을 설계"
-   python scripts/bus.py run --project my-product --agents main,parts,mech,sch,sch-verify,pcb,pcb-verify
+   python scripts/bus.py run --project my-product --agents main,parts,guide,mech,sch,sch-verify,pcb,pcb-verify
    ```
 
 4. 사용자를 기다리는 요청을 보고 답합니다.

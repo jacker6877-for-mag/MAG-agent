@@ -15,7 +15,7 @@ from xml.etree import ElementTree
 
 import yaml
 
-AGENTS = [("requirements", "요구사항"), ("main", "메인"), ("parts", "부품"), ("mech", "기구"),
+AGENTS = [("requirements", "요구사항"), ("main", "메인"), ("parts", "부품"), ("guide", "설계 지침"), ("mech", "기구"),
           ("sch", "회로"), ("sch-verify", "회로 검증"), ("pcb", "PCB"), ("pcb-verify", "PCB 검증"),
           ("bom", "BOM"), ("fw", "펌웨어")]
 NAMES = dict(AGENTS)

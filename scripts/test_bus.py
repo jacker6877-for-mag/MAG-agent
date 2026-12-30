@@ -105,7 +105,7 @@ class RegistryTest(unittest.TestCase):
             self.assertIn(f"Bash(python scripts/{tool}.py:*)", ag["allowed_tools"])
         st = self.reg["stages"]
         self.assertEqual(st["parts_ref"], {"owner": "parts", "needs": ["gate_1"], "gives": ["parts_ref"]})
-        self.assertEqual(st["schematic"]["needs"], ["interface", "parts_candidates", "parts_ref"])
+        self.assertEqual(st["schematic"]["needs"], ["interface", "parts_candidates", "parts_ref", "guide"])
         t = self.reg["topics"]  # 근거 묶음: parts가 만들고 Codex가 따로 읽어 대조한다
         self.assertEqual(t["parts.ref"], {"owner": "parts", "needs": [], "returns": "parts_ref"})
         self.assertEqual(t["codex.parts_ref"], {"owner": "codex", "needs": ["ds_ref"], "returns": "ref_diff_json"})
@@ -127,6 +127,11 @@ class RegistryTest(unittest.TestCase):
                          ["docs", "outline", "read", "figures", "lint", "codex", "diff", "finish"])
         self.assertEqual([s["id"] for s in self.reg["topic_stages"]["guide.learn"]],
                          ["inputs", "sources", "notes", "criteria", "crosscheck", "lessons", "lint", "ask_approval", "finish"])
+        st = self.reg["stages"]   # 파이프라인 단계 (설계 4절)
+        self.assertEqual(st["guide"], {"owner": "guide", "needs": ["parts_ref"], "gives": ["guide"]})  # 같은 ref.yaml을 고치므로 parts_ref 뒤
+        self.assertEqual(st["guide_2"], {"owner": "guide", "needs": ["parts_verified", "guide"], "gives": ["guide_final"]})
+        self.assertEqual(st["interface"]["needs"], ["gate_1", "guide"])
+        self.assertEqual(st["constraints"]["needs"], ["netlist", "guide_final"])
         # 지시문 머리말의 모델·effort·도구가 등록과 같아야 한다
         head = (Path(__file__).resolve().parent.parent / ".claude/agents/guide.md").read_text(encoding="utf-8").split("---")[1]
         fm = dict(l.split(": ", 1) for l in head.strip().splitlines())
@@ -1491,7 +1496,7 @@ class PipelineTest(unittest.TestCase):
         self.p = _tmp_project()
         self.agents_dir = self.p.parent / "agents"
         self.agents_dir.mkdir()
-        for name in ("parts", "mech", "sch", "pcb", "fw", "bom"):
+        for name in ("parts", "guide", "mech", "sch", "pcb", "fw", "bom"):
             (self.agents_dir / f"{name}.md").write_text("시험", encoding="utf-8")
         self.write("00-Spec/spec.yaml", "name: 시험\n")
 
@@ -1517,13 +1522,58 @@ class PipelineTest(unittest.TestCase):
         self.provide("parts_candidates")
         self.assertNotIn("schematic", self.ready())  # parts_ref도 있어야 한다
         self.provide("parts_ref")
+        self.assertNotIn("schematic", self.ready())  # 설계 지침(guide)도 있어야 한다
+        self.provide("guide")
         self.assertIn("schematic", self.ready())
+
+    def test_guide_card_blocks_next_stages(self):
+        """단계 guide가 카드에서 멈춘 동안 interface·schematic은 시작하지 못하고, 답을 받아 done이 되면 풀린다 (설계 7.7)"""
+        art = [{"type": "guide", "path": self.write("02-PCB/05-Datasheet/guide.yaml", "parts: []\n")}]
+        ask = {"status": "needs_approval", "artifacts": art, "approvals": [
+            {"id": "blocked-doc-X-an1", "question": "문서를 못 구함", "options": ["파일을 넣었다", "없이 진행"]}]}
+        (self.p / "fake_script.json").write_text(json.dumps({"stage.guide": [ask, {"status": "done", "artifacts": art}]}), encoding="utf-8")
+        run = lambda: self.flow.run_until_idle(self.p, self.reg, self.flow.fake_launcher, agents_dir=self.agents_dir)
+        self.provide("parts_candidates")
+        self.pl.pass_gate(self.p, "gate_1")
+        self.assertNotIn("guide", self.ready())  # parts_ref가 ref.yaml을 다 쓴 뒤에
+        self.provide("parts_ref")
+        self.assertIn("guide", self.ready())
+        req = self.start("guide")
+        run()
+        self.assertEqual(bus_core.load(self.p, req["req_id"])["status"], "needs_approval")
+        self.assertNotIn("guide", self.pl.load_state(self.p)["artifacts"])  # 카드가 열린 동안은 파일이 있어도 산출물이 아니다
+        for stage in ("interface", "schematic"):
+            self.assertNotIn(stage, self.ready())
+            with self.assertRaisesRegex(ValueError, "시작 조건 미충족: .*guide"):
+                self.start(stage)
+        self.flow.answer(self.p, req["req_id"], ["없이 진행"])
+        run()
+        self.assertEqual(bus_core.load(self.p, req["req_id"])["status"], "done")
+        self.assertEqual(self.pl.load_state(self.p)["artifacts"]["guide"]["by"], "guide")
+        self.assertIn("interface", self.ready())
+        self.provide("interface")
+        self.assertIn("schematic", self.ready())
+
+    def test_guide_final_same_file(self):
+        """guide_2는 더할 부품이 없으면 같은 guide.yaml을 guide_final로 낸다. guide 산출물과 다른 단계는 그대로다"""
+        path = self.write("02-PCB/05-Datasheet/guide.yaml", "parts: []\n")
+        self.pl.provide(self.p, self.reg, "guide", path)
+        self.provide("parts_verified")
+        (self.p / "fake_script.json").write_text(json.dumps({"stage.guide_2": [
+            {"status": "done", "artifacts": [{"type": "guide_final", "path": path}]}]}), encoding="utf-8")
+        self.start("guide_2")
+        self.flow.run_until_idle(self.p, self.reg, self.flow.fake_launcher, agents_dir=self.agents_dir)
+        state = self.pl.load_state(self.p)
+        self.assertEqual((state["artifacts"]["guide_final"]["path"], state["review"]), (path, {}))
+        self.assertNotIn("guide_2", self.ready())
 
     def test_constraints_between_netlist_and_pcb(self):
         for k in ("parts_verified", "interface"):
             self.provide(k)
         self.assertNotIn("constraints", self.ready())
         self.provide("netlist")
+        self.assertNotIn("constraints", self.ready())  # 나중에 더해진 부품의 지침(guide_final)까지 있어야 묶는다
+        self.provide("guide_final")
         self.assertIn("constraints", self.ready())
         self.assertNotIn("pcb", self.ready())  # 지침을 부품에 묶은 뒤에 배치한다
         self.provide("constraints")
@@ -1545,7 +1595,8 @@ class PipelineTest(unittest.TestCase):
         self.assertNotIn("gate_1", self.ready())  # 열린 root 요청이 있다
         self.flow.answer(self.p, req["req_id"], ["통과"])
         self.assertEqual(self.pl.load_state(self.p)["gates"], {"gate_1": "passed"})
-        self.assertIn("interface", self.ready())
+        self.assertIn("parts_ref", self.ready())
+        self.assertNotIn("interface", self.ready())  # 지침(guide)을 기다린다
         self.assertNotIn("gate_1", self.ready())
 
     def test_stage_done_records(self):

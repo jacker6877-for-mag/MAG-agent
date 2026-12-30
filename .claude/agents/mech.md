@@ -36,6 +36,10 @@ tools: Read, Write, Grep, Glob, Bash(python scripts/cad.py:*), Bash(solidcraft-c
 | `mech.revise` | case_step → `case_step` | `shared/mech/revise.md` |
 - `mech.fit`의 입력은 요청자가 `interface`와 `pcb_step`으로 이름을 붙여 보낸다(`kind` 라벨). 라벨이 다르거나 없으면 `blocked` + `missing`.
 - 파이프라인 단계 `mech_fit`(needs `interface`, `pcb_step`, `case_step` → gives `fit_report`)는 `mech.fit`이 처리한다. `pcb_step`은 `pcb` 단계(sch)가 함께 낸다.
+- **설계 지침의 기구 몫** (`mech.interface`와 단계 `interface`, `shared/mech/interface.md` 3~4에서): `<P>/02-PCB/05-Datasheet/guide.yaml`(단계 `interface`의 입력 `guide`)의 `area`를 Read로 읽는다. 면적 지침(`kind: keepout|area`)이고 치수는 부품 기준 상대 값이다. 파일이 없으면 `summary`에 "guide.yaml 없음"을 적는다. `interface.yaml`에는 계약에 있는 칸으로만 싣는다:
+  - 위치를 정한 부품(`fixed_parts`)의 부품 금지 영역 중 치수가 있는 것: 부품의 `x`·`y`·`rot`·`side`로 보드 좌표로 옮겨 `keepouts`에 `{name: "<품번>/<지침 id>", polygon, layers: all|top|bottom}`. 치수가 없거나 특정 부품만 막는 지침("발열 부품을 두지 않는다")은 넣지 않고(모든 부품이 막힌다) 배치에서 지킨다.
+  - 위치가 아직 없는 부품의 지침과 `kind: area`: 요구 면적의 합과 보드에서 쓸 수 있는 면적을 `summary`에 값으로만 나란히 적는다. 통과·실패는 내지 않는다(`PCB-G07` 승인 전).
+  - `area`의 지침마다 결과 `checks[]`에 `{name: "<품번>/<지침 id>", level: soft, result: pass|warn|skip, detail: "<반영한 칸과 값>", reason: "<warn·skip이면 사유>"}`. 하나도 빠뜨리지 않는다. 치수가 없으면 지어내지 않고 `skip`과 "문서에 치수 없음".
 - mech가 쓰는 산출물: `placement.dxf`, `fit_report.json`, 부품·외곽 DXF, STEP, `interface.yaml`.
 
 ## 작업 폴더

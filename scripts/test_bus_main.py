@@ -496,6 +496,12 @@ class CostTest(unittest.TestCase):
         self.events(self.c, [("R5", "R5", "2026-12-24T10:00:00+09:00", 1.25)])
         self.assertEqual(bus_main.stage_costs(self.root, self.reg)["constraints"], [1.25])
 
+    def test_guide_stage_cost(self):  # 과거 guide.extract 기록은 guide의 비용이다. guide_2(더해진 부품만)에는 섞지 않는다
+        self.req(self.c, "R6", "guide.extract", "done")
+        self.events(self.c, [("R6", "R6", "2026-12-24T10:00:00+09:00", 2.5)])
+        got = bus_main.stage_costs(self.root, self.reg)
+        self.assertEqual((got["guide"], got["guide_2"]), ([2.5], []))
+
     def test_open_root_not_counted(self):
         self.assertNotIn(9.0, [x for v in bus_main.stage_costs(self.root, self.reg).values() for x in v])
 

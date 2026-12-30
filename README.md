@@ -148,7 +148,7 @@ Real runs call Claude with the Opus model and use your plan's limits.
 
    ```powershell
    python scripts/bus.py post --project my-product --topic main.start --from user --input spec=00-Spec/spec.yaml --goal "Design the product in the spec"
-   python scripts/bus.py run --project my-product --agents main,parts,mech,sch,sch-verify,pcb,pcb-verify
+   python scripts/bus.py run --project my-product --agents main,parts,guide,mech,sch,sch-verify,pcb,pcb-verify
    ```
 
 4. See what is waiting for you and answer it.

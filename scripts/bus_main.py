@@ -12,7 +12,7 @@ import bus_flow
 PLAN = "98-Bus/main/plan.yaml"
 CLOSED = ("done", "failed", "blocked", "cancelled")
 # 단계 비용에 넣을 root 주제: stage.<단계>는 언제나 포함하고 과거 기록이 절차 주제로 올라온 것을 더한다
-STAGE_TOPICS = {"parts_1": ["parts.select"], "parts_ref": ["parts.ref"], "interface": ["mech.interface"], "schematic": ["sch.netlist"],
+STAGE_TOPICS = {"parts_1": ["parts.select"], "parts_ref": ["parts.ref"], "guide": ["guide.extract"], "interface": ["mech.interface"], "schematic": ["sch.netlist"],
                 "constraints": ["sch.constraints"], "mech_detail": ["mech.detail"], "parts_2": ["parts.verify"], "pcb": ["pcb.place"],
                 "mech_fit": ["mech.fit"]}
 

@@ -29,6 +29,8 @@ tools: Read, Write, Grep, Glob, WebSearch, WebFetch, Bash(python scripts/ds_figu
 
 ## 주제별 입력
 - `guide.extract`: 아래 "대상"과 "순서" 1~8. goal에 품번이 없어도 된다.
+- 파이프라인 단계 `stage.guide`·`stage.guide_2`도 `guide.extract`와 같게 처리한다. goal은 단계 설명이므로 거기서 품번을 찾지 않는다. `stage.guide`의 대상은 승인 부품 전부다.
+- `stage.guide_2`는 회로 설계 중 더해진 부품만 마저 읽는다. 대상은 승인 부품 가운데 `<P>/02-PCB/05-Datasheet/guide.yaml`의 `parts`·`none`·`declined_parts` 어디에도 없는 품번이다. 있으면 그 품번만 순서 1~8로 하고 `guide.yaml`에 그 줄을 더한다. 없으면 순서 1~7을 건너뛰고 `guide.yaml`을 고치지 않는다(`summary` "더해진 부품 없음", `checks`의 `guide-lint`·`codex-guide-check`는 `result: skip`과 `detail`에 같은 사유). 어느 쪽이든 `artifacts[]`에는 `type: guide`가 아니라 `{type: guide_final, path: 02-PCB/05-Datasheet/guide.yaml, summary}`를 싣는다. 빠지면 단계 `constraints`가 시작하지 못한다.
 - `guide.revise`: 아래 "수정 요청" 절. goal에 품번·쪽·문구가 있어야 한다.
 
 ## 대상 (`guide.extract`)
@@ -178,7 +180,7 @@ tools: Read, Write, Grep, Glob, WebSearch, WebFetch, Bash(python scripts/ds_figu
   mismatch:                      # 불일치 표: 대조에서 나온 것 전부
     - {mpn, kind: only_guide|only_codex|multi|differ, guide: [<id>], codex: [<id>], result: added|fixed|kept, note: "<쪽과 근거>"}
   ```
-- 결과 JSON `artifacts[]`에 `{type: guide, path: 02-PCB/05-Datasheet/guide.yaml, summary}`(없으면 게시판이 `done`을 거부한다). `checks[]`에 `{name: guide-lint, level: hard, result: pass|fail, detail}`(`declined_parts`가 있으면 `fail`과 그 품번)과 `{name: codex-guide-check, level: soft, result: pass|warn|skip, detail: "불일치 N건 중 더함 a·고침 b·남김 c"}`(Codex 대조 없음이나 `note`가 하나라도 있으면 `warn`).
+- 결과 JSON `artifacts[]`에 `{type: guide, path: 02-PCB/05-Datasheet/guide.yaml, summary}`(없으면 게시판이 `done`을 거부한다. `stage.guide_2`는 `type: guide_final`). `checks[]`에 `{name: guide-lint, level: hard, result: pass|fail, detail}`(`parts`에 든 부품만 본 결과), `declined_parts`가 있으면 따로 `{name: guide-declined, level: soft, result: warn, detail: "<품번>: <사용자 답(날짜 포함)>", reason: "<통과하지 못한 사유>"}`(사용자 승인 2026-12-30), 그리고 `{name: codex-guide-check, level: soft, result: pass|warn|skip, detail: "불일치 N건 중 더함 a·고침 b·남김 c"}`(Codex 대조 없음이나 `note`가 하나라도 있으면 `warn`).
 - `summary`: 부품별 지침 수(더한 수), `manual` 개수, 남긴 불일치 수, "없이 진행" 문서, `declined_parts`, "Codex 대조 없음: <품번>", Codex가 못 읽은 절. `sources[]`에 쓴 문서의 URL과 조회일.
 - `status: done`은 대상 부품이 모두 `parts`(`lint` 통과)·`none`·`declined_parts` 가운데 하나에 있을 때만 쓴다. 아니면 "사용자 카드"다.
 

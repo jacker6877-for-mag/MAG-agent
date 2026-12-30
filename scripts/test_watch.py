@@ -820,8 +820,9 @@ class StagesTest(unittest.TestCase):
                 self.assertIn(topic, self.reg["topic_stages"], topic)
 
     # 파이프라인 단계 → 같은 절차의 주제 (근거: sch.md "stage.schematic은 sch.netlist와 같게", mech.md "mech_fit은 mech.fit이",
-    # shared/mech/detail.md 제목 "단계 mech_detail")
-    STAGE_ALIAS = {"stage.schematic": "sch.netlist", "stage.constraints": "sch.constraints", "stage.mech_fit": "mech.fit", "stage.mech_detail": "mech.detail"}
+    # shared/mech/detail.md 제목 "단계 mech_detail", guide.md "파이프라인 단계")
+    STAGE_ALIAS = {"stage.schematic": "sch.netlist", "stage.constraints": "sch.constraints", "stage.mech_fit": "mech.fit", "stage.mech_detail": "mech.detail",
+                   "stage.guide": "guide.extract", "stage.guide_2": "guide.extract"}
 
     def test_pipeline_stage_topics_share_lists(self):
         ts = self.reg["topic_stages"]

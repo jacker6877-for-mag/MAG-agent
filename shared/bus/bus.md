@@ -79,7 +79,7 @@ python scripts/bus.py run  --project <p> --agents sch,parts
 ## 회로·PCB 연동 (설계 `docs/superpowers/specs/2026-12-14-sch-pcb-agent-design.md`)
 - **sch** (`.claude/agents/sch.md`): 주제 `sch.netlist`(needs `spec, interface`, 설계의 `sch.draft`)와 `sch.revise`(needs `netlist`). 결과 산출물 type은 `kicad_sch`, `netlist`(파이프라인 `schematic` 단계 gives와 같은 이름), `sch_verdict_yaml`, `blocks_yaml`. `sch`의 결과가 `done`이고 `netlist`나 `constraints`를 실으면 게시판이 `sch_verdict_yaml`을 요구한다: 그 판정 파일이 `verdict: pass`이고 `sch_verdict.check`(KiCad 폴더 = `root`의 폴더, 디스크 해시 비교 포함)를 통과해야 하며, 없거나 못 읽거나 통과하지 못하면 "결과 JSON 오류"로 거부한다(`bus_flow._check_sch_verdict`). 형식 계약 `shared/contracts/sch.md`.
 - `sch.sheet`(needs `sch_plan`): 하위 시트 한 장. `sch.netlist`가 계획·상위 시트를 만든 뒤 시트마다 `requests[]`로 올린다. 같은 담당끼리는 `pairs` 밖이라 왕복 상한이 없다. 같은 주제·같은 입력(종류·해시)의 열린 요청은 게시판이 하나로 합치므로 시트마다 입력이 달라야 한다.
-- 파이프라인 단계 `constraints`(owner `sch`, needs `netlist`, gives `constraints`) = 주제 `sch.constraints`(needs `netlist`, returns `constraints`): 근거 묶음의 배치·배선 지침을 부품 번호에 묶어 `<K>/agent/blocks.yaml`의 `constraints`에 적는다(`sch.md` "지침 묶기", 계약 `shared/contracts/sch.md` 2절). 묶은 뒤 `sch.verify`를 하위 요청으로 올리고(사용자 결정 2026-12-29), 판정이 `fail`이면 재개된 `sch`가 묶기를 고쳐 다시 올린다. 산출물 `constraints`의 경로는 그 `blocks.yaml`이고, `fail` 항목이 없는 `sch_verdict_yaml`이 함께 있어야 `done`이 받아들여진다(`netlist`는 `verdict: pass`가 필요하지만 `constraints`만 실으면 `unknown`만 남은 판정도 받는다 — 사용자 결정 2026-12-30). 그 판정 파일은 이 요청이 마지막으로 올린 `sch.verify`의 산출물이어야 한다(`bus_flow._check_own_verify`, 묶기 전 판정 재사용 금지). `pcb`가 이것을 기다린다. `pcb-verify`가 묶기 오류(`need: "sch.constraints 다시: …"`)를 내면 `pcb.route`가 이 주제를 하위 요청으로 올린다.
+- 파이프라인 단계 `constraints`(owner `sch`, needs `netlist`·`guide_final`, gives `constraints`) = 주제 `sch.constraints`(needs `netlist`, returns `constraints`): 근거 묶음의 배치·배선 지침을 부품 번호에 묶어 `<K>/agent/blocks.yaml`의 `constraints`에 적는다(`sch.md` "지침 묶기", 계약 `shared/contracts/sch.md` 2절). 묶은 뒤 `sch.verify`를 하위 요청으로 올리고(사용자 결정 2026-12-29), 판정이 `fail`이면 재개된 `sch`가 묶기를 고쳐 다시 올린다. 산출물 `constraints`의 경로는 그 `blocks.yaml`이고, `fail` 항목이 없는 `sch_verdict_yaml`이 함께 있어야 `done`이 받아들여진다(`netlist`는 `verdict: pass`가 필요하지만 `constraints`만 실으면 `unknown`만 남은 판정도 받는다 — 사용자 결정 2026-12-30). 그 판정 파일은 이 요청이 마지막으로 올린 `sch.verify`의 산출물이어야 한다(`bus_flow._check_own_verify`, 묶기 전 판정 재사용 금지). `pcb`가 이것을 기다린다. `pcb-verify`가 묶기 오류(`need: "sch.constraints 다시: …"`)를 내면 `pcb.route`가 이 주제를 하위 요청으로 올린다.
 - 파이프라인 단계 `parts_ref`(owner `parts`, needs `gate_1`, gives `parts_ref`): 회로용 자료(근거 묶음 `shared/ds/<mpn>/`, 목록 `02-PCB/05-Datasheet/parts_ref.yaml`). `schematic`이 이것을 기다린다. `parts`가 `stage.parts_ref`를 주제 `parts.ref`(needs 없음, goal에 품번 목록, returns `parts_ref`)와 같게 처리한다(`parts.md` "근거 묶음"). 이미 만든 자료를 넣을 때만 `bus.py provide`.
 - **`codex.parts_ref`:** `parts`가 `parts.ref`에서 부품마다 `requests[]`로 올린다(입력 `kind: ds_ref` = `_temp/<req_id>/ref/<mpn>.yaml`, 내용 `{mpn, pdfs: {문서 id: 프로젝트 기준 PDF}}`). `codex_agent.py`가 `ds_ref.blank`(값·단위·quote를 지우고 글 속 숫자를 `#`로 가린 묶음)로 Codex에게 같은 PDF에서 따로 읽히고 `<mpn>.codex_ref.yaml`을 쓴 뒤 `ds_ref.diff`로 `<mpn>.ref_diff.json`(`same`, `mismatch[{key, claude, codex}]`, `codex_missing[]`)을 입력 파일 옆에 남긴다.
 - **guide** (설계 `docs/superpowers/specs/2026-12-29-guide-agent-design.md` 5절): 주제 `guide.extract`(제조사 문서에서 설계 지침 뽑기, goal에 품번 목록)·`guide.revise`(지침 수정), 둘 다 needs 없음, returns `guide`(= `02-PCB/05-Datasheet/guide.yaml`, 쓰기 담당 `guide`). `guide.learn`(실무 자료 조사, needs 없음)은 returns `guide_learn`(= `02-PCB/_temp/<req_id>/learn.md`). 못 구한 문서는 `needs_approval` 카드로 멈추고 `answer`로 재개된다(설계 7.7). MCP 없음.
@@ -98,6 +98,12 @@ python scripts/bus.py run  --project <p> --agents sch,parts
   python scripts/bus.py run  --project <p> --agents guide
   ```
   `codex.guide`는 `guide`가 부품마다 스스로 올리고, 담당 `codex`는 `--agents`에 적지 않아도 돈다.
+- **파이프라인 단계:** `guide`(needs `parts_ref`, gives `guide`)를 `interface`·`schematic`이, `guide_2`(needs `parts_verified`·`guide`, gives `guide_final`, 회로 설계 중 더해진 부품만)를 `constraints`가 기다린다. 두 산출물은 같은 파일 `02-PCB/05-Datasheet/guide.yaml`이다. 카드가 열려 있는 동안은 산출물이 기록되지 않아 다음 단계가 시작하지 않는다. `run`의 `--agents`에 `guide`가 있어야 돈다.
+- **옛 프로젝트**(단계 `guide`가 생기기 전에 시작해 산출물 `guide`·`guide_final`이 없는 프로젝트)는 `constraints`가 준비되지 않는다. `bus.py provide`로 두 산출물을 넣는다. 파일이 없으면 먼저 위 "올리는 법"의 `guide.extract`를 품번 없이(goal "승인 부품 전부") 올려 만든다.
+  ```
+  python scripts/bus.py provide guide 02-PCB/05-Datasheet/guide.yaml --project <p>
+  python scripts/bus.py provide guide_final 02-PCB/05-Datasheet/guide.yaml --project <p>
+  ```
 - **카드에 답하는 법:** 못 구한 문서, Layout 제목인데 지침이 없는 절, 검사를 통과하지 못한 부품이 있으면 판독을 마친 뒤 카드 한 장(`needs_approval`)으로 멈춘다. 부품을 말없이 빼고 `done`으로 끝내지 않는다. 질문이 여럿이면 답을 `/`로 나눈다(`1/2`). 답한 뒤 `run`이 돌고 있어야 재개된다.
   - 문서(`blocked-doc-…`): 카드에 문서 제목·URL·막힌 사유·찾아본 경로가 있다. 파일이 있으면 PDF를 `<P>/02-PCB/05-Datasheet/<품번>/`에 넣고 `bus.py answer <req_id> 1 --project <p>`(파일을 넣었다), 없으면 `bus.py answer <req_id> 2 --project <p> --note "<사유>"`(없이 진행). "없이 진행"은 그 문서의 `user` 칸에 남는다.
   - 절(`layout-none-…`): 1 지침 없음 맞음(그 절의 `user` 칸에 남는다), 2 다시 읽어라.
@@ -127,7 +133,7 @@ python scripts/bus.py run  --project <p> --agents sch,parts
 - **시작:** 프로젝트마다 한 번 사용자가 올린다.
   ```
   python scripts/bus.py post --project <p> --topic main.start --from user --input spec=00-Spec/spec.yaml --goal "<지시>"
-  python scripts/bus.py run  --project <p> --agents main,parts,mech,sch,sch-verify,pcb,pcb-verify
+  python scripts/bus.py run  --project <p> --agents main,parts,guide,mech,sch,sch-verify,pcb,pcb-verify
   ```
   `main.start`는 `check_spec_contract.py`로 계약을 검사하고(block·모순이면 분배하지 않고 `blocked`) 기능·단계 계획·예상 비용을 `98-Bus/main/plan.yaml`(`status: draft`)에 쓴 뒤 **계획·예산 승인 카드**(`승인`·`수정`·`취소`, 메모에 예산 금액)를 낸다. 승인하면 `plan.yaml`이 `active`가 되고 시작 가능한 단계를 `bus.py start <단계> --from main --goal "…"`로 시작한다.
 - **`plan.yaml` (`98-Bus/main/plan.yaml`, 메인만 쓴다):** 형식은 `main.md`의 "`plan.yaml` 형식". 이 파일이 없으면 실행기는 아무것도 더 하지 않고 단독 실행은 이전과 같다. 깨졌거나 쓰는 도중이면 그 프로젝트의 깨우기만 그 tick에 건너뛰고 `bus.log`에 한 줄 남긴다. 같은 폴더의 `contract.json`(계약 검사 결과)·`reports/<게이트>.html`(종합 보고서)도 메인이 쓴다.

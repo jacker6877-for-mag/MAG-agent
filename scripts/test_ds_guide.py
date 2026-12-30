@@ -203,6 +203,15 @@ class DiffTest(unittest.TestCase):
         # 한 자리에 같은 쪽 지침이 둘이면 상대가 없어도 multi
         self.diff([self.g("a"), self.g("b")], [], multi=[{"mine": ["a", "b"], "codex": []}])
 
+    def test_repeated_quote(self):
+        # 같은 문구가 쪽에 두 번이면(핀 A·핀 B 설명) 어느 자리인지 모른다. pairs로 확정하지 않는다
+        self.PAGES = {("ds", 1): f"Pin A: {SENTENCE} Pin B: {SENTENCE}"}
+        multi = [{"mine": ["a"], "codex": ["x"]}]
+        self.diff([self.g("a")], [self.g("x")], multi=multi)
+        for mine, codex in ((self.g("a", "Pin A: Place"), self.g("x", "Place")),
+                            (self.g("a", "Place"), self.g("x", "Pin A: Place"))):
+            self.diff([mine], [codex], multi=multi)  # 한쪽 인용만 반복이어도 같다
+
     def test_differ(self):
         self.diff([self.g("a")], [self.g("x", check={"kind": "near", "max": 5.0})], pairs=self.pair("check.max"))
         self.diff([self.g("a")], [self.g("x", stage=["route"], check={"kind": "width"}, **{"class": "power"})],

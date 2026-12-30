@@ -157,9 +157,10 @@ def lint(ds_dir, pdfs=None):
 
 def diff(mine, codex, page_text):
     """지침 목록 둘을 원문 위치로 짝짓는다. page_text(doc, page) = 그 쪽 글.
-    같은 문서·쪽에서 인용문 구간이 겹치면 한 묶음: 내 것 1 + Codex 1이면 pairs, 혼자면 only_*, 그 밖은 multi."""
+    같은 문서·쪽에서 인용문 구간이 겹치면 한 묶음: 내 것 1 + Codex 1이면 pairs, 혼자면 only_*, 그 밖은 multi.
+    쪽에 두 번 이상 나오는 인용문은 자리를 정할 수 없으므로 그 묶음은 pairs 대신 multi."""
     res = {"pairs": [], "multi": [], "only_mine": [], "only_codex": [], "unlocated": []}
-    spots, texts = [], {}  # (side, 지침, (doc, page), 시작, 끝)
+    spots, texts = [], {}  # (side, 지침, (doc, page), 시작, 끝, 반복)
     for side, items in (("mine", mine), ("codex", codex)):
         for g in items:
             src = g.get("source")
@@ -171,14 +172,14 @@ def diff(mine, codex, page_text):
                 try:
                     if (doc, page) not in texts:
                         texts[doc, page] = ds_ref._squash(page_text(doc, page))
-                    # shortcut: 같은 문구가 한 쪽에 여러 번이면 첫 자리만 본다. 잘못 갈리면 only_*로 드러난다
                     at = texts[doc, page].find(quote)
                 except (KeyError, IndexError, ValueError, RuntimeError, OSError):
                     pass
             if at < 0:
                 res["unlocated"].append({"side": side, "id": g.get("id")})
             else:
-                spots.append((side, g, (doc, page), at, at + len(quote)))
+                twice = texts[doc, page].find(quote, at + 1) >= 0
+                spots.append((side, g, (doc, page), at, at + len(quote), twice))
 
     groups = []
     for spot in spots:
@@ -195,7 +196,7 @@ def diff(mine, codex, page_text):
         a, b = ([x[1] for x in grp if x[0] == side] for side in ("mine", "codex"))
         if len(grp) == 1:
             res["only_mine" if a else "only_codex"].append(grp[0][1].get("id"))
-        elif len(a) == len(b) == 1:
+        elif len(a) == len(b) == 1 and not any(x[5] for x in grp):
             x, y = fields(a[0]), fields(b[0])
             res["pairs"].append({"mine": a[0].get("id"), "codex": b[0].get("id"),
                                  "differ": [k for k in x if x[k] != y[k]]})

@@ -201,7 +201,7 @@ python scripts/watch.py run
 
 ## Contributing
 
-Issues and pull requests are welcome, in English or Korean. Good first contributions are reports from running it on another PC, new circuit blocks with their datasheet evidence, and process limits for other board houses. Please run the tests in `scripts/` before you open a pull request.
+Issues and pull requests are welcome, in English or Korean. Good first contributions are reports from running it on another PC, new circuit blocks with their datasheet evidence, and process limits for other board houses. Please run the tests in `scripts/` before you open a pull request. Details are in [`CONTRIBUTING.md`](CONTRIBUTING.md). To report a vulnerability, see [`SECURITY.md`](SECURITY.md).
 
 ## License
 

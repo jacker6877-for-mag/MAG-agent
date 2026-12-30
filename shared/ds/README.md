@@ -14,7 +14,7 @@
   - `codex`(선택): Codex 독립 대조 기록 `{status: done|failed, date, kept: [{key, note}], note}`. `kept`는 다시 읽어 내 값이 맞다고 확인한 불일치(키는 `ref_diff.json`의 `key`, `note`에 쪽과 근거).
   - 지침의 `stage`(선택): 지침을 쓰는 단계 목록 `sch|mech|place|route`. `mech`·`place`·`route`가 있으면 `check`가 필수다.
   - 지침의 `check`(선택): 확인 방법 `{kind, part_role?: [..], pin?: [..], max?: 수, unit?: mm, why?: 글}`. `kind`는 `near|same_side|order|width|plane|via|keepout|area|figure|manual`. `near`·`same_side`는 `part_role`·`pin`(비어 있지 않은 목록)이, `manual`은 `why`가 필수다.
-  - 공유 라이브러리 규칙: 묶음 폴더에 `.pdf`·`.png`·`.jpg`·`.step`·`.stp`·`.wrl` 파일을 두지 않는다(항상 문제). `ref.yaml`의 글 값에 프로젝트 경로(`projects/`)를 넣지 않는다(`--library`에서만 문제).
+  - 공유 라이브러리 규칙: 묶음 폴더에 `.pdf`·`.png`·`.jpg`·`.step`·`.stp`·`.wrl` 파일을 두지 않는다(항상 문제). 묶음의 YAML에 프로젝트 경로(`projects/`)를 넣지 않는다(주석 포함, 웹 주소 안의 것은 제외, `--library`에서만 문제).
 - `guide.yaml` — 설계 지침을 뽑으며 남기는 문서 목록·절 판정 기록(`guide` 에이전트가 쓴다). `ref.yaml`이 없는 품번(커넥터·스위치 등)은 이 파일만 두고 지침도 여기에 적는다. 검사는 `ds_guide.py lint`.
 
   ```yaml

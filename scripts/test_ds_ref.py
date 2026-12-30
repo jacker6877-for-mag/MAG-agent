@@ -167,6 +167,40 @@ class LintTest(Base):
                                         capture_output=True, text=True, encoding="utf-8").returncode
         self.assertEqual((run("--library"), run()), (1, 0))
 
+    def test_library_project_path_in_guide_yaml(self):  # ref.yaml이 있는 묶음의 guide.yaml도 본다
+        write(self.d, "guide.yaml", {"documents": [{"id": "ds", "note": "projects/p/x.pdf"}]})
+        self.assertEqual(self.lint_ref(lambda r: None), [])
+        self.has(self.lint_ref(lambda r: None, library=True), "guide.yaml:3: 프로젝트 경로가 들어 있음")
+
+    def test_library_url_is_not_project_path(self):
+        url = lambda r: r["documents"][0].update(url="https://docs.example.com/projects/hw/a.pdf")
+        self.assertEqual(self.lint_ref(url, library=True), [])
+
+    def test_library_guide_folder(self):
+        with tempfile.TemporaryDirectory() as t:
+            d = Path(t)
+            (d / "notes").mkdir()
+            (d / "library.yaml").write_text("schema: 1\n", encoding="utf-8")
+            note, lessons = d / "notes" / "a.md", d / "lessons.md"
+            put = lambda n: note.write_text(f'# A\n\n| | | "{"가" * n}" |\n', encoding="utf-8")
+            put(300)
+            lessons.write_text("# 교훈\n", encoding="utf-8")
+            self.assertEqual(ds_ref.lint(d, library=True), [])
+            put(301)
+            self.has(ds_ref.lint(d, library=True), "notes/a.md:3: 인용이 300자를 넘음 (301자)")
+            put(1)
+            lessons.write_text("# 교훈\n- projects\\p\\x.yaml에서 배움\n", encoding="utf-8")
+            self.has(ds_ref.lint(d, library=True), "lessons.md:2: 프로젝트 경로가 들어 있음")
+            run = subprocess.run([sys.executable, str(SCRIPT), "lint", str(d), "--library"], capture_output=True)
+            self.assertEqual(run.returncode, 1)
+            lessons.write_text("# 교훈\n", encoding="utf-8")
+            (d / "fig.png").write_bytes(b"")
+            self.has(ds_ref.lint(d, library=True), "라이브러리에 둘 수 없는 파일")
+
+    def test_guide_folder_in_repo_is_publishable(self):
+        self.assertTrue((ds_ref.GUIDE_ROOT / "lessons.md").is_file())
+        self.assertEqual(ds_ref.lint(ds_ref.GUIDE_ROOT, library=True), [])
+
     def test_lint_pinmap(self):
         pm = lambda r: r.update(pinmap=[{"num": "1", "name": "OUT", "page": 3}, {"num": "2", "name": "GND", "page": 3}])
         self.assertEqual(self.lint_ref(pm), [])  # pinmap 없는 기본 묶음도 문제 없음 (test_lint_ok_and_required)

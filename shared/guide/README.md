@@ -12,6 +12,10 @@
 | `criteria.md` | 기준 후보와 근거 (승인 여부는 여기 적지 않는다) |
 | `codex.md` | Codex가 독립으로 조사한 결과와 원문 확인 여부 |
 | `crosscheck.md` | 두 조사의 불일치 표 |
+| `lessons.md` | 해 보고 배운 것 (일반화한 내용만) |
+| `changelog.md` | 언제 무엇을 왜 바꿨는지 |
+
+공개 전 검사: `python scripts/ds_ref.py lint shared/guide --library` (금지 파일, `notes/`의 인용 길이, 글 안의 프로젝트 경로).
 
 ## 지키는 규칙
 

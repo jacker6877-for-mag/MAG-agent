@@ -36,7 +36,16 @@ guide.extract:     # 설계 2026-12-29 5.3 순서 1~8
   - {id: diff, name: 대조·재확인}                    # 7
   - {id: finish, name: 결과 정리}                    # 8
 guide.revise: []   # 정의 없음 (지시문을 쓸 때 채운다)
-guide.learn: []    # 정의 없음 (지시문을 쓸 때 채운다)
+guide.learn:       # guide.md "계속 학습" 순서 1~9
+  - {id: inputs, name: 입력·조사 주제 정리}          # 1
+  - {id: sources, name: 자료 조사}                   # 2
+  - {id: notes, name: 요약·인용 기록}                # 3
+  - {id: criteria, name: 기준 후보(역제안)}          # 4
+  - {id: crosscheck, name: Codex 조사와 대조}        # 5
+  - {id: lessons, name: 교훈·변경 기록}              # 6
+  - {id: lint, name: 공개 전 검사}                   # 7
+  - {id: ask_approval, name: 승인 질문(사용자 답 대기)}  # 8
+  - {id: finish, name: 결과 정리}                    # 9
 mech.interface:    # shared/mech/interface.md 1~7
   - {id: parts_list, name: 부품 목록}                # 1
   - {id: part_models, name: 부품 모델 제작}          # 2

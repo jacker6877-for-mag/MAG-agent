@@ -673,8 +673,26 @@ def _finish(project, reg, rid, cost, agents, agents_dir):
     if st == "done" and req["topic"].startswith("stage."):
         import bus_pipeline  # 지연 import: bus_pipeline이 bus_flow를 import한다
         bus_pipeline.on_stage_done(project, reg, req, res)
+    if st == "done" and req["topic"] == "watch.review":
+        _post_learn(project, reg, req, agents_dir)
     if st == "done":  # 내려받기는 잠금 밖에서 하도록 호출자에게 경로만 돌려준다
         return [a["path"] for a in res.get("artifacts", []) if a.get("type") == "parts_verified_yaml"]
+
+
+def _post_learn(project, reg, req, agents_dir):
+    """watch.review가 끝난 뒤 guide.learn을 한 번 올린다 (guide 설계 5.5 ②). 호출자가 state_lock을 잡고 있어야 한다.
+    학습이나 그 하위 요청의 분석이면 올리지 않는다: 학습 → 분석 → 학습이 되풀이된다."""
+    reqs = {r["req_id"]: r for r in bus_core.list_requests(project)}
+    target = reqs.get(req["goal"].split(" ")[0], {})  # watch.py의 goal은 "<대상> <주제> 완료 분석: …"
+    if reqs.get(target.get("root"), {}).get("topic") in ("watch.review", "guide.learn"):
+        return
+    if any(r["topic"] == "guide.learn" and r.get("parent") == req["req_id"] for r in reqs.values()):
+        return
+    inputs = [{"kind": "watch_review_result", "path": req["result"]}] + [{"kind": i["kind"], "path": i["path"]} for i in req["inputs"]]
+    kid, why = _post(project, reg, "guide.learn", "bus", inputs, f"완료 분석 {req['req_id']} 뒤 계속 학습 — {req['goal']}",
+                     parent=req, agents_dir=agents_dir)
+    if kid is None:
+        _log(project, f"{req['req_id']} guide.learn 올리기 거절: {why}")
 
 
 def _intervene_scope(project, card) -> str:
@@ -1020,8 +1038,8 @@ def _launch_ready(project, reg, launcher, procs, agents=None, agents_dir: Path =
         try:
             if not owner_available(reg, owner, agents, agents_dir):  # 이번 실행에서 꺼짐 (설계 7.3)
                 # 한 번도 안 돈 요청만 카드로. 돈 적 있으면 세션을 잃지 않게 open으로 둔다.
-                # watch 주제는 지연마다 카드가 쌓이지 않게 open으로 두고 watch를 켤 때까지 기다린다 (watch 설계 4.9)
-                if not req.get("runs") and not req["topic"].startswith("watch."):
+                # watch 주제와 게시판이 올리는 guide.learn은 카드가 쌓이지 않게 open으로 두고 담당을 켤 때까지 기다린다 (watch 설계 4.9)
+                if not req.get("runs") and not req["topic"].startswith("watch.") and req["topic"] != "guide.learn":
                     _unhandled_card(req)
                     bus_core.transition(project, req, "unhandled", "bus", req["detail"])
                 continue

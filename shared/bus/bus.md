@@ -103,10 +103,11 @@ python scripts/bus.py run  --project <p> --agents sch,parts
   - 절(`layout-none-…`): 1 지침 없음 맞음(그 절의 `user` 칸에 남는다), 2 다시 읽어라.
   - 부품(`part-…`): 1 고쳤다/파일을 넣었다 — 다시, 2 이 부품 없이 진행. 2를 고른 부품만 프로젝트 `guide.yaml`의 `declined_parts`에 답한 날짜와 함께 남고, 통과하지 못한 지침은 `shared/ds/`에 남지 않는다.
 - **`guide.revise`:** 지침이 틀렸거나, 모호하거나, 문서에 있는데 목록에 없을 때 올린다. goal에 품번·쪽·문구를 적는다(`--topic guide.revise --goal "<품번> p.<쪽> \"<문구>\": <무엇이 틀렸는지>"`, 에이전트는 `requests[]`로). 바뀐 지침 id가 결과 `summary`에 나온다. 배치·배선 지침이 바뀌었으면 제약의 해시가 낡으므로 `sch.constraints`를 다시 올린다. 지침을 어기고 싶다는 요청은 `blocked`로 돌아온다(사용자 사유로 닫을 일이다).
+- **`guide.learn`:** 실무 가이드라인을 조사해 `shared/guide/`에 쌓고 새 기준을 역제안한다(`guide.md` "계속 학습"). 사용자는 `--topic guide.learn --goal "<주제>"`로 올리고, `watch.review`가 `done`이 되면 게시판이 하위 요청으로 한 번 올린다(입력: 분석 결과 JSON과 `review_*.json`). 학습이나 그 하위 요청을 분석한 `watch.review` 뒤에는 올리지 않는다. 제안은 카드로 묻고, 승인해도 `rules/`·지시문·도구는 자동으로 바뀌지 않는다(넣을 문장이 `learn.md`에 남는다).
 
 ## 감시·개입 (설계 `docs/superpowers/specs/2026-12-21-watch-agent-design.md`)
 - **진행 보고:** 실행기가 `BUS_PROJECT_DIR`·`BUS_REQ_ID`·`BUS_TOPIC`·`BUS_AGENT` 환경 변수를 넘긴다. 에이전트는 `python scripts/bus.py stage <단계> [--note ...]`로 `98-Bus/progress.jsonl`에 한 줄씩 남긴다(항상 종료 코드 0). `events.jsonl`은 상태 전이 전용이다. `scripts/watch.py`가 이것으로 진행률·지연을 계산하고, 지연이면 `watch.diagnose`, 늦게 끝난 요청은 `watch.review`를 `--from watch`로 올린다(담당은 `main`, 아래 "메인 감독").
-- **`watch` 주제 예외:** `watch.*` 요청은 담당(`main`)이 실행 목록에 없어도 `unhandled` 카드가 되지 않고 `open`으로 기다린다(지연마다 카드가 쌓이지 않게).
+- **`watch` 주제 예외:** `watch.*` 요청은 담당(`main`)이 실행 목록에 없어도 `unhandled` 카드가 되지 않고 `open`으로 기다린다(지연마다 카드가 쌓이지 않게). `guide.learn`도 같다.
 - **감시 세션의 명령 제한:** 환경 변수 `BUS_TOPIC`이 `watch.`으로 시작하면 `bus.py`는 게시판 상태를 바꾸는 명령(`post`·`run`·`start`·`answer`·`retry`·`revise`·`note`·`provide`·`cancel`)을 종료 코드 2로 거부한다. 감시 세션은 다른 에이전트의 세션 기록(신뢰할 수 없는 글)을 읽기 때문이다. `status`·`next`·`inbox`·`cost`·`stage`는 된다.
 - **개입 카드:** `watch.diagnose` 결과의 `approvals[0]`에 `kind: intervene`, `target`(멈출 요청), `note`(피드백)가 있으면 질문이 하나이고 선택지가 정확히 `계속 기다림`, `멈추고 피드백으로 재개`, `요청 취소`여야 한다(아니면 결과 거부·재시도). `kind`는 `intervene`만 받고, 개입 카드는 `watch.*` 결과에서만 받으며 `watch.diagnose`의 `needs_approval`은 개입 카드여야 한다. 게시판은 카드를 저장할 때 질문 끝에 `대상: <번호> <주제>`, `피드백: <note>`, `"요청 취소"는 <root> 아래 요청 N건을 모두 취소합니다`, `"멈추고 피드백으로 재개"를 고르면 진행 중이던 단계는 다시 합니다`를 덧붙인다(대상이 없으면 그 사실). 그래서 `bus.py status`와 대시보드가 사용자가 동의하는 피드백 문구를 그대로 보여 준다. 답:
   - `계속 기다림`: 진단 요청만 `done`. 대상은 그대로 돈다.

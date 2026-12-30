@@ -125,6 +125,8 @@ class RegistryTest(unittest.TestCase):
             "Bash(python scripts/ds_guide.py:*)", "Bash(agent-browser:*)", "Bash(python scripts/bus.py stage:*)"])
         self.assertEqual([s["id"] for s in self.reg["topic_stages"]["guide.extract"]],
                          ["docs", "outline", "read", "figures", "lint", "codex", "diff", "finish"])
+        self.assertEqual([s["id"] for s in self.reg["topic_stages"]["guide.learn"]],
+                         ["inputs", "sources", "notes", "criteria", "crosscheck", "lessons", "lint", "ask_approval", "finish"])
         # 지시문 머리말의 모델·effort·도구가 등록과 같아야 한다
         head = (Path(__file__).resolve().parent.parent / ".claude/agents/guide.md").read_text(encoding="utf-8").split("---")[1]
         fm = dict(l.split(": ", 1) for l in head.strip().splitlines())

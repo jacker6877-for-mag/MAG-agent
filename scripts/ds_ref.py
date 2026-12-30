@@ -1,12 +1,14 @@
 """근거 묶음(shared/ds/<mpn>/ref.yaml, extract.yaml)과 회로 쪽 계산 검사(calc.yaml) 도구.
 사용: python scripts/ds_ref.py lint <shared/ds/mpn> [--pdf 문서id=pdf경로]... [--strict] [--library]
+      python scripts/ds_ref.py lint shared/guide --library
       python scripts/ds_ref.py calc <calc.yaml> --ds <shared/ds 루트> [--json]
       python scripts/ds_ref.py diff <shared/ds/mpn> <mpn.codex_ref.yaml>
       python scripts/ds_ref.py constraints --blocks <blocks.yaml> --fp <footprints.json> [--ds <shared/ds 루트>] [--stage place,route] [--json]
       python scripts/ds_ref.py find <품번 또는 주제> [--stage sch|mech|place|route]
 lint: 형식 검사. --pdf를 주면 sha256과, 그 문서를 가리키는 quote가 그 쪽 글자에 있는지도 대조한다.
       --strict면 대조하지 못한 quote가 있는 것도 문제로 본다.
-      --library는 공개 라이브러리로 내보내기 전 검사(ref.yaml의 프로젝트 경로).
+      --library는 공개 라이브러리로 내보내기 전 검사(글 안의 프로젝트 경로).
+      폴더에 library.yaml이 있으면 지식 폴더(shared/guide)로 보고 금지 파일과 notes/의 인용 길이를 본다.
 calc: 식(R4)과 숫자로 적은 정격(R1)을 다시 판정해 적힌 값·판정과 대조하고, ref가 실제로 있는지,
       전형 회로 조건 밖의 R2 통과에 받침 항목이 있는지 본다. 쓰는 묶음마다 lint를 돌린다.
 diff: Codex가 같은 PDF에서 따로 읽은 값과 묶음의 수치·단위·핀 이름을 대조한다 (종료 1 = 불일치·미추출 있음).
@@ -43,6 +45,7 @@ GUIDE_ROOT = REPO / "shared" / "guide"
 NAME_KINDS = {"circuit": (), "min": ("unchecked",), "max": ("unchecked",),
               "typ": ("typ", "unchecked"), "curve": ("typ", "unchecked")}
 QUOTE_MAX = 80
+NOTE_QUOTE_MAX = 300  # 지식 폴더 notes/
 STAGES = ("sch", "mech", "place", "route")
 CHECK_KINDS = ("near", "same_side", "order", "width", "plane", "via", "keepout", "area", "figure", "manual")
 # 공유 라이브러리 틀(설계 문서 5.6): 저작물·프로젝트 정보를 두지 않는다
@@ -170,23 +173,36 @@ def _guideline_problems(gl, src, out, where):
         src(f"{where}: {tag}.source", s.get("doc"), s.get("page"), s.get("quote"), vals)
 
 
-def _texts(v):
-    """매핑·목록 안의 글 값 전부."""
-    if isinstance(v, str):
-        yield v
-    elif isinstance(v, (dict, list)):
-        for x in v.values() if isinstance(v, dict) else v:
-            yield from _texts(x)
+def _path_problems(d):
+    """폴더의 글 파일 안에 있는 프로젝트 경로. 웹 주소의 /projects/(제조사 문서)는 프로젝트 경로가 아니다."""
+    return [f"{f.relative_to(d).as_posix()}:{n}: 프로젝트 경로가 들어 있음 (projects/)"
+            for f in sorted(d.rglob("*")) if f.suffix.lower() in (".md", ".yaml")
+            for n, line in _numbered(f)
+            if "projects/" in re.sub(r"https?://[^\s|)>\"']+", "", line).replace("\\", "/")]
+
+
+def _note_quotes(d):
+    """notes/의 인용 (파일:줄, 글). 인용은 한 줄의 첫 큰따옴표부터 마지막 큰따옴표까지."""
+    return [(f"notes/{f.name}:{n}", m[1]) for f in sorted((d / "notes").glob("*.md"))
+            for n, line in _numbered(f) if (m := re.search('"(.*)"', line))]
 
 
 def lint(ds_dir, pdfs=None, stats=None, strict=False, library=False):
     """문제 목록. pdfs = {문서 id: pdf 경로}. stats가 dict면 stats["unverified"]에 대조하지 못한 quote 수.
-    strict면 대조하지 못한 quote가 있는 것도 문제. library면 ref.yaml의 프로젝트 경로도 문제.
+    strict면 대조하지 못한 quote가 있는 것도 문제. library면 글 안의 프로젝트 경로도 문제.
+    library.yaml이 있는 폴더(지식 폴더)는 금지 파일·notes/의 인용 길이·프로젝트 경로만 본다.
     ref.yaml·extract.yaml 없이 guide.yaml만 있는 묶음은 그 지침과 quote만 본다(나머지는 ds_guide.py lint)."""
     d = Path(ds_dir)
     pdfs = pdfs or {}
     out = [f"라이브러리에 둘 수 없는 파일: {p.relative_to(d).as_posix()}"
            for p in sorted(d.rglob("*")) if p.suffix.lower() in LIB_FORBIDDEN]
+    if library:  # 공개 라이브러리로 내보낼 때만
+        out += _path_problems(d)
+    if (d / "library.yaml").is_file():
+        found = _note_quotes(d)
+        if stats is not None:
+            stats["unverified"] = len(found)
+        return out + [f"{at}: 인용이 {NOTE_QUOTE_MAX}자를 넘음 ({len(q)}자)" for at, q in found if len(q) > NOTE_QUOTE_MAX]
     docs, quotes = {}, []  # quotes: (태그, doc, page, quote, 숫자 목록)
 
     def need_doc(tag, k, v):
@@ -201,7 +217,7 @@ def lint(ds_dir, pdfs=None, stats=None, strict=False, library=False):
         if isinstance(quote, str) and doc in docs and sm._page_ok(page):
             quotes.append((tag, doc, page, quote, [v for v in vals if sm._num(v)]))
 
-    def finish(data, where):
+    def finish(where):
         for tag, _, _, quote, nums in quotes:  # 형식 검사: PDF 없이도 수치가 quote에 숫자 경계로 있어야 함
             out.extend(f"{tag}: 수치가 quote에 없음: {v:g}" for v in nums if not _num_in(v, _squash(quote)))
         if pdfs:
@@ -209,8 +225,6 @@ def lint(ds_dir, pdfs=None, stats=None, strict=False, library=False):
         unverified = sum(1 for q in quotes if q[1] not in pdfs)
         if strict and unverified:
             out.append(f"미확인 quote {unverified}개 (--strict)")
-        if library and any("projects/" in t.replace("\\", "/") for t in _texts(data)):  # 공개 라이브러리로 내보낼 때만
-            out.append(f"{where}: 프로젝트 경로가 들어 있음 (projects/)")
         if stats is not None:
             stats["unverified"] = unverified
         return out
@@ -228,7 +242,7 @@ def lint(ds_dir, pdfs=None, stats=None, strict=False, library=False):
             out.append("guide: guidelines가 목록이 아님")
             gl = []
         _guideline_problems(gl, src, out, "guide")
-        return finish(g, "guide")
+        return finish("guide")
 
     try:
         ex = _load(d / "extract.yaml")
@@ -350,7 +364,7 @@ def lint(ds_dir, pdfs=None, stats=None, strict=False, library=False):
             except (IndexError, ValueError, RuntimeError, TypeError) as e:
                 out.append(f"{tag}: {ds_id} p.{x['page']}을 읽을 수 없음: {e}")
 
-    return finish(ref, "ref")
+    return finish("ref")
 
 
 def _conditions_problems(tag, conds):
@@ -901,7 +915,7 @@ def _guideline_item(g, f, n, key):
 
 
 def _numbered(path):
-    return enumerate(path.read_text(encoding="utf-8").splitlines(), 1) if path.is_file() else ()
+    return enumerate(path.read_text(encoding="utf-8", errors="replace").splitlines(), 1) if path.is_file() else ()
 
 
 def find(query, stage=None, roots=None):

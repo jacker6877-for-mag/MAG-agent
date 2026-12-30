@@ -98,7 +98,10 @@ python scripts/bus.py run  --project <p> --agents sch,parts
   python scripts/bus.py run  --project <p> --agents guide
   ```
   `codex.guide`는 `guide`가 부품마다 스스로 올리고, 담당 `codex`는 `--agents`에 적지 않아도 돈다.
-- **문서 카드에 답하는 법:** 로그인·유료·끊긴 링크로 못 받고 공개 경로에도 없는 문서가 있으면 `needs_approval`로 멈춘다. 카드에 문서 제목·URL·막힌 사유·찾아본 경로가 있다. 파일이 있으면 PDF를 `<P>/02-PCB/05-Datasheet/<품번>/`에 넣고 `bus.py answer <req_id> 1 --project <p>`(파일을 넣었다), 없으면 `bus.py answer <req_id> 2 --project <p> --note "<사유>"`(없이 진행). 문서가 여럿이면 질문마다 `/`로 나눈다(`1/2`). 답한 뒤 `run`이 돌고 있어야 재개된다. "없이 진행"은 그 문서의 `user` 칸에 남는다.
+- **카드에 답하는 법:** 못 구한 문서, Layout 제목인데 지침이 없는 절, 검사를 통과하지 못한 부품이 있으면 판독을 마친 뒤 카드 한 장(`needs_approval`)으로 멈춘다. 부품을 말없이 빼고 `done`으로 끝내지 않는다. 질문이 여럿이면 답을 `/`로 나눈다(`1/2`). 답한 뒤 `run`이 돌고 있어야 재개된다.
+  - 문서(`blocked-doc-…`): 카드에 문서 제목·URL·막힌 사유·찾아본 경로가 있다. 파일이 있으면 PDF를 `<P>/02-PCB/05-Datasheet/<품번>/`에 넣고 `bus.py answer <req_id> 1 --project <p>`(파일을 넣었다), 없으면 `bus.py answer <req_id> 2 --project <p> --note "<사유>"`(없이 진행). "없이 진행"은 그 문서의 `user` 칸에 남는다.
+  - 절(`layout-none-…`): 1 지침 없음 맞음(그 절의 `user` 칸에 남는다), 2 다시 읽어라.
+  - 부품(`part-…`): 1 고쳤다/파일을 넣었다 — 다시, 2 이 부품 없이 진행. 2를 고른 부품만 프로젝트 `guide.yaml`의 `declined_parts`에 답한 날짜와 함께 남고, 통과하지 못한 지침은 `shared/ds/`에 남지 않는다.
 - **`guide.revise`:** 지침이 틀렸거나, 모호하거나, 문서에 있는데 목록에 없을 때 올린다. goal에 품번·쪽·문구를 적는다(`--topic guide.revise --goal "<품번> p.<쪽> \"<문구>\": <무엇이 틀렸는지>"`, 에이전트는 `requests[]`로). 바뀐 지침 id가 결과 `summary`에 나온다. 배치·배선 지침이 바뀌었으면 제약의 해시가 낡으므로 `sch.constraints`를 다시 올린다. 지침을 어기고 싶다는 요청은 `blocked`로 돌아온다(사용자 사유로 닫을 일이다).
 
 ## 감시·개입 (설계 `docs/superpowers/specs/2026-12-21-watch-agent-design.md`)

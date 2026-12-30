@@ -92,6 +92,11 @@ class LintTest(Base):
         self.has(warnings, "ds", "절 목록 없음")
         for title in ("10 LAYOUT", "PCB design", "Board notes"):
             self.has(self.lint(lambda g: g["sections"][0].update(title=title))[0], "Layout 절이 없음 판정")
+        pin = lambda **kw: self.lint(lambda g: g["sections"][0].update(title="Pin Layout", **kw))[0]
+        self.assertEqual(pin(user="2026-12-30 사용자: 지침 없음 확인"), [])  # 사용자 답으로만 닫힌다
+        for user in (None, "지침 없음 확인", "2026-12-30 사용자: 없이 진행", "2026-12-30 사용자: 지침 없음 확인 안 됨",
+                     "2026-12-30 사용자: 지침 없음 확인\n"):
+            self.has(pin(user=user), "Layout 절이 없음 판정")
         for ids in ([], ["nope"], None):
             self.has(self.lint(lambda g: g["sections"][1].update(ids=ids))[0], "없는 지침 id")
 

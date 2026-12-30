@@ -25,6 +25,7 @@ STATUSES = ("used", "not_relevant", "blocked")
 OUTLINES = ("bookmarks", "toc", "font", "none")
 LAYOUT = re.compile(r"layout|pcb|board", re.I)
 CLOSED = re.compile(r"\d{4}-\d{2}-\d{2} 사용자: 없이 진행")  # blocked 문서를 닫는 사용자 답
+NO_GUIDE = re.compile(r"\d{4}-\d{2}-\d{2} 사용자: 지침 없음 확인")  # Layout 제목 절의 none을 닫는 사용자 답 (전체 일치)
 READ_ERRORS = (OSError, yaml.YAMLError, UnicodeDecodeError, AttributeError)
 
 
@@ -107,8 +108,8 @@ def lint(ds_dir, pdfs=None):
             out.append(f"guide: {tag}: page·end가 1 이상의 정수(page ≤ end)가 아님")
         if verdict not in ("guidelines", "none"):
             out.append(f"guide: {tag}: verdict가 guidelines|none이 아님: {verdict!r}")
-        if verdict == "none" and LAYOUT.search(str(title)):
-            out.append(f"guide: {tag}: Layout 절이 없음 판정")
+        if verdict == "none" and LAYOUT.search(str(title)) and not NO_GUIDE.fullmatch(str(s.get("user"))):
+            out.append(f"guide: {tag}: Layout 절이 없음 판정 (사용자 확인 없음)")
         if verdict == "guidelines":
             ids = s.get("ids")
             if not (isinstance(ids, list) and ids):

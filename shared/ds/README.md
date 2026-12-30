@@ -26,7 +26,8 @@
        tried: [{where, result}],            # blocked일 때 필수(1개 이상)
        user: "<날짜> 사용자: 없이 진행"}      # blocked를 닫는 유일한 길
   sections:                    # used 문서의 절마다 한 줄
-    - {doc, title, page, end, verdict: guidelines|none, ids: [<지침 id>]}
+    - {doc, title, page, end, verdict: guidelines|none, ids: [<지침 id>],
+       user: "<날짜> 사용자: 지침 없음 확인"}   # 제목에 layout·pcb·board가 든 절의 none을 닫는 유일한 길 (문구 전체 일치)
   outline: {<doc id>: bookmarks|toc|font|none}   # ds_figure.py outline의 source
   guidelines: []               # ref.yaml이 없는 품번만. 형식은 ref.yaml의 guidelines와 같다
   figures: [{id, doc, page, box: [x0, y0, x1, y1], guideline}]
@@ -67,7 +68,7 @@ python scripts/ds_ref.py constraints --blocks <blocks.yaml> --fp <footprints.jso
 python scripts/ds_ref.py diff shared/ds/<mpn> <mpn>.codex_ref.yaml
 python scripts/ds_guide.py lint shared/ds/<mpn> [--pdf <문서id>=<pdf>]...
 ```
-`ds_guide.py lint`: `guide.yaml`의 문서마다 `status`·`why`, `blocked` 문서의 `tried`와 사용자 답, `used` 문서의 절 판정, 판정한 지침 id의 존재, 제목에 `layout`·`pcb`·`board`가 든 절이 `none`인지, `figures`의 `box`를 본다. 지침 형식과 quote는 `ds_ref.py lint`를 그대로 불러 본다. `--pdf`를 주면 sha256, quote, 그 문서의 절(`ds_figure.py outline`)이 모두 `sections`에 있는지도 본다. 절 목록이 없는 문서(`outline: none`, 글자 없는 스캔 PDF)는 문제가 아니라 `경고: … 절 목록 없음`이고 쪽 단위로 판독한다. 문제가 있으면 종료 1.
+`ds_guide.py lint`: `guide.yaml`의 문서마다 `status`·`why`, `blocked` 문서의 `tried`와 사용자 답, `used` 문서의 절 판정, 판정한 지침 id의 존재, 제목에 `layout`·`pcb`·`board`가 든 절이 사용자 답(`user`) 없이 `none`인지, `figures`의 `box`를 본다. 지침 형식과 quote는 `ds_ref.py lint`를 그대로 불러 본다. `--pdf`를 주면 sha256, quote, 그 문서의 절(`ds_figure.py outline`)이 모두 `sections`에 있는지도 본다. 절 목록이 없는 문서(`outline: none`, 글자 없는 스캔 PDF)는 문제가 아니라 `경고: … 절 목록 없음`이고 쪽 단위로 판독한다. 문제가 있으면 종료 1.
 `ds_ref.py lint`는 `ref.yaml`·`extract.yaml` 없이 `guide.yaml`만 있는 묶음이면 그 지침과 quote만 본다.
 `diff`: Codex가 같은 PDF에서 따로 읽은 값(게시판 주제 `codex.parts_ref`가 쓴 `<mpn>.codex_ref.yaml`)과 묶음을 칸마다 대조한다 — `extract.yaml` 줄의 `min·typ·max·unit`, 지침의 `min·typ·max·unit`, 전형 회로 `conditions`·`parts` 값, `pinmap` 이름. 숫자는 0.1% 안, 단위는 `uF`=`µF`, 핀 이름은 `/` 별칭 중 하나가 같으면 일치. 내 칸이 비었는데 Codex가 값을 낸 것도 불일치다. 종료 1 = 불일치·Codex 미추출 있음. 대조하지 않는 것: quote, 전형 회로 `pins`의 연결, 지침의 글(수치 없는 지침).
 `constraints`: 보드 부품(`footprints.json` 묶음의 `refs`)마다 그 품번 묶음의 지침(`ref.yaml`, 없으면 `guide.yaml`) 중 `stage`가 `--stage`와 겹치는 것이 `blocks.yaml`의 블록 `constraints`(`{guideline: "<mpn>/<id>", for: <ref>, hash, …}`)나 `constraints_skip`(`{guideline, for, why}`, why 필수)에 있어야 한다. 없으면 빠진 제약, `hash`(지침의 `text`·`source.quote`·`check` 요약값)가 다르면 낡은 제약, 묶음에 없는 `guideline`은 따로 알린다. 제약의 `kind`가 지침의 `check.kind`와 다르거나, 지침에 `check.why`가 있는데 `why`가 그대로가 아니거나, `near`의 `max_mm`이 허용 값(`check.max`, 없으면 `shared/pcb/place_limits.yaml`의 `near_max` 또는 `basis: PCB-G01c`일 때만 20)이 아니면 어긋난 제약(`mismatch`)이다. 넷 중 하나라도 있으면 종료 1. 묶음 없는 품번은 알리기만 한다. 제약에 적을 `hash`는 `--json`의 `hashes`(`{"<mpn>/<id>": 값}`)나 글 출력의 `missing`·`stale` 줄 끝에서 얻는다.

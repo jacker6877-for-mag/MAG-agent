@@ -858,6 +858,13 @@ def constraint_problems(blocks, fp, ds_root, stages=("place", "route")):
 # ---- 단일 창구: 조회 (설계 5.7). 색인을 저장하지 않고 원본에서 바로 만든다 ----
 
 RULE_LINE = re.compile(r"\s*(?:- |\||#+ )\s*\**((?:MECH|SCH|PCB|PART)-(?:[A-Z]+-)?[A-Z]*\d+[a-z]?)")
+# 영문-숫자(IPC-2221)는 이름, 영문-소수(AGND-0.3V)는 값
+NUMBER = re.compile(r"(?<![A-Za-z\d.])(?:\d+\.\d+|(?<![A-Za-z]-)\d+)")
+
+
+def _no_values(text):
+    """원문 요약에서 수치를 가린다(값은 원본에서 읽는다). 품번·규칙 id 속 숫자는 남긴다."""
+    return NUMBER.sub("#", str(text))
 
 
 def _item(kind, summary, file=None, line=None, id=None):
@@ -890,7 +897,7 @@ def _guideline_item(g, f, n, key):
     check = g.get("check") if isinstance(g.get("check"), dict) else {}
     src = g.get("source") if isinstance(g.get("source"), dict) else {}
     head = f"[{','.join(map(str, _stages(g))) or '-'}] {check.get('kind') or '-'} {src.get('doc')} p{src.get('page')}"
-    return _item("guideline", f"{head}: {g.get('text')}", f, n, key)
+    return _item("guideline", f"{head}: {_no_values(g.get('text'))}", f, n, key)
 
 
 def _numbered(path):
@@ -952,17 +959,17 @@ def find(query, stage=None, roots=None):
         if n:
             out.append(_item("note", lines[0][1].lstrip("# "), f, n, f.stem))
     lessons = roots["guide"] / "lessons.md"
-    out += [_item("lesson", text.lstrip("-# "), lessons, n) for n, text in _numbered(lessons) if hit(text)]
+    out += [_item("lesson", _no_values(text.lstrip("-# ")), lessons, n) for n, text in _numbered(lessons) if hit(text)]
     for f in sorted(roots["rules"].glob("*.md")):
         for n, text in _numbered(f):
             m = RULE_LINE.match(text)
             if m and hit(text):
-                out.append(_item("rule", text.strip("-#| "), f, n, m[1]))
+                out.append(_item("rule", _no_values(text.strip("-#| ")), f, n, m[1]))
     for f in sorted(roots["pcb"].glob("*.yaml")):
         for n, text in _numbered(f):
             m = re.match(r"\s*([A-Za-z_][\w.]*):", text)
             if m and hit(text):
-                out.append(_item("process", f"{m[1]} {text.partition('#')[2]}", f, n, m[1]))  # 값은 빼고 이름·주석만
+                out.append(_item("process", m[1], f, n, m[1]))  # 주석에도 한계값이 있어 키 이름만
 
     if not parts and (partlike or not out):
         out.insert(0, _item("none", "근거 묶음 없음"))

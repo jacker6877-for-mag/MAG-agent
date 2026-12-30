@@ -733,7 +733,7 @@ class FindTest(unittest.TestCase):
         for d in (*self.roots.values(), self.roots["ds"] / MPN, self.roots["guide"] / "notes"):
             d.mkdir(exist_ok=True)
         r = ref()
-        r["guidelines"][0].update(stage=["sch", "place"], check={"kind": "near", "part_role": ["CIN"], "pin": ["IN"]})
+        r["guidelines"][0].update(text="X7R 캡 2.0 mm 안, AGND-2.0V", stage=["sch", "place"], check={"kind": "near", "part_role": ["CIN"], "pin": ["IN"]})
         r["guidelines"].append({"id": "g2", "class": "signal", "text": "단추 GND", "stage": ["mech"],
                                 "check": {"kind": "manual", "why": "w"}})
         write(self.roots["ds"] / MPN, "ref.yaml", r)
@@ -741,8 +741,8 @@ class FindTest(unittest.TestCase):
         self.put("guide/criteria.md", "# 기준\n\n| 기준 | 재는 것 | 도구 |\n|---|---|---|\n"
                  "| **PCB-G01** 캡 거리 | 2 mm | 됨 (PL-NEAR) |\n| | | 판단: PL-NEAR |\n| nearby 아님 | - | - |\n")
         self.put("guide/notes/ti.md", "# TI 배치 노트\n\nPlace it near the pin\n")
-        self.put("rules/soft-rules.md", "# 규칙\n- PCB-S10 캡은 핀 가까이 (near_max)\n- MECH-S01 파츠 최소화\n")
-        self.put("pcb/place_limits.yaml", "# near 설명\nnear_max: 2.0   # 캡 거리\n")
+        self.put("rules/soft-rules.md", "# 규칙\n- PCB-S10 캡은 핀 가까이 2.0 mm (near_max)\n- MECH-S01 파츠 최소화\n")
+        self.put("pcb/place_limits.yaml", "# near 설명\nnear_max: 2.0   # 캡 거리 — 원문 2.0 mm\n")
 
     def put(self, name, text):
         (self.tmp / name).write_text(text, encoding="utf-8")
@@ -786,7 +786,7 @@ class FindTest(unittest.TestCase):
         self.assertIn("id: s1", self.line(got[0]))
 
     def test_topic(self):
-        self.put("guide/lessons.md", "# 교훈\n- near 캡은 먼저 놓는다\n")
+        self.put("guide/lessons.md", "# 교훈\n- near 캡은 2.0 mm 안에 먼저 놓는다\n")
         got = self.find("near")
         self.assertEqual([i["line"] for i in self.of(got, "lesson")], [2])
         self.assertEqual([i["id"] for i in self.of(got, "guideline")], ["X1/g1"])
@@ -797,7 +797,10 @@ class FindTest(unittest.TestCase):
         self.assertEqual([i["id"] for i in self.of(got, "rule")], ["PCB-S10"])
         pr = self.of(got, "process")
         self.assertEqual([i["id"] for i in pr], ["near_max"])
-        self.assertNotIn("2.0", pr[0]["summary"])  # 값은 복사하지 않는다
+        for i in got:  # 값은 복사하지 않는다
+            self.assertNotIn("2.0", i["summary"], i["kind"])
+        self.assertIn("X7R", self.of(got, "guideline")[0]["summary"])  # 이름 속 숫자는 남긴다
+        self.assertIn("PCB-S10", self.of(got, "rule")[0]["summary"])
         self.assertIn("near_max:", self.line(pr[0]))
         self.assertEqual([i["id"] for i in self.of(self.find("MECH"), "rule")], ["MECH-S01"])  # 규칙 id 머리글자
 

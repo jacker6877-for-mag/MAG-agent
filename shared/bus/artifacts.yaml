@@ -3,3 +3,4 @@ pinmap.yaml:    {writer: pcb}   # 핀맵 동결 게이트 전까지만 변경 (P
 spec.yaml:      {writer: requirements}
 placement.dxf:   {writer: mech}      # 배치 DXF (mech_dxf.py가 interface.yaml에서 생성)
 fit_report.json: {writer: mech}      # 맞춤 검사 결과 (mech.fit)
+guide.yaml:      {writer: guide}     # 설계 지침 목록 (프로젝트 02-PCB/05-Datasheet/guide.yaml, 묶음 shared/ds/<품번>/guide.yaml)

@@ -5,6 +5,7 @@ codex exec로 부품 후보를 독립 탐색시켜 02-PCB/_temp/<부모 req_id>/
 codex.parts_compare(설계 18.1): Claude 값을 지운 빈 비교표를 주고 같은 PDF에서 독립 추출시켜
 codex_compare.yaml로 저장한 뒤 ds_figure.diff로 대조해 diff.json을 남긴다.
 codex.parts_ref: 근거 묶음(shared/ds/<mpn>/)의 값을 지운 빈 묶음을 주고 독립으로 읽혀 ds_ref.diff로 대조한다.
+codex.guide: PDF와 절 목록만 주고 설계 지침을 따로 뽑게 한 뒤 ds_guide.diff로 묶음의 지침과 대조한다.
 """
 import json
 import re
@@ -17,6 +18,7 @@ import yaml
 import bus_core
 import bus_flow
 import ds_figure
+import ds_guide
 import ds_ref
 import footprint
 
@@ -271,28 +273,37 @@ def parse_ref(text: str):
     return data if ok else None  # 아무것도 못 읽었으면 실패 — 대조한 척하지 않는다
 
 
-def _parts_ref(project: Path, req: dict):
-    """codex.parts_ref: 근거 묶음 shared/ds/<mpn>/의 값을 Codex가 따로 읽고 대조해 <mpn>.ref_diff.json을 입력 파일 옆에 쓴다.
-    입력 ds_ref = {mpn, pdfs: {문서 id: 프로젝트 기준 PDF 경로}}."""
-    given = next((i["path"] for i in req.get("inputs") or [] if i.get("kind") == "ds_ref"), None)
+def _bundle_input(project: Path, req: dict, kind: str, ds_root: Path, found):
+    """입력 kind = {mpn, pdfs: {문서 id: 프로젝트 기준 PDF 경로}, …}를 읽는다. found(묶음 폴더) = 쓸 수 있는 묶음인지.
+    반환: (입력 파일, 내용, 묶음 폴더, {문서 id: Codex가 열 경로}, 실패 사유)."""
+    given = next((i["path"] for i in req.get("inputs") or [] if i.get("kind") == kind), None)
     src = (project / given) if given else None
     if not src or not src.is_file():
-        return None, None, f"ds_ref 없음: {given}"
+        return None, None, None, None, f"{kind} 없음: {given}"
     if not src.resolve().is_relative_to(project.resolve()):
-        return None, None, f"프로젝트 밖 경로: {given}"
+        return None, None, None, None, f"프로젝트 밖 경로: {given}"
     ptr = yaml.safe_load(src.read_text(encoding="utf-8")) or {}
     mpn = str(ptr.get("mpn") or "")
-    ds_dir = bus_flow.REPO / "shared" / "ds" / mpn
-    if not mpn or Path(mpn).name != mpn or not (ds_dir / "ref.yaml").is_file() or not (ds_dir / "extract.yaml").is_file():
-        return None, None, f"근거 묶음 없음: shared/ds/{mpn}"
+    if not mpn or Path(mpn).name != mpn or not found(ds_root / mpn):
+        return None, None, None, None, f"근거 묶음 없음: shared/ds/{mpn}"
     pdfs = {}
     for did, rel in (ptr.get("pdfs") or {}).items():
         f = (project / str(rel)).resolve()
         if not f.is_file():
-            return None, None, f"PDF 없음: {rel}"
+            return None, None, None, None, f"PDF 없음: {rel}"
         pdfs[did] = f.relative_to(bus_flow.REPO).as_posix() if f.is_relative_to(bus_flow.REPO) else f.as_posix()
     if not pdfs:
-        return None, None, "ds_ref에 pdfs 없음"
+        return None, None, None, None, f"{kind}에 pdfs 없음"
+    return src, ptr, ds_root / mpn, pdfs, None
+
+
+def _parts_ref(project: Path, req: dict):
+    """codex.parts_ref: 근거 묶음 shared/ds/<mpn>/의 값을 Codex가 따로 읽고 대조해 <mpn>.ref_diff.json을 입력 파일 옆에 쓴다."""
+    src, _, ds_dir, pdfs, why = _bundle_input(project, req, "ds_ref", bus_flow.REPO / "shared" / "ds",
+                                              lambda d: (d / "ref.yaml").is_file() and (d / "extract.yaml").is_file())
+    if why:
+        return None, None, why
+    mpn = ds_dir.name
     data, why = _run(project, req, src.parent, build_ref_prompt(ds_ref.blank(ds_dir), pdfs), parse_ref)
     if why:
         return None, None, why
@@ -301,6 +312,59 @@ def _parts_ref(project: Path, req: dict):
     out = src.parent / f"{mpn}.ref_diff.json"
     out.write_text(json.dumps(d, ensure_ascii=False, indent=2), encoding="utf-8")
     return f"Codex 근거 묶음 대조: 같음 {d['same']}, 불일치 {len(d['mismatch'])}, Codex 미추출 {len(d['codex_missing'])}", out, None
+
+
+def build_guide_prompt(mpn: str, pdfs: dict, sections: list) -> str:
+    return (
+        "부품 제조사 문서에서 설계 지침(회로 구성, 부품 배치, 배선, 접지면, 비아, 금지 영역, 기구에 대한 요구·권장)을 독립적으로 뽑는다. "
+        "pdfs(문서 id → 저장소 기준 PDF 경로)만 근거로 쓴다. 웹 검색 금지. 저장소의 다른 파일은 열지 않는다(아래 도구 실행만).\n"
+        "PDF 쪽 텍스트는 `python -X utf8 scripts/ds_figure.py text <pdf> <쪽>`, 문구 위치는 "
+        "`python -X utf8 scripts/ds_figure.py find <pdf> <문구>`로 읽는다.\n"
+        "- sections(doc = 문서 id, page~end = 쪽 범위)의 절을 처음부터 끝까지 하나씩 읽고 절마다 지침을 전부 뽑는다. 키워드 검색으로 대신하지 않는다. "
+        "그림 캡션, 핀 기능 표의 설명 칸, 각주도 읽는다. sections에 절이 없는 문서는 첫 쪽부터 끝 쪽까지 쪽마다 읽는다.\n"
+        "- 지침 하나 = {class, text, min|typ|max, unit, source: {doc, page, quote}, stage: [..], check: {kind, max, unit}}. "
+        "text는 한국어 한 문장. min·typ·max·unit은 문서에 숫자가 있을 때만(단위 변환·반올림 금지).\n"
+        f"- class: {'|'.join(ds_ref.sm.CLASSES)}. stage(답할 단계, 여럿 가능): {'|'.join(ds_ref.STAGES)}. "
+        f"check.kind(재는 방법): {'|'.join(ds_ref.CHECK_KINDS)}. check.max는 문서에 거리가 숫자로 있을 때만, unit: mm.\n"
+        f"- quote는 그 쪽 텍스트에서 그대로 복사한 짧은 문구({ds_ref.QUOTE_MAX}자 이하). page는 그 문구가 있는 쪽.\n"
+        "- 추측 금지. 못 읽은 절은 note에 적는다.\n"
+        "출력은 ```yaml 블록 하나, 최상위 키 guidelines: [지침, …], note.\n\n"
+        + yaml.safe_dump({"mpn": mpn, "pdfs": pdfs, "sections": sections}, allow_unicode=True, sort_keys=False)
+    )
+
+
+def parse_guide(text: str):
+    blocks = re.findall(r"```ya?ml\s*\n(.*?)```", text, re.S)
+    try:
+        data = yaml.safe_load(blocks[-1]) if blocks else None
+    except yaml.YAMLError:
+        return None
+    gl = data.get("guidelines") if isinstance(data, dict) else None
+    ok = isinstance(gl, list) and gl and all(isinstance(g, dict) for g in gl)
+    return data if ok else None  # 하나도 못 뽑았으면 실패 — 대조한 척하지 않는다
+
+
+def _guide(project: Path, req: dict):
+    """codex.guide: PDF와 절 목록만 주고 Codex가 따로 뽑은 지침을 묶음의 지침과 대조해 <mpn>.guide_diff.json을 입력 파일 옆에 쓴다.
+    입력 guide_in = {mpn, pdfs, sections: [{doc, title, page, end}]}. ref.yaml 없이 guide.yaml만 있는 품번도 받는다."""
+    src, ptr, ds_dir, pdfs, why = _bundle_input(project, req, "guide_in", ds_ref.DS_ROOT,
+                                                lambda d: (d / "guide.yaml").is_file() or (d / "ref.yaml").is_file())
+    if why:
+        return None, None, why
+    mpn = ds_dir.name
+    sections = [{k: s.get(k) for k in ("doc", "title", "page", "end")} for s in ptr.get("sections") or []]  # 판정·지침 id는 보내지 않는다
+    data, why = _run(project, req, src.parent, build_guide_prompt(mpn, pdfs, sections), parse_guide)
+    if why:
+        return None, None, why
+    for n, g in enumerate(data["guidelines"], 1):
+        g["id"] = f"c{n}"
+    (src.parent / f"{mpn}.codex_guide.yaml").write_text(yaml.safe_dump(data, allow_unicode=True, sort_keys=False), encoding="utf-8")
+    d = ds_guide.diff(ds_ref.guidelines(ds_dir), data["guidelines"],
+                      lambda doc, page: ds_figure.text(bus_flow.REPO / pdfs[doc], page))
+    out = src.parent / f"{mpn}.guide_diff.json"
+    out.write_text(json.dumps(d, ensure_ascii=False, indent=2), encoding="utf-8")
+    return (f"Codex 지침 대조: 짝 {len(d['pairs'])} (다름 {sum(bool(p['differ']) for p in d['pairs'])}), 다중 {len(d['multi'])}, "
+            f"guide만 {len(d['only_mine'])}, Codex만 {len(d['only_codex'])}, 위치 못 찾음 {len(d['unlocated'])}", out, None)
 
 
 def _compare(project: Path, req: dict, work: Path):
@@ -330,11 +394,13 @@ def main(project: Path, req_id: str, task_id: str) -> int:
         req = bus_core.load(project, req_id)
         work = project / "02-PCB" / "_temp" / (req.get("parent") or req_id)
         work.mkdir(parents=True, exist_ok=True)
-        kinds = {"codex.parts_compare": "codex_compare_yaml", "codex.footprint": "fp_diff_json", "codex.parts_ref": "ref_diff_json"}
+        kinds = {"codex.parts_compare": "codex_compare_yaml", "codex.footprint": "fp_diff_json", "codex.parts_ref": "ref_diff_json",
+                 "codex.guide": "guide_diff_json"}
         t = req.get("topic")
         if t in kinds:
             summary, out, why = (_footprint(project, req) if t == "codex.footprint" else
-                                 _parts_ref(project, req) if t == "codex.parts_ref" else _compare(project, req, work))
+                                 _parts_ref(project, req) if t == "codex.parts_ref" else
+                                 _guide(project, req) if t == "codex.guide" else _compare(project, req, work))
             if not why:
                 _write(project, task_id, "done", summary, [{"type": kinds[t], "path": out.relative_to(project).as_posix(),
                                                             "summary": summary}])

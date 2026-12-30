@@ -17,7 +17,7 @@ import yaml  # noqa: E402
 import bus_core  # noqa: E402
 from test_fixtures_parts import BASE, approved  # noqa: E402
 
-AGENTS = {"requirements", "main", "mech", "sch", "sch-verify", "pcb", "pcb-verify", "parts", "bom", "fw", "codex", "user", "watch"}
+AGENTS = {"requirements", "main", "mech", "sch", "sch-verify", "pcb", "pcb-verify", "parts", "guide", "bom", "fw", "codex", "user", "watch"}
 
 
 class RegistryTest(unittest.TestCase):
@@ -110,6 +110,21 @@ class RegistryTest(unittest.TestCase):
         self.assertEqual(t["parts.ref"], {"owner": "parts", "needs": [], "returns": "parts_ref"})
         self.assertEqual(t["codex.parts_ref"], {"owner": "codex", "needs": ["ds_ref"], "returns": "ref_diff_json"})
         self.assertIn("Bash(python scripts/ds_ref.py:*)", self.reg["agents"]["parts"]["allowed_tools"])
+
+    def test_guide_registered(self):  # 설계 2026-12-29 5.1: 설계 지침 추출
+        t, ag = self.reg["topics"], self.reg["agents"]["guide"]
+        self.assertEqual(t["guide.extract"], {"owner": "guide", "needs": [], "returns": "guide"})
+        self.assertEqual(t["guide.revise"], {"owner": "guide", "needs": [], "returns": "guide"})
+        self.assertEqual(t["guide.learn"], {"owner": "guide", "needs": [], "returns": "guide_learn"})
+        self.assertEqual(t["codex.guide"], {"owner": "codex", "needs": ["guide_in"], "returns": "guide_diff_json"})
+        self.assertEqual(self.reg["artifacts"]["guide.yaml"], {"writer": "guide"})
+        self.assertEqual((ag["model"], ag["effort"], ag["mcp_config"]), ("opus", "high", ""))
+        self.assertEqual(ag["tools"], ["Read", "Write", "Grep", "Glob", "WebSearch", "WebFetch", "Bash"])
+        self.assertEqual(ag["allowed_tools"], [
+            "WebSearch", "WebFetch", "Bash(python scripts/ds_figure.py:*)", "Bash(python scripts/ds_ref.py:*)",
+            "Bash(python scripts/ds_guide.py:*)", "Bash(agent-browser:*)", "Bash(python scripts/bus.py stage:*)"])
+        self.assertEqual([s["id"] for s in self.reg["topic_stages"]["guide.extract"]],
+                         ["docs", "outline", "read", "figures", "lint", "codex", "diff", "finish"])
 
     def test_constraints_tool_allowed(self):  # 지침 제약 확인: sch-verify는 ds_ref.py 전체가 이미 허용돼 있다
         repo, pat = Path(__file__).resolve().parent.parent, "Bash(python scripts/ds_ref.py constraints:*)"
@@ -3153,6 +3168,90 @@ class CodexAgentTest(BusTestBase):
         finally:
             bf.REPO = orig_repo
 
+    GUIDE_IN = "02-PCB/_temp/R-000/guide/M1.yaml"
+    GUIDE_OUT = """```yaml
+guidelines:
+  - {class: signal, text: a, stage: [place], check: {kind: near, max: 5.0}, source: {doc: ds, page: 2, quote: input capacitor close to IN}}
+  - {class: signal, text: b, stage: [mech], check: {kind: keepout}, source: {doc: ds, page: 2, quote: Keep the antenna area free of copper}}
+```"""
+
+    def guide_setup(self):
+        """guide.yaml만 있는 품번(커넥터·스위치)의 묶음과 codex.guide 입력 파일."""
+        from test_ds_guide import make_pdf
+        root = Path(tempfile.mkdtemp())
+        self.addCleanup(setattr, self.ca.ds_ref, "DS_ROOT", self.ca.ds_ref.DS_ROOT)
+        self.ca.ds_ref.DS_ROOT = root
+        g = {"id": "my_cap", "class": "signal", "text": "비밀 문구", "stage": ["place"], "check": {"kind": "near", "max": 2.0},
+             "source": {"doc": "ds", "page": 2, "quote": "Place the input capacitor close to IN"}}
+        (root / "M1").mkdir()
+        (root / "M1" / "guide.yaml").write_text(yaml.safe_dump({"mpn": "M1", "guidelines": [g]}, allow_unicode=True), encoding="utf-8")
+        make_pdf(self.p / "x.pdf", text="Place the input capacitor close to IN.\nKeep the antenna area free of copper.")
+        f = self.p / self.GUIDE_IN
+        f.parent.mkdir(parents=True)
+        f.write_text(yaml.safe_dump({"mpn": "M1", "pdfs": {"ds": "x.pdf"}, "sections": [
+            {"doc": "ds", "title": "Layout Guidelines", "page": 2, "end": 2, "verdict": "guidelines", "ids": ["my_cap"]}]}), encoding="utf-8")
+        return f.parent
+
+    def test_main_guide(self):  # 설계 5.3-6·7: Codex가 PDF와 절 목록만 받아 지침을 따로 뽑고 원문 위치로 대조
+        work = self.guide_setup()
+        bus_core.save(self.p, {**self.req, "topic": "codex.guide", "inputs": [{"kind": "guide_in", "path": self.GUIDE_IN}]})
+        self.fake(f"Path(sys.argv[1]).write_text({self.GUIDE_OUT!r}, encoding='utf-8')")
+        seen, orig_cmd = [], self.ca.CODEX_CMD
+        self.ca.CODEX_CMD = lambda prompt, last_msg: seen.append(prompt) or orig_cmd(prompt, last_msg)
+        rc, _, res = self.run_main()
+        self.assertEqual(res["status"], "done", res["summary"])
+        self.assertEqual(res["artifacts"][0], {
+            "type": "guide_diff_json", "path": "02-PCB/_temp/R-000/guide/M1.guide_diff.json",
+            "summary": "Codex 지침 대조: 짝 1 (다름 1), 다중 0, guide만 0, Codex만 1, 위치 못 찾음 0"})
+        self.assertEqual(json.loads((work / "M1.guide_diff.json").read_text(encoding="utf-8")), {
+            "pairs": [{"mine": "my_cap", "codex": "c1", "differ": ["check.max"]}], "multi": [], "only_mine": [],
+            "only_codex": ["c2"], "unlocated": []})
+        got = yaml.safe_load((work / "M1.codex_guide.yaml").read_text(encoding="utf-8"))
+        self.assertEqual([g["id"] for g in got["guidelines"]], ["c1", "c2"])
+        for secret in ("비밀 문구", "my_cap", "Place the input", "verdict"):  # 내 지침·판정은 Codex에 가지 않는다
+            self.assertNotIn(secret, seen[0])
+        self.assertIn("title: Layout Guidelines", seen[0])
+        self.assertIn((self.p / "x.pdf").resolve().as_posix(), seen[0])
+
+    def test_main_guide_fails(self):
+        work = self.guide_setup()
+        bus_core.save(self.p, {**self.req, "topic": "codex.guide", "inputs": [{"kind": "guide_in", "path": self.GUIDE_IN}]})
+        out = "```yaml\nguidelines: []\nnote: PDF를 못 열었음\n```"  # 아무것도 못 뽑았으면 대조한 척하지 않는다
+        self.fake(f"Path(sys.argv[1]).write_text({out!r}, encoding='utf-8')")
+        res = self.run_main()[2]
+        self.assertEqual(res["status"], "failed")
+        self.assertIn("PDF를 못 열었음", res["summary"])
+        self.assertFalse((work / "M1.guide_diff.json").exists())
+        for mpn in ("M2", "../M1"):  # 묶음 없음, 품번에 경로 구분자 금지
+            (self.p / self.GUIDE_IN).write_text(yaml.safe_dump({"mpn": mpn, "pdfs": {"ds": "x.pdf"}}), encoding="utf-8")
+            self.assertIn("근거 묶음 없음", self.run_main()[2]["summary"])
+
+    def test_guide_codex_retry_on_bus(self):  # guide.extract → codex.guide 실패 한 번 → 게시판이 다시 띄움 → 부모 재개
+        import contextlib
+        import io
+        self.guide_setup()
+        bus_core.transition(self.p, self.req, "cancelled", "user")  # setUp의 요청은 이 시험에 안 쓴다
+        (self.agents_dir / "guide.md").write_text("시험", encoding="utf-8")
+        self.addCleanup(setattr, self.flow, "codex_exe", self.flow.codex_exe)
+        self.flow.codex_exe = lambda: "codex"
+        self.fake("once = Path(__file__).with_name('once')\nif not once.exists():\n    once.write_text('')\n    sys.exit(1)\n"
+                  f"Path(sys.argv[1]).write_text({self.GUIDE_OUT!r}, encoding='utf-8')")
+        self.script({"guide.extract": [self.waiting_on("codex.guide", [{"kind": "guide_in", "path": self.GUIDE_IN}]),
+                                       {"status": "done", "artifacts": [{"type": "guide", "path": "02-PCB/05-Datasheet/guide.yaml"}]}]})
+
+        def launch(project, req, message):
+            if req["topic"] != "codex.guide":
+                return self.flow.fake_launcher(project, req, message)
+            with contextlib.redirect_stdout(io.StringIO()):
+                self.ca.main(project, req["req_id"], req["task_id"])
+            return subprocess.Popen([sys.executable, "-c", "print('{}')"], stdout=subprocess.PIPE)
+        parent = self.post("guide.extract", [])
+        self.flow.run_until_idle(self.p, self.reg, launch, agents_dir=self.agents_dir, timeout=60)
+        [kid] = self.children(parent)
+        self.assertEqual((kid["topic"], kid["status"], kid["runs"], kid["attempt"]), ("codex.guide", "done", 2, 1))
+        self.assertEqual(self.get(parent)["status"], "done")
+        self.assertIn(f"{kid['req_id']} codex.guide done", self.messages()[-1])
+
     def test_footprint_attaches_page_images(self):  # 2026-12-08: Codex는 도면 그림을 못 봐서 쪽 이미지를 -i로 붙인다
         bf = self.ca.bus_flow
         orig = bf.codex_exe
@@ -3230,6 +3329,27 @@ class CodexAgentTest(BusTestBase):
             self.assertIn("codex 실행 파일 없음", self.run_main()[2]["summary"])
         finally:
             bus_flow.codex_exe = orig
+
+
+class GuideCardTest(BusTestBase):
+    """못 구한 문서 카드 (설계 2026-12-29 7.7): guide.extract가 카드로 멈추고 답을 받아 재개된다. 원본 등록부 그대로."""
+
+    def test_doc_card_blocks_until_answer(self):
+        (self.agents_dir / "guide.md").write_text("시험", encoding="utf-8")
+        ask = {"status": "needs_approval", "approvals": [{"id": "blocked-doc", "question": "AN-1 문서를 못 구했습니다",
+                                                          "options": ["파일을 넣었다", "없이 진행"]}]}
+        done = {"status": "done", "artifacts": [{"type": "guide", "path": "02-PCB/05-Datasheet/guide.yaml"}]}
+        self.script({"guide.extract": [ask, done]})
+        req = self.post("guide.extract", [])
+        self.run_idle()
+        self.run_idle()  # 답이 없으면 다시 돌려도 그대로 멈춰 있다
+        got = self.get(req)
+        self.assertEqual((got["status"], got["runs"], bus_core.is_closed(got)), ("needs_approval", 1, False))
+        self.flow.answer(self.p, req["req_id"], ["없이 진행"], note="공개 문서 없음")
+        self.run_idle()
+        got = self.get(req)
+        self.assertEqual((got["status"], got["runs"]), ("done", 2))
+        self.assertIn("사용자 답: 없이 진행\n사용자 메모: 공개 문서 없음", self.messages()[-1])
 
 
 class DatasheetTest(BusTestBase):

@@ -17,6 +17,22 @@ topics:
     owner: codex
     needs: [ds_ref]
     returns: ref_diff_json
+  guide.extract:           # 제조사 문서에서 설계 지침 뽑기. goal에 품번 목록 (없으면 승인 부품 전부)
+    owner: guide
+    needs: []
+    returns: guide
+  guide.revise:            # 지침 수정 (설계·검증 에이전트 요청). goal에 품번·쪽·문구
+    owner: guide
+    needs: []
+    returns: guide
+  guide.learn:             # 설계 실무 자료 조사 → 기준 역제안 (shared/guide/). goal에 주제
+    owner: guide
+    needs: []
+    returns: guide_learn
+  codex.guide:             # 지침 독립 판독·대조. 입력 guide_in = _temp/<부모>/guide/<mpn>.yaml {mpn, pdfs, sections}
+    owner: codex
+    needs: [guide_in]
+    returns: guide_diff_json
   codex.parts_select:      # codex 부품 후보 제안
     owner: codex
     needs: [spec]

@@ -2209,6 +2209,24 @@ class SchVerdictResultTest(BusTestBase):
         self.assertEqual(got["status"], "failed")
         self.assertIn("sch.verify", got["detail"])
 
+    def test_constraints_unknown_only_verdict_accepted(self):
+        """묶기와 무관한 unknown만 남은 fail 판정은 constraints를 막지 않는다. fail 항목이 있으면 막는다 (사용자 결정 2026-12-30)"""
+        (self.agents_dir / "sch-verify.md").write_text("시험", encoding="utf-8")
+        unk = {**self.verdict["items"][0], "id": "V002", "result": "unknown", "need": "실측"}
+        art, net = {"type": "sch_verdict_yaml", "path": self.V}, {"kind": "netlist", "path": self.NET["path"]}
+        done = {"status": "done", "artifacts": [{"type": "constraints", "path": "02-PCB/_temp/R-0/blocks.yaml"}, art]}
+        for bad, want in (("unknown", "done"), ("fail", "failed")):
+            v = {**self.verdict, "items": self.verdict["items"] + [{**unk, "result": bad}],
+                 "summary": {"pass": 1, "fail": int(bad == "fail"), "unknown": int(bad == "unknown")}, "verdict": "fail"}
+            self.put_verdict(v)
+            self.script({"sch.verify": [{"status": "done", "artifacts": [art]}],
+                         "sch.constraints": [self.waiting_on("sch.verify", [net])] + [done] * 3})
+            req = self.post("sch.constraints", [net])
+            self.run_idle()
+            got = self.get(req)
+            self.assertEqual(got["status"], want, got.get("detail"))
+        self.assertIn("pass가 아님", self.rejected([self.NET, art]))   # 넷리스트는 그대로 전체 통과가 필요
+
     def test_constraints_verify_failure_returns_to_sch(self):
         """판정이 fail이면 sch가 재개되어 고치고 다시 요청한다. pcb.route 아래에서 불려도 깊이 한도 안이다"""
         (self.agents_dir / "sch-verify.md").write_text("시험", encoding="utf-8")

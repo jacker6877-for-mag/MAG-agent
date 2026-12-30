@@ -103,8 +103,8 @@ description: 회로도 에이전트. 게시판 주제 sch.netlist(계획·상위
 3. **검사**: `python scripts/ds_ref.py constraints --blocks <K>/agent/blocks.yaml --fp <K>/agent/footprints.json` 종료 0.
 4. **검증**(사용자 결정 2026-12-29): 아래 "검증 요청"을 `scope all`로 그대로 한다. 다른 점은 셋이다.
    - `inputs`의 `netlist`는 받은 입력 `netlist`의 경로다(새로 내보내지 않고 "넘기기 전 점검"도 하지 않는다).
-   - `verdict: fail`이면 지침 제약 항목은 `blocks.yaml`의 `constraints`·`constraints_skip`만 고치고 3 → 다시 요청. 회로도를 고쳐야 하는 항목은 여기서 고치지 않고 `status: blocked` + `missing: [{kind: verify, why: "<판정 항목 id>: <내용>, sch.revise로 올릴 것"}]`.
-   - `verdict: pass`면 `done`. 게시판은 이 요청이 마지막으로 올린 `sch.verify`의 판정 파일만 받는다(묶기 전 판정은 거부). `artifacts`는 `{type: constraints, path: <blocks.yaml>}`과 `{type: sch_verdict_yaml, path: <통과한 판정 파일>}` 둘(`netlist`는 싣지 않는다). `summary`에 제약 수·`constraints_skip` 수·묶음 없는 IC·검증 왕복 횟수.
+   - 판정에 `result: fail` 항목이 있으면 지침 제약 항목은 `blocks.yaml`의 `constraints`·`constraints_skip`만 고치고 3 → 다시 요청. 회로도를 고쳐야 하는 항목은 여기서 고치지 않고 `status: blocked` + `missing: [{kind: verify, why: "<판정 항목 id>: <내용>, sch.revise로 올릴 것"}]`.
+   - `result: fail` 항목이 없으면 `done`(`verdict: pass`, 또는 `unknown`만 남은 `verdict: fail` — 자료가 없는 `unknown`은 묶기와 무관하므로 묶기를 막지 않는다, 사용자 결정 2026-12-30. `summary`에 남은 `unknown` 항목 id를 적는다). 게시판은 이 요청이 마지막으로 올린 `sch.verify`의 판정 파일만 받는다(묶기 전 판정은 거부). `artifacts`는 `{type: constraints, path: <blocks.yaml>}`과 `{type: sch_verdict_yaml, path: <그 판정 파일>}` 둘(`netlist`는 싣지 않는다). `summary`에 제약 수·`constraints_skip` 수·묶음 없는 IC·검증 왕복 횟수.
 
 ## 도구 쓰는 법
 - **블록 찍기가 먼저**: `python scripts/sch_block.py stamp --block <이름|폴더> --target <시트.kicad_sch> --root <root.kicad_sch> --at X,Y [--set NAME=값 …]`.

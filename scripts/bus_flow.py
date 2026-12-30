@@ -344,8 +344,9 @@ def _check_result(project, reg, req, owner):
             if err:
                 return None, f"parts_verified 오류: {err}"
     if owner == "sch" and st == "done" and any(a.get("type") in ("netlist", "constraints") for a in arts):  # 검증을 통과한 넷리스트·지침 제약만 sch를 떠난다 (설계 9장)
-        err = _check_sch_verdict(project, arts)
-        if not err and any(a.get("type") == "constraints" for a in arts):
+        con = any(a.get("type") == "constraints" for a in arts)
+        err = _check_sch_verdict(project, arts, unknown_ok=con and not any(a.get("type") == "netlist" for a in arts))
+        if not err and con:
             err = _check_own_verify(project, arts, req["req_id"])
         if err:
             return None, f"결과 JSON 오류: {err}"
@@ -367,8 +368,10 @@ def _check_own_verify(project, arts, rid):
     return None
 
 
-def _check_sch_verdict(project, arts):
-    """netlist·constraints를 싣는 sch done의 sch_verdict_yaml 검사. 오류 문구 또는 None."""
+def _check_sch_verdict(project, arts, unknown_ok=False):
+    """netlist·constraints를 싣는 sch done의 sch_verdict_yaml 검사. 오류 문구 또는 None.
+    unknown_ok(constraints만 실을 때): 지침 제약 문제는 fail 항목으로 나오므로 fail 항목이 없으면 받는다.
+    묶기와 무관한 unknown(자료 없음)이 묶기를 막지 않게 한다 (사용자 결정 2026-12-30)."""
     art = next((a for a in arts if a.get("type") == "sch_verdict_yaml"), None)
     if art is None:
         return "netlist·constraints를 싣는데 sch_verdict_yaml 없음"
@@ -381,7 +384,10 @@ def _check_sch_verdict(project, arts):
     except (OSError, ValueError, yaml.YAMLError) as e:  # 없음, UTF-8 아님, YAML 깨짐
         return f"sch_verdict_yaml 읽기 실패 ({rel}): {e}"
     if not isinstance(v, dict) or v.get("verdict") != "pass":
-        return f"sch_verdict_yaml의 verdict가 pass가 아님 ({rel})"
+        its = v.get("items") if isinstance(v, dict) else None
+        if not (unknown_ok and v.get("verdict") == "fail" and isinstance(its, list)
+                and not any(isinstance(i, dict) and i.get("result") == "fail" for i in its)):
+            return f"sch_verdict_yaml의 verdict가 pass가 아님 ({rel})" + (" — fail 항목 있음" if unknown_ok else "")
     kdir = _inside(project, Path(v["root"]).parent) if _is_str(v.get("root")) else None
     if kdir is None or not kdir.is_dir():
         return f"sch_verdict_yaml의 root가 프로젝트 안 회로도가 아님: {v.get('root')!r}"

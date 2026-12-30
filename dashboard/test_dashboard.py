@@ -5,7 +5,9 @@ import json
 import tempfile
 import threading
 import unittest
+from array import array
 from pathlib import Path
+from unittest import mock
 
 from dashboard import data, server
 
@@ -174,6 +176,125 @@ class DataTest(unittest.TestCase):
         self.assertEqual(data.artifact(self.root, "p1", "R-1", 1), (b"PNG", "image/png"))
         for n in (2, 3, 4, 5, 99):
             self.assertIsNone(data.artifact(self.root, "p1", "R-1", n))
+
+    def test_converted_artifact(self):
+        """KiCad·STEP은 바꾼 조각을 보낸다. 변환이 실패하거나 조각 이름이 이상하면 없는 것으로 답한다."""
+        pdir = Path(self.root) / "projects" / "p1"
+        (pdir / "b.kicad_sch").write_text("x", "utf-8")
+        (pdir / "99-Agent" / "R-1.11.json").write_text(json.dumps({"artifacts": [{"path": "b.kicad_sch"}]}), "utf-8")
+        self.assertEqual(data.request_detail(self.root, "p1", "R-1")["results"][-1]["artifacts"][0]["view"], "eda")
+
+        def ok(f, tmp):
+            (tmp / "out").mkdir()
+            (tmp / "out" / "meta.json").write_bytes(b"{}")
+            (tmp / "out" / "sch-0.svg").write_bytes(b"<svg/>")
+            return tmp / "out"
+
+        def bad(f, tmp):
+            raise ValueError
+        with mock.patch.object(data, "VIEW_CACHE", Path(self.root) / "cache"):
+            with mock.patch.dict(data.CONVERT, {".kicad_sch": (bad, "meta.json")}):
+                self.assertIsNone(data.artifact(self.root, "p1", "R-1", 0))
+            with mock.patch.dict(data.CONVERT, {".kicad_sch": (ok, "meta.json")}):
+                self.assertEqual(data.artifact(self.root, "p1", "R-1", 0), (b"{}", "application/json; charset=utf-8"))
+            with mock.patch.dict(data.CONVERT, {".kicad_sch": (bad, "meta.json")}):  # 두 번째부터는 보관본
+                self.assertEqual(data.artifact(self.root, "p1", "R-1", 0, "sch-0.svg"), (b"<svg/>", "image/svg+xml"))
+                for part in ("../meta.json", "nope.svg", "meta.txt", "a/b.svg"):
+                    self.assertIsNone(data.artifact(self.root, "p1", "R-1", 0, part))
+
+    def test_pcb_meta(self):
+        """풋프린트 상자는 돌린 패드까지, 넷 이름의 {slash}는 /로."""
+        tree = data._sexp("""(kicad_pcb (layers (0 "F.Cu" signal) (5 "F.SilkS" user "F.Silkscreen") (1 "F.Mask" user))
+          (segment (start 0 0) (end 1 0) (width 0.2) (layer "F.Cu") (net "A{slash}B"))
+          (via (at 1 0) (size 0.6) (net "A{slash}B"))
+          (footprint "R" (at 10 10 90) (property "Reference" "R1")
+            (pad "1" smd rect (at -1 0) (size 0.8 1) (net "A{slash}B")) (pad "2" smd rect (at 1 0) (size 0.8 1))))""")
+        layers, fps, nets, pads = data._pcb_meta(tree)
+        self.assertEqual(layers, [("F.Cu", "F.Cu"), ("F.SilkS", "F.Silkscreen")])
+        self.assertEqual(fps, {"R1": [9.5, 8.5, 10.5, 11.5]})  # 90도 돌아 패드가 위아래로
+        self.assertEqual(nets, {"A/B": {"l": [[0, 0, 1, 0, 0.2, "F.Cu"]], "c": [[1, 0, 0.3]], "p": [["R1", 0]]}})
+        self.assertEqual(data._pcb_meta(data._sexp('(kicad_pcb (footprint "M" (at 0 0) (property "Reference" "M1") (pad "1" smd custom (at 1 0 90) (size 0.1 0.1) (primitives (gr_poly (pts (xy 0 0) (xy 1 0) (xy 1 1)))))))'))[3]["M1"][0][8],
+                         ["p", 1, 0, 1, -1, 2, -1])  # 도형으로 적힌 패드는 패드 각도로 돌려서
+        self.assertEqual(pads, {"R1": [[10, 11, 0.8, 1, 0, 0, "1", "*"], [10, 9, 0.8, 1, 0, 0, "2", "*"]]})  # 부품 강조는 패드 모양으로
+
+    def test_sheet_meta(self):
+        """선의 넷은 닿은 핀에서 얻는다. 접점으로 이어진 선도 같은 넷, 핀이 없으면 라벨."""
+        tree = data._sexp("""(kicad_sch (lib_symbols (symbol "Device:R"
+            (symbol "R_0_1" (rectangle (start -1 -2.5) (end 1 2.5)))
+            (symbol "R_1_1" (pin passive line (at 0 3.8 270) (length 1.3) (number "1"))
+                            (pin passive line (at 0 -3.8 90) (length 1.3) (number "2")))))
+          (symbol (lib_id "Device:R") (at 50 50 90) (unit 1) (property "Reference" "R?")
+            (instances (project "p" (path "/a" (reference "R7") (unit 1)))))
+          (wire (pts (xy 46.2 50) (xy 40 50))) (wire (pts (xy 43 50) (xy 43 60))) (junction (at 43 50))
+          (wire (pts (xy 53.8 50) (xy 60 50)))
+          (wire (pts (xy 10 10) (xy 20 10))) (label "LED" (at 15 10 0)))""")
+        got = data._sheet_meta(tree, {("R7", "1"): "VIN", ("R7", "2"): "OUT"}, ["VIN", "OUT", "/UI/LED"])
+        self.assertEqual(got["syms"][0][:5], ["R7", 45.6, 48.4, 54.4, 51.6])
+        hull = got["syms"][0][5]  # 윤곽: 핀 끝 둘 + 몸통 네 모서리 = 육각형
+        self.assertEqual(len(hull), 12)
+        self.assertIn(46.2, hull)
+        shapes = got["syms"][0][6]  # 강조는 심벌 그림 그대로: 닫힌 몸통 + 핀 둘
+        self.assertEqual([s[0] for s in shapes], [1, 0, 0])
+        self.assertEqual(shapes[1][1:], [46.2, 50.0, 47.5, 50.0])
+        mid = data._arc((1, 0), (0, 1), (-1, 0), 2)[1]  # 반원의 가운데
+        self.assertAlmostEqual(mid[0], 0)
+        self.assertAlmostEqual(mid[1], 1)
+        self.assertEqual([w[0] for w in got["wires"]], ["VIN", "VIN", "OUT", "/UI/LED"])
+        self.assertEqual([t[0] for t in got["tags"]], ["/UI/LED"])  # 라벨도 누를 수 있다
+        x0, y0, x1, y1 = got["tags"][0][1:]
+        self.assertTrue(x0 <= 15 < x1 and y0 < 10 <= y1)
+
+    def test_step_mesh(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            tmp = Path(tmp)
+
+            def fake_cli(cmd, **kw):  # 사각형 한 장짜리 바디 둘
+                (tmp / "m.obj").write_text("o a\nv 0 0 0\nv 1 0 0\nv 1 1 0\nv 0 1 0\nf 1//1 2//1 3//1 4//1\no b\nf 1 2 3\n", "utf-8")
+            with mock.patch.object(data.subprocess, "run", fake_cli):
+                raw = (data._step_mesh(tmp / "x.step", tmp) / "view.bin").read_bytes()
+        n = array("I", raw[:4])[0]
+        head = json.loads(raw[4:4 + n])
+        self.assertEqual(head, {"nv": 4, "ni": 9, "parts": [{"path": ["a"], "n": 6}, {"path": ["b"], "n": 3}]})  # 트리를 못 읽으면 바디 이름만
+        self.assertEqual(list(array("I", raw[-36:])), [0, 1, 2, 0, 2, 3, 0, 1, 2])
+        self.assertEqual(len(raw), 4 + n + 4 * 12 + 9 * 4)
+
+    def test_step_tree(self):
+        """조립 트리: 바디 하나짜리 부품은 부품 이름, 여럿이면 바디 이름까지. 같은 이름의 n번째는 " (n)"."""
+        step = """
+#1=PRODUCT('id','ASM',$,(#90));
+#2=PRODUCT_DEFINITION_FORMATION('',$,#1);
+#3=PRODUCT_DEFINITION('id','ASM',#2,#91);
+#4=PRODUCT_DEFINITION_SHAPE('',$,#3);
+#5=SHAPE_REPRESENTATION('',(#92),#93);
+#6=SHAPE_DEFINITION_REPRESENTATION(#4,#5);
+#11=PRODUCT('id','TRAY',$,(#90));
+#12=PRODUCT_DEFINITION_FORMATION('',$,#11);
+#13=PRODUCT_DEFINITION('id','TRAY',#12,#91);
+#14=PRODUCT_DEFINITION_SHAPE('',$,#13);
+#15=SHAPE_REPRESENTATION('',(#92),#93);
+#16=SHAPE_DEFINITION_REPRESENTATION(#14,#15);
+#17=ADVANCED_BREP_SHAPE_REPRESENTATION('',(#18),#93);
+#18=MANIFOLD_SOLID_BREP('\\X2\\BCF8CCB4\\X0\\1',#94);
+#19=SHAPE_REPRESENTATION_RELATIONSHIP('SRR','None',#15,#17);
+#21=PRODUCT('id','PCB',$,(#90));
+#22=PRODUCT_DEFINITION_FORMATION('',$,#21);
+#23=PRODUCT_DEFINITION('id','PCB',#22,#91);
+#24=PRODUCT_DEFINITION_SHAPE('',$,#23);
+#25=SHAPE_REPRESENTATION('',(#92),#93);
+#26=SHAPE_DEFINITION_REPRESENTATION(#24,#25);
+#27=ADVANCED_BREP_SHAPE_REPRESENTATION('',(#28,#29),#93);
+#28=MANIFOLD_SOLID_BREP('\\X2\\BCF8CCB4\\X0\\1',#94);
+#29=MANIFOLD_SOLID_BREP('\\X2\\BCF8CCB4\\X0\\2',#94);
+#30=SHAPE_REPRESENTATION_RELATIONSHIP('SRR','None',#25,#27);
+#40=NEXT_ASSEMBLY_USAGE_OCCURRENCE('TRAY:1','TRAY:1','TRAY:1',#3,#13,'TRAY:1');
+#41=NEXT_ASSEMBLY_USAGE_OCCURRENCE('PCB:1','PCB:1','PCB:1',#3,
+  #23,'PCB:1');
+"""
+        with tempfile.TemporaryDirectory() as tmp:
+            f = Path(tmp) / "a.step"
+            f.write_text(step, "utf-8")
+            self.assertEqual(data._step_tree(f), {"본체1": ["ASM", "TRAY:1"], "본체1 (2)": ["ASM", "PCB:1", "본체1 (2)"],
+                                                  "본체2": ["ASM", "PCB:1", "본체2"]})
 
     def test_lanes(self):
         got = data.lanes([("M", ["C", "X"]), ("C", ["A"]), ("X", ["A"]), ("A", [])])

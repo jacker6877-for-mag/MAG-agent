@@ -36,6 +36,8 @@ MAX_IPS = 2        # 동시에 보는 IP 수 (사용자 결정 2026-12-18)
 ACTIVE_S = 90      # 이 시간 안에 요청이 있었던 IP를 '보는 중'으로 센다 (화면은 10초마다 새로 읽는다)
 STATIC = {"/": ("index.html", "text/html; charset=utf-8"),
           "/app.js": ("app.js", "text/javascript; charset=utf-8"),
+          "/view3d.js": ("view3d.js", "text/javascript; charset=utf-8"),
+          "/vieweda.js": ("vieweda.js", "text/javascript; charset=utf-8"),
           "/style.css": ("style.css", "text/css; charset=utf-8"),
           "/login": ("login.html", "text/html; charset=utf-8")}
 PUBLIC = {"/login", "/style.css"}
@@ -168,7 +170,7 @@ def make_handler(cfg, auth):
             p, rid, n = project(), arg("id"), arg("n")
             if not data.ID_RE.fullmatch(rid) or not n.isdecimal() or len(n) > 4:
                 raise BadRequest
-            return data.artifact(root, p, rid, int(n))
+            return data.artifact(root, p, rid, int(n), arg("part"))
         if path == "/api/agent":
             name = arg("name")
             if name not in data.NAMES:
@@ -392,9 +394,19 @@ def make_cert(host):
     print(f"인증서: {cert}")
 
 
+def local(name):
+    """git에 없는 설정·인증서. 워크트리에서 띄우면 주 체크아웃의 것을 쓴다 (병합 전 브랜치를 바로 띄우기)."""
+    f = HERE / name
+    if not f.exists():
+        common = data.git(HERE.parent, "rev-parse", "--path-format=absolute", "--git-common-dir").strip()
+        if common and (Path(common).parent / "dashboard" / name).exists():
+            return Path(common).parent / "dashboard" / name
+    return f
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--config", type=Path, default=HERE / "config.local.json")
+    ap.add_argument("--config", type=Path, default=local("config.local.json"))
     ap.add_argument("--setup", action="store_true", help="계정·비밀번호·인증서 만들기")
     ap.add_argument("--host", default="localhost", help="인증서에 넣을 주소 (--setup)")
     ap.add_argument("--no-tls", action="store_true", help="시험용: 127.0.0.1에만 HTTP로 연다")
@@ -415,7 +427,7 @@ def main():
     if not a.no_tls:
         ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
         ctx.minimum_version = ssl.TLSVersion.TLSv1_2
-        ctx.load_cert_chain(HERE / "cert.pem", HERE / "key.pem")
+        ctx.load_cert_chain(local("cert.pem"), local("key.pem"))
         # 악수를 accept()에서 하면 느린 접속 하나가 전체를 멈춘다 → 처리 스레드의 첫 읽기에서 하게 둔다.
         httpd.socket = ctx.wrap_socket(httpd.socket, server_side=True, do_handshake_on_connect=False)
     print(f"대시보드: {'http' if a.no_tls else 'https'}://localhost:{port}  (데이터 {cfg['root']}, 기준 {cfg['ref']})")

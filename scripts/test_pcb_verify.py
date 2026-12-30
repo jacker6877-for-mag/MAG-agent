@@ -30,6 +30,95 @@ b.Add(f)
 pcbnew.SaveBoard(sys.argv[1], b)"""
 
 
+class GuidelineTest(unittest.TestCase):
+    """지침 제약(blocks.yaml constraints)마다 판정 항목. KiCad 없이 돈다."""
+
+    def setUp(self):
+        sys.path.insert(0, str(SCRIPT.parent))
+        import pcb_verify
+        self.pv = pcb_verify
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.base = Path(tmp.name)
+        (self.base / "drc.json").write_text("{}", encoding="utf-8")
+        self.baseline_problems = pcb_verify.verdict_problems(self.good_verdict(), self.base, None)
+
+    def item(self, kind, **kw):
+        basis = [{"doc": "d", "page": 1, "file": "drc.json"}] if kind == "critical" else []
+        return {"id": kind, "kind": kind, "level": "L2", "target": "t", "expected": "e", "actual": "a",
+                "result": "pass", "files": ["drc.json"], "basis": basis, **kw}
+
+    def good_verdict(self):
+        items = [self.item(k) for k in self.pv.KINDS]
+        return {"req_id": "R", "board": "b", "fab": {}, "hashes": {"before": {"a": "1"}, "after": {"a": "1"}},
+                "items": items, "summary": {"pass": len(items), "fail": 0, "unknown": 0}, "verdict": "pass"}
+
+    def with_item(self, v, item):
+        items = v["items"] + [item]
+        return {**v, "items": items, "summary": {**v["summary"], "pass": len(items)}}
+
+    def problems(self, v, blocks):
+        return self.pv.verdict_problems(v, self.base, None, blocks)
+
+    def blocks(self, **kw):
+        c = {"guideline": "X1/cap_close", "for": "U1", "kind": "near", "part": "C1", "near": "U1.1", "max_mm": 2.0, **kw}
+        return [{"id": "chg", "constraints": [c]}]
+
+    def test_guideline_items(self):
+        blocks, v = self.blocks(), self.good_verdict()
+        self.assertEqual(self.baseline_problems, [])
+        self.assertIn("지침 판정 없음: U1 X1/cap_close C1→U1.1", self.problems(v, blocks))
+        item = self.item(kind="critical", guideline="X1/cap_close", target="U1 C1→U1.1 거리", files=[])
+        self.assertEqual(self.problems(self.with_item(v, item), blocks), self.baseline_problems)   # near만이면 캡처 불필요
+        bad = self.with_item(v, {**item, "waived": "배치 공간 부족"})
+        self.assertTrue(any("사용자 수락" in p for p in self.problems(bad, blocks)))
+        ok = self.with_item(v, {**item, "waived": "사용자 수락: 배치 공간 부족"})
+        self.assertEqual(self.problems(ok, blocks), [])
+        self.assertEqual(self.pv.verdict_problems(v, self.base, None), self.baseline_problems)   # blocks 없으면 지금과 같음
+        skip = [{"id": "chg", "constraints_skip": [{"guideline": "X1/cap_close", "for": "U1", "why": "해당 없음"}]}]
+        self.assertEqual(self.problems(v, skip), [])
+
+    def test_guideline_target_whole_token(self):
+        v = self.with_item(self.good_verdict(), self.item(kind="place", guideline="X1/cap_close", target="U10 C1→U10.1"))
+        self.assertIn("지침 판정 없음: U1 X1/cap_close C1→U1.1", self.problems(v, self.blocks()))
+        loose = self.blocks(kind="plane", part=None, near=None)   # part·near가 없는 제약은 for로 찾는다
+        self.assertIn("지침 판정 없음: U1 X1/cap_close", self.problems(v, loose))
+        self.assertEqual(self.problems(self.with_item(self.good_verdict(), self.item(kind="place", guideline="X1/cap_close", target="U1 접지 면")), loose), [])
+
+    def test_guideline_items_per_pair(self):
+        """역할–핀 짝마다 판정이 있어야 한다: 한 짝의 항목으로 나머지 짝이 통과하지 않는다"""
+        blocks = [{"id": "chg", "constraints": [self.blocks(part=p, near=n)[0]["constraints"][0]
+                                                for p, n in (("C1", "U1.1"), ("C1", "U1.2"), ("C2", "U1.1"), ("C1", "U1.10"))]}]
+        it = lambda pair: self.item(kind="place", guideline="X1/cap_close", target=f"U1 {pair}")
+        v = self.with_item(self.good_verdict(), it("C1→U1.10"))
+        self.assertEqual(self.problems(v, blocks), [f"지침 판정 없음: U1 X1/cap_close {p}" for p in ("C1→U1.1", "C1→U1.2", "C2→U1.1")])
+        for pair in ("C1→U1.1", "C1→U1.2", "C2→U1.1"):
+            v = self.with_item(v, it(pair))
+        self.assertEqual(self.problems(v, blocks), [])
+
+    def test_guideline_capture(self):
+        msg = "지침 판정에 캡처 없음: U1 X1/cap_close C1→U1.1"
+        bare = self.item(kind="critical", guideline="X1/cap_close", target="U1 C1→U1.1", files=[])
+        for blocks in (self.blocks(why="RTN까지 가장 짧게"), self.blocks(kind="manual")):
+            self.assertIn(msg, self.problems(self.with_item(self.good_verdict(), bare), blocks))
+            both = self.with_item(self.with_item(self.good_verdict(), bare), {**bare, "files": ["drc.json"]})
+            self.assertEqual(self.problems(both, blocks), [])
+        self.assertEqual(self.problems(self.with_item(self.good_verdict(), bare), self.blocks(kind="same_side")), [])
+
+    def test_guideline_cli(self):
+        (self.base / "v.yaml").write_text(json.dumps(self.good_verdict()), encoding="utf-8")   # JSON은 YAML이기도 하다
+        (self.base / "blocks.yaml").write_text(json.dumps({"blocks": self.blocks()}), encoding="utf-8")
+        r = subprocess.run([sys.executable, str(SCRIPT), "check", str(self.base / "v.yaml"), "--base", str(self.base),
+                            "--blocks", str(self.base / "blocks.yaml")], capture_output=True, text=True, encoding="utf-8", timeout=60)
+        self.assertEqual((r.returncode, json.loads(r.stdout)["problems"]), (1, ["지침 판정 없음: U1 X1/cap_close C1→U1.1"]), r.stderr)
+        for text in ("", "- {id: chg}"):   # blocks 키가 없으면 제약 0개로 보지 않고 멈춘다
+            (self.base / "blocks.yaml").write_text(text, encoding="utf-8")
+            r = subprocess.run([sys.executable, str(SCRIPT), "check", str(self.base / "v.yaml"), "--base", str(self.base),
+                                "--blocks", str(self.base / "blocks.yaml")], capture_output=True, text=True, encoding="utf-8", timeout=60)
+            self.assertEqual((r.returncode, r.stdout), (2, ""), text)
+            self.assertIn("blocks 목록이 없음", r.stderr)
+
+
 @unittest.skipUnless(KICAD_PY.exists(), "KiCad 10 없음")
 class PcbVerifyTest(unittest.TestCase):
     def run_tool(self, *args):

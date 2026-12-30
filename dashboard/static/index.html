@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
 <meta name="robots" content="noindex">
 <title>HW Agent 모니터</title>
 <link rel="stylesheet" href="/style.css">
@@ -12,16 +13,16 @@
   <h1>HW Agent</h1>
   <label class="sr" for="project">프로젝트</label>
   <select id="project"></select>
+  <nav class="tabs" aria-label="화면">
+    <a href="#/" id="tab-main">전체</a>
+    <a href="#/git" id="tab-git">git</a>
+  </nav>
   <button id="usage-btn" class="chip" aria-expanded="false" aria-controls="usage">사용량</button>
   <span id="watch" class="watch" aria-live="polite"></span>
   <span id="updated" class="muted" aria-live="polite"></span>
   <form method="post" action="/logout"><button class="ghost">로그아웃</button></form>
 </header>
 <section id="usage" class="card usage" hidden aria-label="Claude Code 사용량"></section>
-<nav class="tabs" aria-label="화면">
-  <a href="#/" id="tab-main">전체</a>
-  <a href="#/git" id="tab-git">git</a>
-</nav>
 <main id="main">
   <div class="split">
     <section aria-labelledby="h-flow">
@@ -58,6 +59,8 @@
   </section>
 </main>
 <dialog id="req" aria-label="요청 상세"></dialog>
+<script src="/view3d.js"></script>
+<script src="/vieweda.js"></script>
 <script src="/app.js"></script>
 </body>
 </html>

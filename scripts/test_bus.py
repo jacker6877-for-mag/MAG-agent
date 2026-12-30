@@ -3130,9 +3130,10 @@ class CodexAgentTest(BusTestBase):
         self.assertIn((self.p / "x.pdf").resolve().as_posix(), seen[0])  # Codex(cwd=저장소)가 열 수 있는 경로
 
     def test_main_parts_ref(self):  # 근거 묶음(shared/ds/<mpn>)의 값은 Codex가 따로 읽고 대조 → <mpn>.ref_diff.json
-        bf = self.ca.bus_flow
-        repo = Path(tempfile.mkdtemp())
-        ds = repo / "shared" / "ds" / "M1"
+        root = Path(tempfile.mkdtemp())
+        self.addCleanup(setattr, self.ca.ds_ref, "DS_ROOT", self.ca.ds_ref.DS_ROOT)
+        self.ca.ds_ref.DS_ROOT = root
+        ds = root / "M1"
         ds.mkdir(parents=True)
         row = {"id": "vin", "table": "abs_max", "param": "Input voltage", "symbol": "VIN", "conditions": "c",
                "min": -0.3, "typ": None, "max": 6.0, "unit": "V", "page": 4}
@@ -3148,30 +3149,26 @@ class CodexAgentTest(BusTestBase):
         bus_core.save(self.p, {**self.req, "topic": "codex.parts_ref", "inputs": [{"kind": "ds_ref", "path": ptr}]})
         out = "```yaml\nrows:\n  - {id: vin, min: -0.3, max: 6.5, unit: V}\nguidelines:\n  - {id: g1, min: 0.47, unit: uF}\n```"
         self.fake(f"Path(sys.argv[1]).write_text({out!r}, encoding='utf-8')")
-        seen, orig_cmd, orig_repo = [], self.ca.CODEX_CMD, bf.REPO
+        seen, orig_cmd = [], self.ca.CODEX_CMD
         self.ca.CODEX_CMD = lambda prompt, last_msg: seen.append(prompt) or orig_cmd(prompt, last_msg)
-        bf.REPO = repo
-        try:
-            rc, _, res = self.run_main()
-            self.assertEqual(res["status"], "done", res["summary"])
-            self.assertEqual(res["artifacts"][0], {"type": "ref_diff_json", "path": "02-PCB/_temp/R-000/ref/M1.ref_diff.json",
-                                                   "summary": "Codex 근거 묶음 대조: 같음 4, 불일치 1, Codex 미추출 0"})
-            got = json.loads((work / "M1.ref_diff.json").read_text(encoding="utf-8"))
-            self.assertEqual(got["mismatch"], [{"key": "rows.vin.max", "claude": 6.0, "codex": 6.5}])
-            self.assertTrue((work / "M1.codex_ref.yaml").is_file())
-            for secret in ("6.0", "0.47", "비밀 문구"):  # 내 값·문구는 Codex에 가지 않는다
-                self.assertNotIn(secret, seen[0])
-            self.assertIn("출력 #uF 이상", seen[0])
-            self.assertIn((self.p / "x.pdf").resolve().as_posix(), seen[0])
-            (self.p / ptr).write_text(yaml.safe_dump({"mpn": "../M1", "pdfs": {"ds": "x.pdf"}}), encoding="utf-8")
-            self.assertIn("근거 묶음 없음", self.run_main()[2]["summary"])  # 품번에 경로 구분자 금지
-        finally:
-            bf.REPO = orig_repo
+        rc, _, res = self.run_main()
+        self.assertEqual(res["status"], "done", res["summary"])
+        self.assertEqual(res["artifacts"][0], {"type": "ref_diff_json", "path": "02-PCB/_temp/R-000/ref/M1.ref_diff.json",
+                                               "summary": "Codex 근거 묶음 대조: 같음 4, 불일치 1, Codex 미추출 0"})
+        got = json.loads((work / "M1.ref_diff.json").read_text(encoding="utf-8"))
+        self.assertEqual(got["mismatch"], [{"key": "rows.vin.max", "claude": 6.0, "codex": 6.5}])
+        self.assertTrue((work / "M1.codex_ref.yaml").is_file())
+        for secret in ("6.0", "0.47", "비밀 문구"):  # 내 값·문구는 Codex에 가지 않는다
+            self.assertNotIn(secret, seen[0])
+        self.assertIn("출력 #uF 이상", seen[0])
+        self.assertIn((self.p / "x.pdf").resolve().as_posix(), seen[0])
+        (self.p / ptr).write_text(yaml.safe_dump({"mpn": "../M1", "pdfs": {"ds": "x.pdf"}}), encoding="utf-8")
+        self.assertIn("근거 묶음 없음", self.run_main()[2]["summary"])  # 품번에 경로 구분자 금지
 
     GUIDE_IN = "02-PCB/_temp/R-000/guide/M1.yaml"
     GUIDE_OUT = """```yaml
 guidelines:
-  - {class: signal, text: a, stage: [place], check: {kind: near, max: 5.0}, source: {doc: ds, page: 2, quote: input capacitor close to IN}}
+  - {class: signal, text: a, stage: [place], check: {kind: near, max: 5.0}, source: {doc: ds, page: 2, quote: "input capacitor close to IN, note: use X7R"}}
   - {class: signal, text: b, stage: [mech], check: {kind: keepout}, source: {doc: ds, page: 2, quote: Keep the antenna area free of copper}}
 ```"""
 
@@ -3185,7 +3182,7 @@ guidelines:
              "source": {"doc": "ds", "page": 2, "quote": "Place the input capacitor close to IN"}}
         (root / "M1").mkdir()
         (root / "M1" / "guide.yaml").write_text(yaml.safe_dump({"mpn": "M1", "guidelines": [g]}, allow_unicode=True), encoding="utf-8")
-        make_pdf(self.p / "x.pdf", text="Place the input capacitor close to IN.\nKeep the antenna area free of copper.")
+        make_pdf(self.p / "x.pdf", text="Place the input capacitor close to IN, note: use X7R.\nKeep the antenna area free of copper.")
         f = self.p / self.GUIDE_IN
         f.parent.mkdir(parents=True)
         f.write_text(yaml.safe_dump({"mpn": "M1", "pdfs": {"ds": "x.pdf"}, "sections": [
@@ -3208,10 +3205,21 @@ guidelines:
             "only_codex": ["c2"], "unlocated": []})
         got = yaml.safe_load((work / "M1.codex_guide.yaml").read_text(encoding="utf-8"))
         self.assertEqual([g["id"] for g in got["guidelines"]], ["c1", "c2"])
+        self.assertIn("큰따옴표로 감싸고", seen[0])  # 안 감싼 쉼표·콜론은 인용문을 자르거나 YAML 전체를 깨뜨린다
         for secret in ("비밀 문구", "my_cap", "Place the input", "verdict"):  # 내 지침·판정은 Codex에 가지 않는다
             self.assertNotIn(secret, seen[0])
         self.assertIn("title: Layout Guidelines", seen[0])
         self.assertIn((self.p / "x.pdf").resolve().as_posix(), seen[0])
+
+    def test_main_guide_partial_note(self):  # 못 읽은 절이 있으면 요약과 대조 파일에 드러난다
+        work = self.guide_setup()
+        bus_core.save(self.p, {**self.req, "topic": "codex.guide", "inputs": [{"kind": "guide_in", "path": self.GUIDE_IN}]})
+        out = self.GUIDE_OUT.replace("\n```", "\nnote: an 문서를 못 열었음\n```")
+        self.fake(f"Path(sys.argv[1]).write_text({out!r}, encoding='utf-8')")
+        res = self.run_main()[2]
+        self.assertEqual(res["status"], "done", res["summary"])
+        self.assertIn("Codex note: an 문서를 못 열었음", res["summary"])
+        self.assertEqual(json.loads((work / "M1.guide_diff.json").read_text(encoding="utf-8"))["note"], "an 문서를 못 열었음")
 
     def test_main_guide_fails(self):
         work = self.guide_setup()

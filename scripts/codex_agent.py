@@ -299,7 +299,7 @@ def _bundle_input(project: Path, req: dict, kind: str, ds_root: Path, found):
 
 def _parts_ref(project: Path, req: dict):
     """codex.parts_ref: 근거 묶음 shared/ds/<mpn>/의 값을 Codex가 따로 읽고 대조해 <mpn>.ref_diff.json을 입력 파일 옆에 쓴다."""
-    src, _, ds_dir, pdfs, why = _bundle_input(project, req, "ds_ref", bus_flow.REPO / "shared" / "ds",
+    src, _, ds_dir, pdfs, why = _bundle_input(project, req, "ds_ref", ds_ref.DS_ROOT,
                                               lambda d: (d / "ref.yaml").is_file() and (d / "extract.yaml").is_file())
     if why:
         return None, None, why
@@ -327,6 +327,7 @@ def build_guide_prompt(mpn: str, pdfs: dict, sections: list) -> str:
         f"- class: {'|'.join(ds_ref.sm.CLASSES)}. stage(답할 단계, 여럿 가능): {'|'.join(ds_ref.STAGES)}. "
         f"check.kind(재는 방법): {'|'.join(ds_ref.CHECK_KINDS)}. check.max는 문서에 거리가 숫자로 있을 때만, unit: mm.\n"
         f"- quote는 그 쪽 텍스트에서 그대로 복사한 짧은 문구({ds_ref.QUOTE_MAX}자 이하). page는 그 문구가 있는 쪽.\n"
+        '- text, quote, note는 반드시 큰따옴표로 감싸고 안의 큰따옴표는 \\"로 쓴다(안 감싸면 쉼표·콜론에서 잘린다).\n'
         "- 추측 금지. 못 읽은 절은 note에 적는다.\n"
         "출력은 ```yaml 블록 하나, 최상위 키 guidelines: [지침, …], note.\n\n"
         + yaml.safe_dump({"mpn": mpn, "pdfs": pdfs, "sections": sections}, allow_unicode=True, sort_keys=False)
@@ -361,10 +362,14 @@ def _guide(project: Path, req: dict):
     (src.parent / f"{mpn}.codex_guide.yaml").write_text(yaml.safe_dump(data, allow_unicode=True, sort_keys=False), encoding="utf-8")
     d = ds_guide.diff(ds_ref.guidelines(ds_dir), data["guidelines"],
                       lambda doc, page: ds_figure.text(bus_flow.REPO / pdfs[doc], page))
+    note = data.get("note")
+    if note:  # 못 읽은 절: only_mine이 "못 읽음"인지 "지침으로 보지 않음"인지 가른다
+        d["note"] = note
     out = src.parent / f"{mpn}.guide_diff.json"
     out.write_text(json.dumps(d, ensure_ascii=False, indent=2), encoding="utf-8")
     return (f"Codex 지침 대조: 짝 {len(d['pairs'])} (다름 {sum(bool(p['differ']) for p in d['pairs'])}), 다중 {len(d['multi'])}, "
-            f"guide만 {len(d['only_mine'])}, Codex만 {len(d['only_codex'])}, 위치 못 찾음 {len(d['unlocated'])}", out, None)
+            f"guide만 {len(d['only_mine'])}, Codex만 {len(d['only_codex'])}, 위치 못 찾음 {len(d['unlocated'])}"
+            + (f" — Codex note: {note}" if note else ""), out, None)
 
 
 def _compare(project: Path, req: dict, work: Path):

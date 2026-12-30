@@ -106,7 +106,7 @@ class GuidelineTest(unittest.TestCase):
         self.assertEqual(self.problems(self.with_item(self.good_verdict(), bare), self.blocks(kind="same_side")), [])
 
     def test_guideline_figure_layout(self):
-        """그림 지침(kind: figure)의 pass는 내 답과 Codex 답이 모두 yes일 때만 받는다"""
+        """그림 지침(kind: figure)의 pass는 내 답과 Codex 답이 모두 yes이거나 사용자가 수락했을 때만 받는다"""
         blocks = self.blocks(kind="figure", part=None, near=None)
         cmp = "02-PCB/_temp/R/layout/X1_U1.layout_cmp.json"
         (self.base / cmp).parent.mkdir(parents=True)
@@ -122,14 +122,22 @@ class GuidelineTest(unittest.TestCase):
                             ({"cap": "yes", "via": "unclear"}, {"cap": "yes", "via": "unclear"}), ({"cap": "yes", "via": "no"}, {"cap": "yes", "via": False}),
                             (yes, {"cap": "yes"}), ({"cap": "yes"}, yes)):
             self.assertEqual(got(codex, mine), ["지침 그림 비교가 pass를 받치지 않음: U1 X1/cap_close — 답이 다르거나 yes가 아님: via"], (codex, mine))
-        self.assertTrue(got(yes, {"cap": "yes", "via": "no"}, waived="사용자 수락: 배치 공간"))   # 사유로 닫지 않는다
+        self.assertEqual(got(yes, {"cap": "yes", "via": "no"}, waived="사용자 수락: 배치 공간"), [])   # 다른 제약과 같은 수락 경로
+        self.assertTrue(any("그림 비교" in p for p in got(yes, {"cap": "yes", "via": "no"}, waived="배치 공간 부족")))   # 그 밖의 사유로는 닫지 않는다
         self.assertTrue(got({}, {}))
         self.assertTrue(got(yes, None))
         for path in (None, "02-PCB/_temp/R/layout/X1_U2.layout_cmp.json", "02-PCB/_temp/R-old/layout/X1_U1.layout_cmp.json",
                      "02-PCB/_temp/R/layout/X1_U1_cap_close.layout_cmp.json"):   # 없음, 다른 부품, 이전 요청, 파일 없음
             self.assertTrue(got(yes, yes, path), path)
         (self.base / "02-PCB/_temp/R/layout/X1_U1_cap_close.layout_cmp.json").write_text((self.base / cmp).read_text(encoding="utf-8"), encoding="utf-8")
-        self.assertEqual(got(yes, yes, "02-PCB/_temp/R/layout/X1_U1_cap_close.layout_cmp.json"), [])   # 한 부품에 그림 지침이 둘
+        own = "02-PCB/_temp/R/layout/X1_U1_cap_close.layout_cmp.json"
+        self.assertEqual(got(yes, yes, own), [])
+        # 한 부품에 그림 지침이 둘이면 지침 id가 붙은 결과만 받는다 (다른 부품의 그림 지침은 세지 않는다)
+        blocks += self.blocks(kind="figure", part=None, near=None, guideline="X1/evm_fig", **{"for": "U2"})
+        self.assertEqual(got(yes, yes), ["지침 판정 없음: U2 X1/evm_fig"])
+        blocks += self.blocks(kind="figure", part=None, near=None, guideline="X1/evm_fig")
+        self.assertTrue(any(p.startswith("지침 그림 비교가 pass를 받치지 않음: U1 X1/cap_close") for p in got(yes, yes)))
+        self.assertEqual(got(yes, yes, own), ["지침 판정 없음: U2 X1/evm_fig", "지침 판정 없음: U1 X1/evm_fig"])
 
     def test_guideline_figure_old_verdict(self):
         """layout 칸이 없는 기존 판정 파일의 pass는 받지 않는다. fail·unknown은 그대로 받는다"""

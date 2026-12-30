@@ -67,7 +67,7 @@ notes: []
 8. 여덟 `kind` 중 항목이 하나도 없는 것이 있음(볼 것이 없으면 `unknown` + `need`).
 9. `hashes.before ≠ after`, 또는 검증 뒤 디스크의 파일이 `after`와 다름.
 10. (`--blocks`) 지침 제약(`constraints`)마다 `guideline`이 같고 그 제약의 것인 항목이 없음: 제약에 `part`와 `near`가 있으면 `target`에 그 짝 `<part>→<near>`(`PL-GUIDE`의 `target`과 같은 글자)가 든 항목만, 없으면 `target`에 `for` 부품 번호가 든 항목을 센다(짝마다 항목 하나, 한 항목으로 여러 짝을 닫지 못한다). 그 `pass` 항목의 `waived`가 `사용자 수락`으로 시작하지 않음(L1은 6번대로 `waived` 불가). `why`가 있거나 `kind`가 `near`·`same_side`가 아닌 제약의 `pass` 항목에 `files`(캡처)가 없음.
-11. (`--blocks`) `kind: figure` 제약의 `pass` 항목에 `layout`이 없음, `layout.cmp`가 이 요청·부품의 결과 파일(`<mpn>_<ref>.layout_cmp.json`, 한 부품에 그림 지침이 여럿이면 `<mpn>_<ref>_<지침 id>.layout_cmp.json`)이 아니거나 못 읽음, 또는 어느 물음이든 `layout.answers`와 Codex의 답이 둘 다 `yes`가 아님(다름·`no`·`unclear`·빠짐). `waived`로도 닫지 못한다.
+11. (`--blocks`) `kind: figure` 제약의 `pass` 항목에 `layout`이 없음, `layout.cmp`가 이 요청·부품의 결과 파일(`<mpn>_<ref>.layout_cmp.json`, 한 부품에 그림 지침이 여럿이면 `<mpn>_<ref>_<지침 id>.layout_cmp.json`)이 아니거나 못 읽음, 또는 어느 물음이든 `layout.answers`와 Codex의 답이 둘 다 `yes`가 아님(다름·`no`·`unclear`·빠짐). `waived`가 `사용자 수락`으로 시작하는 항목은 10번과 같이 받는다(그 밖의 사유로는 받지 않는다).
 
 ## 3. 사유로 통과시키는 것
 

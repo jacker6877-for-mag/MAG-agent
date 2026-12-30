@@ -498,17 +498,19 @@ NEED_FILES = ("drc", "parity", "place", "power", "assembly", "silk")   # 도구 
 NEED_BASIS = ("critical",)                                             # 데이터시트 쪽으로 판정하는 항목
 
 
-def layout_problem(it, gid, ref, base, req_id):
+def layout_problem(it, gid, ref, base, req_id, many):
     """그림 지침(kind: figure)의 pass를 받을 수 없는 까닭, 없으면 None. 항목의 layout {cmp, answers}에서
-    cmp = 이 요청의 codex.layout 결과 파일, answers = 내 답 {물음 id: yes|no|unclear}. 두 답이 모든 물음에서 yes여야 한다."""
+    cmp = 이 요청의 codex.layout 결과 파일, answers = 내 답 {물음 id: yes|no|unclear}. 두 답이 모든 물음에서 yes여야 한다.
+    many = 이 부품의 그림 지침이 둘 이상(지침 id가 붙은 결과만 받는다)."""
     lay = it.get("layout") if isinstance(it.get("layout"), dict) else {}
     cmp, mine = lay.get("cmp"), lay.get("answers")
     if not cmp:
         return "비교 결과 없음(layout.cmp)"
     mpn, _, g = str(gid).partition("/")
-    want = f"02-PCB/_temp/{req_id}/layout/{mpn}_{ref}"
-    if cmp not in (f"{want}.layout_cmp.json", f"{want}_{g}.layout_cmp.json"):   # 다른 부품·이전 요청의 결과를 막는다
-        return f"layout.cmp가 {want}.layout_cmp.json(또는 {mpn}_{ref}_{g})이 아님: {cmp}"
+    stem = f"02-PCB/_temp/{req_id}/layout/{mpn}_{ref}"
+    want = [f"{stem}_{g}.layout_cmp.json"] + ([] if many else [f"{stem}.layout_cmp.json"])
+    if cmp not in want:   # 다른 부품·다른 그림 지침·이전 요청의 결과를 막는다
+        return f"layout.cmp가 {' 또는 '.join(want)}이 아님: {cmp}"
     try:
         codex = {a["id"]: a["answer"] for a in json.loads((base / cmp).read_text(encoding="utf-8"))["answers"]}
     except (OSError, ValueError, KeyError, TypeError):
@@ -523,7 +525,8 @@ def layout_problem(it, gid, ref, base, req_id):
 
 def guideline_problems(items, blocks, base, req_id):
     """지침 제약(blocks.yaml constraints)마다 판정 항목이 있는지. part·near가 있으면 그 짝(<part>→<near>)이, 없으면 for가 target에 든 항목만 그 제약의 것이다.
-    거리만으로 안 닫히는 제약의 pass는 캡처가, 그림 지침(kind: figure)의 pass는 Codex 그림 비교가 있어야 한다"""
+    거리만으로 안 닫히는 제약의 pass는 캡처가, 그림 지침(kind: figure)의 pass는 Codex 그림 비교나 사용자 수락이 있어야 한다"""
+    figs = {(c.get("for"), c.get("guideline")) for b in blocks for c in b.get("constraints") or [] if c.get("kind") == "figure"}
     out = []
     for b in blocks:
         for c in b.get("constraints") or []:
@@ -541,7 +544,9 @@ def guideline_problems(items, blocks, base, req_id):
             if passed and (c.get("why") or c.get("kind") not in ("near", "same_side")) and not any(it.get("files") for it in passed):
                 out.append(f"지침 판정에 캡처 없음: {name}")
             if c.get("kind") == "figure":
-                whys = (layout_problem(it, gid, ref, base, req_id) for it in passed)
+                many = sum(r == ref for r, _ in figs) > 1
+                whys = (layout_problem(it, gid, ref, base, req_id, many) for it in passed
+                        if not str(it.get("waived") or "").startswith("사용자 수락"))
                 out += [f"지침 그림 비교가 pass를 받치지 않음: {name} — {w}" for w in whys if w]
     return list(dict.fromkeys(out))   # 글자가 같은 제약은 한 번만
 

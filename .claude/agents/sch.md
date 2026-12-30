@@ -18,6 +18,7 @@ description: 회로도 에이전트. 게시판 주제 sch.netlist(계획·상위
 3. 규칙 `rules/soft-rules.md`의 SCH·PCB 절 (SCH-S01~S19, PCB-S01~S10).
 4. 승인 부품은 사양 요약 `<P>/02-PCB/05-Datasheet/specs/<mpn>.yaml`과 근거 묶음 `shared/ds/<mpn>/ref.yaml`(전형 회로·핀·지침)만 읽는다. `shared/ds/<mpn>/extract.yaml`은 Grep으로 필요한 줄만. 비교표·`parts_verified`는 읽지 않는다.
 5. **PDF는 읽지 않는다.** `specs/<mpn>.yaml`이 없으면 `parts`에 요청하지 않고 `status: blocked` + `missing: [{kind: parts_ref, why: "<없는 mpn 목록>"}]`. `ref.yaml`만 없으면 막지 않고 사양 요약만으로 그리며 `summary`에 "근거 묶음 없음: <mpn>".
+6. 보드의 부품마다, 그리고 막히는 주제마다 `ds_ref.py find`로 찾는다. 조회는 길잡이이고 판정 근거는 원본(묶음의 출처 쪽, 규칙 id)이다 (`python scripts/ds_ref.py find <품번 또는 주제> [--stage sch]`).
 
 ## 원칙
 - KiCad 파일이 원본이다(D2). 사용자가 KiCad에서 고친 내용을 덮어쓰지 않는다. 다시 찍어 덮지 말고 현재 파일을 읽어 필요한 부분만 고친다.

@@ -724,5 +724,95 @@ class CliTest(Base):
         self.assertEqual(self.run_cli("lint", self.tmp / "none").returncode, 2)
 
 
+class FindTest(unittest.TestCase):
+    def setUp(self):
+        t = tempfile.TemporaryDirectory()
+        self.addCleanup(t.cleanup)
+        self.tmp = Path(t.name)
+        self.roots = {k: self.tmp / k for k in ("ds", "guide", "rules", "pcb")}
+        for d in (*self.roots.values(), self.roots["ds"] / MPN, self.roots["guide"] / "notes"):
+            d.mkdir(exist_ok=True)
+        r = ref()
+        r["guidelines"][0].update(stage=["sch", "place"], check={"kind": "near", "part_role": ["CIN"], "pin": ["IN"]})
+        r["guidelines"].append({"id": "g2", "class": "signal", "text": "단추 GND", "stage": ["mech"],
+                                "check": {"kind": "manual", "why": "w"}})
+        write(self.roots["ds"] / MPN, "ref.yaml", r)
+        write(self.roots["ds"] / MPN, "extract.yaml", ext())
+        self.put("guide/criteria.md", "# 기준\n\n| 기준 | 재는 것 | 도구 |\n|---|---|---|\n"
+                 "| **PCB-G01** 캡 거리 | 2 mm | 됨 (PL-NEAR) |\n| | | 판단: PL-NEAR |\n| nearby 아님 | - | - |\n")
+        self.put("guide/notes/ti.md", "# TI 배치 노트\n\nPlace it near the pin\n")
+        self.put("rules/soft-rules.md", "# 규칙\n- PCB-S10 캡은 핀 가까이 (near_max)\n- MECH-S01 파츠 최소화\n")
+        self.put("pcb/place_limits.yaml", "# near 설명\nnear_max: 2.0   # 캡 거리\n")
+
+    def put(self, name, text):
+        (self.tmp / name).write_text(text, encoding="utf-8")
+
+    def find(self, q, stage=None):
+        return ds_ref.find(q, stage, self.roots)
+
+    def line(self, i):
+        return Path(i["file"]).read_text(encoding="utf-8").splitlines()[i["line"] - 1]
+
+    def of(self, items, kind):
+        return [i for i in items if i["kind"] == kind]
+
+    def test_part(self):
+        got = self.find("x1")  # 대소문자 무시
+        g = self.of(got, "guideline")
+        self.assertEqual([i["id"] for i in g], ["X1/g1", "X1/g2"])
+        self.assertIn("sch,place", g[0]["summary"])
+        self.assertIn("near", g[0]["summary"])
+        self.assertIn("p1", g[0]["summary"])
+        self.assertIn("id: g1", self.line(g[0]))
+        self.assertIn("id: vdo", self.line(self.of(got, "bundle_table")[0]))
+        self.assertIn("id: fig", self.line(self.of(got, "typical")[0]))
+        self.assertEqual(self.of(got, "none"), [])
+
+    def test_stage(self):
+        got = self.find("X1", "route")
+        self.assertEqual(self.of(got, "guideline"), [])
+        self.assertEqual([i["summary"] for i in self.of(got, "none")], ["route 지침 0개"])
+        self.assertEqual([i["id"] for i in self.of(self.find("X1", "place"), "guideline")], ["X1/g1"])
+
+    def test_no_bundle(self):
+        self.assertEqual([(i["kind"], i["summary"]) for i in self.find("ZZ999", "route")], [("none", "근거 묶음 없음")])
+
+    def test_guide_yaml_only(self):
+        d = self.roots["ds"] / "SW9"
+        d.mkdir()
+        write(d, "guide.yaml", {"guidelines": [{"id": "s1", "class": "signal", "text": "t"}]})
+        got = self.find("SW9")
+        self.assertEqual([(i["kind"], i["id"]) for i in got], [("guideline", "SW9/s1")])
+        self.assertIn("id: s1", self.line(got[0]))
+
+    def test_topic(self):
+        self.put("guide/lessons.md", "# 교훈\n- near 캡은 먼저 놓는다\n")
+        got = self.find("near")
+        self.assertEqual([i["line"] for i in self.of(got, "lesson")], [2])
+        self.assertEqual([i["id"] for i in self.of(got, "guideline")], ["X1/g1"])
+        c = self.of(got, "criteria")
+        self.assertEqual([i["id"] for i in c], ["PCB-G01"])
+        self.assertIn("PCB-G01", self.line(c[0]))
+        self.assertIn("near the pin", self.line(self.of(got, "note")[0]))
+        self.assertEqual([i["id"] for i in self.of(got, "rule")], ["PCB-S10"])
+        pr = self.of(got, "process")
+        self.assertEqual([i["id"] for i in pr], ["near_max"])
+        self.assertNotIn("2.0", pr[0]["summary"])  # 값은 복사하지 않는다
+        self.assertIn("near_max:", self.line(pr[0]))
+        self.assertEqual([i["id"] for i in self.of(self.find("MECH"), "rule")], ["MECH-S01"])  # 규칙 id 머리글자
+
+    def test_manual_only(self):
+        self.assertIn("기준 없음(manual)", [i["summary"] for i in self.of(self.find("signal"), "none")])
+        self.assertEqual(self.of(self.find("near"), "none"), [])
+
+    def test_missing_roots(self):  # 규칙·공정 한계는 라이브러리 밖: 없으면 그 부분만 비운다
+        self.roots.update(rules=self.tmp / "no", pcb=self.tmp / "no2")
+        self.assertEqual({i["kind"] for i in self.find("near")}, {"guideline", "criteria", "note"})
+
+    def test_cli(self):
+        r = subprocess.run([sys.executable, str(SCRIPT), "find", "no-such-part-1"], capture_output=True, text=True, encoding="utf-8")
+        self.assertEqual((r.returncode, r.stdout), (0, "none\t-\t근거 묶음 없음\t-\n"), r.stderr)
+
+
 if __name__ == "__main__":
     unittest.main()

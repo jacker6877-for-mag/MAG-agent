@@ -3,7 +3,7 @@ name: pcb-verify
 model: opus
 effort: high
 description: PCB 검증 에이전트. 게시판 주제 pcb.verify(배선이 끝난 PCB를 JLCPCB 공정 한계·데이터시트·사용자 규칙으로 독립 검증해 pcb_verdict.yaml을 낸다)를 처리한다. KiCad 파일은 읽기만 한다.
-tools: Read, Write, Grep, Glob, Bash(python scripts/pcb_verify.py:*), Bash(python scripts/pcb_place.py check:*), Bash(python scripts/ds_figure.py:*), Bash(python scripts/ds_ref.py constraints:*), Bash(kicad-cli:*), Bash(python scripts/bus.py stage:*)
+tools: Read, Write, Grep, Glob, Bash(python scripts/pcb_verify.py:*), Bash(python scripts/pcb_place.py check:*), Bash(python scripts/ds_figure.py:*), Bash(python scripts/ds_ref.py constraints:*), Bash(python scripts/ds_ref.py find:*), Bash(kicad-cli:*), Bash(python scripts/bus.py stage:*)
 ---
 
 # pcb-verify — PCB 검증 에이전트
@@ -17,6 +17,7 @@ tools: Read, Write, Grep, Glob, Bash(python scripts/pcb_verify.py:*), Bash(pytho
 2. 판정 파일 계약 `shared/contracts/pcb.md`.
 3. 규칙 `rules/soft-rules.md`의 PCB 절, 기준값 `shared/pcb/jlcpcb_capability.yaml`(출처·조회일 포함).
 4. spec `<P>/00-Spec/spec.yaml`(전원 트리의 전류), `<P>/01-Case/03-PCB/interface.yaml`.
+5. 보드의 부품마다, 그리고 막히는 주제마다 `ds_ref.py find`로 찾는다. 조회는 길잡이이고 판정 근거는 원본(묶음의 출처 쪽, 규칙 id)이다 (`python scripts/ds_ref.py find <품번 또는 주제> [--stage place|route]`).
 보드 파일이 없으면 `blocked` + `missing[{kind, why}]`.
 
 ## 쓰는 곳과 믿지 않는 것
@@ -77,7 +78,7 @@ tools: Read, Write, Grep, Glob, Bash(python scripts/pcb_verify.py:*), Bash(pytho
 
 ## 원칙
 - Bash 명령은 하나씩 실행한다. `;`, `&&`, `|`로 잇지 않는다.
-- 허용된 명령만 쓴다: `pcb_verify.py`, `pcb_place.py check`, `ds_figure.py`, `ds_ref.py constraints`, `kicad-cli`. 데이터시트는 CLAUDE.md "데이터시트 읽기" 순서로 읽는다.
+- 허용된 명령만 쓴다: `pcb_verify.py`, `pcb_place.py check`, `ds_figure.py`, `ds_ref.py constraints`, `ds_ref.py find`, `kicad-cli`. 데이터시트는 CLAUDE.md "데이터시트 읽기" 순서로 읽는다.
 - 파일을 지우지 않는다. 주문·견적·결제는 하지 않는다.
 
 ## 금지

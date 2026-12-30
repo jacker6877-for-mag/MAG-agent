@@ -19,6 +19,7 @@ tools: Read, Write, Grep, Glob, Bash(python scripts/sch_check.py:*), Bash(python
    필수 검사 조건 `shared/contracts/sch_verify_conditions.yaml` (순서 6에서 조건마다 항목을 쓴다).
 3. 규칙 `rules/soft-rules.md`의 SCH 절.
 4. spec `<P>/00-Spec/spec.yaml` (레일 전압).
+5. 보드의 부품마다, 그리고 막히는 주제마다 `ds_ref.py find`로 찾는다. 조회는 길잡이이고 판정 근거는 원본(묶음의 출처 쪽, 규칙 id)이다 (`python scripts/ds_ref.py find <품번 또는 주제> [--stage sch]`).
 goal에 최상위 회로도나 `passives`가 없거나 파일이 없으면 `blocked` + `missing[{kind, why}]`.
 
 ## 쓰는 곳과 쓰지 않는 곳

@@ -3,6 +3,7 @@
       python scripts/ds_ref.py calc <calc.yaml> --ds <shared/ds 루트> [--json]
       python scripts/ds_ref.py diff <shared/ds/mpn> <mpn.codex_ref.yaml>
       python scripts/ds_ref.py constraints --blocks <blocks.yaml> --fp <footprints.json> [--ds <shared/ds 루트>] [--stage place,route] [--json]
+      python scripts/ds_ref.py find <품번 또는 주제> [--stage sch|mech|place|route]
 lint: 형식 검사. --pdf를 주면 sha256과, 그 문서를 가리키는 quote가 그 쪽 글자에 있는지도 대조한다.
       --strict면 대조하지 못한 quote가 있는 것도 문제로 본다.
       --library는 공개 라이브러리로 내보내기 전 검사(ref.yaml의 프로젝트 경로).
@@ -10,6 +11,7 @@ calc: 식(R4)과 숫자로 적은 정격(R1)을 다시 판정해 적힌 값·판
       전형 회로 조건 밖의 R2 통과에 받침 항목이 있는지 본다. 쓰는 묶음마다 lint를 돌린다.
 diff: Codex가 같은 PDF에서 따로 읽은 값과 묶음의 수치·단위·핀 이름을 대조한다 (종료 1 = 불일치·미추출 있음).
 constraints: 보드 부품의 지침이 blocks.yaml의 constraints에 묶였는지, 제약의 kind·max_mm·why가 지침과 같은지 본다 (종료 1 = 빠진·낡은·묶음에 없는·어긋난 제약).
+find: 근거 묶음·일반 지식(shared/guide)·규칙(rules)·공정 한계(shared/pcb)에서 찾아 종류·id·한 줄 요약·파일:줄을 낸다. 없는 것은 none 줄.
 종료 코드: 0 = 정상(위반·근거 없음 판정이 있어도 0), 1 = 형식·대조 문제, 2 = 사용법·파일 없음.
 """
 import argparse
@@ -788,6 +790,11 @@ PLACE_LIMITS = Path(__file__).resolve().parent.parent / "shared" / "pcb" / "plac
 BULK = ("PCB-G01c", 20)  # 벌크 캡 예외: 제약의 basis와 그 한계 (rules/pcb-emc-rules.md)
 
 
+def _stages(g):
+    """지침의 stage 목록. 글자 하나로 적은 것도 받는다(lint가 형식을 알린다)."""
+    return [g["stage"]] if isinstance(g.get("stage"), str) else g.get("stage") or []
+
+
 def _constraint_mismatch(c, check, near_max):
     """제약의 kind·max_mm·why가 지침의 check와 다른 점"""
     out = []
@@ -828,8 +835,7 @@ def constraint_problems(blocks, fp, ds_root, stages=("place", "route")):
         if gls is None:
             res["no_bundle"].append(mpn)
             continue
-        stage_of = lambda g: [g["stage"]] if isinstance(g.get("stage"), str) else g.get("stage") or ()   # 글자 하나로 적은 stage (lint가 형식을 알린다)
-        need = {key: g for key, g in gls.items() if set(stage_of(g)) & set(stages)}
+        need = {key: g for key, g in gls.items() if set(_stages(g)) & set(stages)}
         res["hashes"].update((key, gl_hash(g)) for key, g in need.items())
         for ref in part.get("refs") or [part.get("ref")]:
             res["missing"] += [f"{ref} {key}" for key in need if (key, ref) not in done]
@@ -847,6 +853,120 @@ def constraint_problems(blocks, fp, ds_root, stages=("place", "route")):
             res["mismatch"] += [f"{c.get('for')} {key}{pair}: {m}" for m in _constraint_mismatch(c, g["check"], near_max)]
     res["no_bundle"] = sorted(set(res["no_bundle"]))
     return res
+
+
+# ---- 단일 창구: 조회 (설계 5.7). 색인을 저장하지 않고 원본에서 바로 만든다 ----
+
+RULE_LINE = re.compile(r"\s*(?:- |\||#+ )\s*\**((?:MECH|SCH|PCB|PART)-(?:[A-Z]+-)?[A-Z]*\d+[a-z]?)")
+
+
+def _item(kind, summary, file=None, line=None, id=None):
+    s = " ".join(str(summary).replace("**", "").split())
+    if file is not None:
+        file = (file.relative_to(REPO) if file.is_relative_to(REPO) else file).as_posix()
+    return {"kind": kind, "summary": s if len(s) <= 100 else s[:99] + "…", "file": file, "line": line,
+            **({"id": id} if id else {})}
+
+
+def _lined(path, key):
+    """yaml 최상위 목록 key의 (항목, 줄 번호)."""
+    if not path.is_file():
+        return []
+    text = path.read_text(encoding="utf-8")
+    top = yaml.compose(text)
+    seq = next((v for k, v in top.value if k.value == key), None) if isinstance(top, yaml.MappingNode) else None
+    if not isinstance(seq, yaml.SequenceNode):
+        return []
+    return [(x, n.start_mark.line + 1) for x, n in zip(yaml.safe_load(text)[key], seq.value) if isinstance(x, dict)]
+
+
+def _bundle_guidelines(d):
+    """(지침, 파일, 줄, 키). 파일 고르기는 guidelines()와 같다."""
+    f = d / "ref.yaml" if (d / "ref.yaml").is_file() else d / "guide.yaml"
+    return [(g, f, n, f"{d.name}/{g.get('id')}") for g, n in _lined(f, "guidelines")]
+
+
+def _guideline_item(g, f, n, key):
+    check = g.get("check") if isinstance(g.get("check"), dict) else {}
+    src = g.get("source") if isinstance(g.get("source"), dict) else {}
+    head = f"[{','.join(map(str, _stages(g))) or '-'}] {check.get('kind') or '-'} {src.get('doc')} p{src.get('page')}"
+    return _item("guideline", f"{head}: {g.get('text')}", f, n, key)
+
+
+def _numbered(path):
+    return enumerate(path.read_text(encoding="utf-8").splitlines(), 1) if path.is_file() else ()
+
+
+def find(query, stage=None, roots=None):
+    """query(품번 앞부분 또는 주제어)에 걸리는 지식의 위치 목록. 값은 복사하지 않는다.
+    roots = {ds, guide, rules, pcb} 폴더. 없는 폴더·파일은 건너뛴다."""
+    roots = {"ds": DS_ROOT, "guide": GUIDE_ROOT, "rules": REPO / "rules", "pcb": PLACE_LIMITS.parent, **(roots or {})}
+    q = query.strip().lower()
+    # 영문 낱말은 다른 낱말의 일부(nearby)에 걸리지 않게 한다. 숫자로 끝나는 품번·규칙 id는 앞부분 일치
+    pat = re.escape(q)
+    if re.match("[a-z]", q):
+        pat = "(?<![a-z])" + pat
+    if re.search("[a-z]$", q):
+        pat += "(?![a-z])"
+    hit = re.compile(pat, re.I).search
+    out = []
+
+    dirs = [d for d in sorted(roots["ds"].glob("*"))
+            if any((d / f).is_file() for f in ("ref.yaml", "extract.yaml", "guide.yaml"))]
+    parts = [d for d in dirs if d.name.lower().startswith(q)]
+    # 품번처럼 보이는 말: 영문·숫자가 섞였고 규칙 id가 아니다
+    partlike = re.search("[a-z]", q) and re.search(r"\d", q) and not re.match("(mech|sch|pcb|part)-", q)
+    groups = []  # (묶음 이름, 지침) — stage·manual 판정 단위
+    for d in parts:
+        tables = {}
+        for r, n in _lined(d / "extract.yaml", "rows"):
+            tables.setdefault(r.get("table"), []).append(n)
+        out += [_item("bundle_table", f"{t} 표 {len(ns)}줄", d / "extract.yaml", ns[0], f"{d.name}/{t}")
+                for t, ns in tables.items()]
+        out += [_item("typical", f"{t.get('figure')} {t.get('doc')} p{t.get('page')}", d / "ref.yaml", n,
+                      f"{d.name}/{t.get('id')}") for t, n in _lined(d / "ref.yaml", "typical")]
+        groups.append((d.name, _bundle_guidelines(d)))
+    if not parts and not partlike:
+        groups.append((None, [x for d in dirs for x in _bundle_guidelines(d)
+                              if q in (str((x[0].get("check") or {}).get("kind")), str(x[0].get("class")))]))
+    for name, gls in groups:
+        gls = [x for x in gls if not stage or stage in _stages(x[0])]
+        out += [_guideline_item(*x) for x in gls]
+        if stage and not gls:
+            out.append(_item("none", f"{stage} 지침 0개", id=name))
+        kinds = {x[0]["check"].get("kind") for x in gls if isinstance(x[0].get("check"), dict)}
+        if kinds == {"manual"}:
+            out.append(_item("none", "기준 없음(manual)", id=name))
+
+    crit = roots["guide"] / "criteria.md"
+    lines = list(_numbered(crit))
+    for i, (n, text) in enumerate(lines):
+        first = text.split("|")[1].strip() if text.startswith("|") and text.count("|") > 1 else ""
+        header = i + 1 < len(lines) and lines[i + 1][1].startswith("|---")
+        if first and not first.startswith("---") and not header and hit(text):
+            m = re.match(r"\*\*([A-Z]+-[A-Z]*\d+[a-z]?)\*\*", first)
+            out.append(_item("criteria", first, crit, n, m and m[1]))
+    for f in sorted((roots["guide"] / "notes").glob("*.md")):
+        lines = list(_numbered(f))
+        n = next((n for n, text in lines if hit(text)), None)
+        if n:
+            out.append(_item("note", lines[0][1].lstrip("# "), f, n, f.stem))
+    lessons = roots["guide"] / "lessons.md"
+    out += [_item("lesson", text.lstrip("-# "), lessons, n) for n, text in _numbered(lessons) if hit(text)]
+    for f in sorted(roots["rules"].glob("*.md")):
+        for n, text in _numbered(f):
+            m = RULE_LINE.match(text)
+            if m and hit(text):
+                out.append(_item("rule", text.strip("-#| "), f, n, m[1]))
+    for f in sorted(roots["pcb"].glob("*.yaml")):
+        for n, text in _numbered(f):
+            m = re.match(r"\s*([A-Za-z_][\w.]*):", text)
+            if m and hit(text):
+                out.append(_item("process", f"{m[1]} {text.partition('#')[2]}", f, n, m[1]))  # 값은 빼고 이름·주석만
+
+    if not parts and (partlike or not out):
+        out.insert(0, _item("none", "근거 묶음 없음"))
+    return out
 
 
 def main(argv=None):
@@ -872,7 +992,15 @@ def main(argv=None):
     s.add_argument("--ds", type=Path, help="근거 묶음 루트 (기본 shared/ds)")
     s.add_argument("--stage", default="place,route")
     s.add_argument("--json", action="store_true")
+    s = sub.add_parser("find", help="품번·주제로 지침·기준·규칙·공정 한계의 위치 조회")
+    s.add_argument("query")
+    s.add_argument("--stage", choices=STAGES)
     a = ap.parse_args(argv)
+    if a.cmd == "find":
+        for i in find(a.query, a.stage):
+            where = f"{i['file']}:{i['line']}" if i["file"] else "-"
+            print(f"{i['kind']}\t{i.get('id', '-')}\t{i['summary']}\t{where}")
+        return 0
     if a.cmd == "constraints":
         stages = a.stage.split(",")
         if not set(stages) <= set(STAGES):

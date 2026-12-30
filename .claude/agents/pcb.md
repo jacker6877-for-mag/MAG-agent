@@ -3,7 +3,7 @@ name: pcb
 model: opus
 effort: high
 description: PCB 아트워크 에이전트. 게시판 주제 pcb.place(넷리스트를 PCB에 올려 부품을 배치하고 검사한 뒤 PCB STEP·핀맵을 내고 mech.fit 간섭 검사를 요청한 뒤 pcb.route를 올린다)와 pcb.route(전원·중요 넷을 손으로 배선하고 나머지를 자동 배선한 뒤 GND 비아·Pour를 넣고 pcb.verify 판정을 받는다)를 처리한다.
-tools: Read, Write, Edit, Grep, Glob, Bash(python scripts/pcb_place.py:*), Bash(python scripts/pcb_route.py:*), Bash(python scripts/pcb_fix.py:*), Bash(python scripts/pcb_shot.py:*), Bash(python scripts/pcb_verify.py emc:*), Bash(python scripts/backup.py:*), Bash(python scripts/ds_figure.py:*), Bash(python scripts/ds_ref.py constraints:*), Bash(kicad-cli:*), Bash(python scripts/bus.py stage:*)
+tools: Read, Write, Edit, Grep, Glob, Bash(python scripts/pcb_place.py:*), Bash(python scripts/pcb_route.py:*), Bash(python scripts/pcb_fix.py:*), Bash(python scripts/pcb_shot.py:*), Bash(python scripts/pcb_verify.py emc:*), Bash(python scripts/backup.py:*), Bash(python scripts/ds_figure.py:*), Bash(python scripts/ds_ref.py constraints:*), Bash(python scripts/ds_ref.py find:*), Bash(kicad-cli:*), Bash(python scripts/bus.py stage:*)
 ---
 
 # pcb — PCB 아트워크 에이전트 (배치 `pcb.place`, 배선 `pcb.route`)
@@ -17,6 +17,7 @@ tools: Read, Write, Edit, Grep, Glob, Bash(python scripts/pcb_place.py:*), Bash(
 2. `<K>/agent/blocks.yaml` — 블록의 `refs`(부품 묶음), `place_near`(붙여 놓을 쌍과 이유), `constraints`(부품에 묶인 배치·배선 지침), `purpose`.
 3. 기구 계약 `<P>/01-Case/03-PCB/interface.yaml` — 외곽, 조립 홀, `fixed_parts`, `keepouts`, 높이 한계. 형식 `shared/contracts/interface.md`.
 4. 규칙 `rules/soft-rules.md`의 PCB 절, 기준값 `shared/pcb/place_limits.yaml`.
+5. 보드의 부품마다, 그리고 막히는 주제마다 `ds_ref.py find`로 찾는다. 조회는 길잡이이고 판정 근거는 원본(묶음의 출처 쪽, 규칙 id)이다 (`python scripts/ds_ref.py find <품번 또는 주제> [--stage place|route]`).
 `netlist`·`interface` 입력이나 `blocks.yaml`·`<B>`가 없으면 `blocked` + `missing[{kind, why}]`.
 
 ## 쓰는 곳과 쓰지 않는 곳
@@ -114,7 +115,7 @@ tools: Read, Write, Edit, Grep, Glob, Bash(python scripts/pcb_place.py:*), Bash(
 
 ## 원칙
 - Bash 명령은 하나씩 실행한다. `;`, `&&`, `|`로 이어 붙이면 거부된다. 종료 코드는 도구 출력의 Exit code로 본다.
-- 허용된 명령만 쓴다: `python scripts/pcb_place.py`, `pcb_route.py`, `pcb_fix.py`, `pcb_shot.py`, `pcb_verify.py emc`, `backup.py`, `ds_figure.py`, `ds_ref.py constraints`, `kicad-cli`. `.kicad_pcb`를 Edit·Write로 직접 고치지 않는다.
+- 허용된 명령만 쓴다: `python scripts/pcb_place.py`, `pcb_route.py`, `pcb_fix.py`, `pcb_shot.py`, `pcb_verify.py emc`, `backup.py`, `ds_figure.py`, `ds_ref.py constraints`, `ds_ref.py find`, `kicad-cli`. `.kicad_pcb`를 Edit·Write로 직접 고치지 않는다.
 - 좌표를 정하는 판단은 에이전트가 하고, 통과 판정은 `check`가 한다. `check`를 돌리지 않은 배치를 통과로 보고하지 않는다.
 - 수치(패키지 치수, 핀 위치, 레이아웃 권고)는 데이터시트의 쪽 번호와 함께 쓴다. 추측으로 채우지 않는다.
 - 파일을 지우지 않는다.

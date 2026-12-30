@@ -141,6 +141,15 @@ class RegistryTest(unittest.TestCase):
         for name in ("pcb", "pcb-verify"):  # 정의 frontmatter의 도구 목록도 같아야 한다
             self.assertIn(pat, (repo / f".claude/agents/{name}.md").read_text(encoding="utf-8").split("---")[1], name)
 
+    def test_find_tool_allowed(self):  # 단일 창구 조회(설계 5.7): sch-verify는 ds_ref.py 전체가 이미 허용돼 있다
+        repo, pat = Path(__file__).resolve().parent.parent, "Bash(python scripts/ds_ref.py find:*)"
+        for name in ("sch", "pcb", "pcb-verify"):
+            self.assertIn(pat, self.reg["agents"][name]["allowed_tools"], name)
+        for name in ("pcb", "pcb-verify"):
+            self.assertIn(pat, (repo / f".claude/agents/{name}.md").read_text(encoding="utf-8").split("---")[1], name)
+        for name in ("sch", "sch-verify", "pcb", "pcb-verify"):  # 지시문의 "시작할 때" 조회 단계
+            self.assertIn("`ds_ref.py find`로 찾는다", (repo / f".claude/agents/{name}.md").read_text(encoding="utf-8"), name)
+
     def test_pcb_registered(self):
         t, ag = self.reg["topics"]["pcb.place"], self.reg["agents"]["pcb"]
         self.assertEqual(t, {"owner": "pcb", "needs": ["netlist", "interface"]})

@@ -65,7 +65,7 @@
 - 12-26~27 spec v2·v3(PR #13·#14), 디버그 커넥터 필수, 기구 잔여 확인, 회로 정의 소정리, 부품 근거 묶음 16개, PR #16, interview-test 배터리 감지·마감, `sch-verify` 근거 묶음 개정. 줄마다의 이력은 보관 파일 끝 "5-1에서 줄인 이력 원문 (12-26~27)"
 - 12-29 PR #17(`main-core` → `master`, interview-test 회로·PCB 마감·풋프린트 3D 모델) 병합 3688b56. 저장소 이름 `MAG-agent`, 폴더 `00. MAG-agent`로 변경(경로 수정·시험 30개 통과·`master` push). 경과: 보관 파일 끝 "2026-12-29 이름 변경"
 - 12-29 `sch-verify-core`(근거 묶음 판정 개정) `master` 병합 5fd5435. 12번 소항목 상태 확인, `sch_check`가 멈출 때 옛 결과 파일이 남던 것 수정 83a04ae(`sch-pcb-core` → `master`)
-- 12-29 옛 17번 SolidCraft 추가(`scripts/cad.py`, `docs/evaluations/2026-12-29_solidcraft-tool.md`), 전체 검토 발견 수정(실제 PCB 측정·부품 STEP 22개·컴포넌트별 STEP). 실제 C2 케이스 재현 같음(16개, 평가 문서 끝). 막힌 곳 10곳은 `shared/mech/solidcraft.md`·`detail.md`에 반영. 12-30 SolidCraft 0.76.0으로 확인(실행기 수정, 결과 같음), Fusion 열기·게시판 `mech.detail` 확인(평가 문서 끝, 형상 스크립트는 복사본). 남은 한계: 보관 파일 끝
+- 12-29 옛 17번 SolidCraft 추가(`scripts/cad.py`, `docs/evaluations/2026-12-29_solidcraft-tool.md`), 전체 검토 발견 수정(실제 PCB 측정·부품 STEP 22개·컴포넌트별 STEP). 실제 C2 케이스 재현 같음(16개, 평가 문서 끝). 막힌 곳 10곳은 `shared/mech/solidcraft.md`·`detail.md`에 반영. 12-30 SolidCraft 0.76.0으로 확인(실행기 수정, 결과 같음), Fusion 열기·게시판 `mech.detail` 확인(평가 문서 끝). 남은 한계: 보관 파일 끝
 
 ## 6. 참고: 사용자 환경
 - Windows PC, KiCad 10.0, Fusion 360, ESP-IDF, VS Code, GitHub, Notion, Synology NAS(Git 활용 검토), DDNS 보유

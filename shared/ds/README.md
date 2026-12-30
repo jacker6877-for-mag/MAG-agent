@@ -31,7 +31,7 @@
   guidelines: []               # ref.yaml이 없는 품번만. 형식은 ref.yaml의 guidelines와 같다
   figures: [{id, doc, page, box: [x0, y0, x1, y1], guideline}]
   changes: [{id, before_hash, after_hash, why}]
-  codex: {status: done|failed|pending, req_id, date, only_guide, only_codex, multi, kept}
+  codex: {status: done|failed|pending, req_id, date, only_guide, only_codex, multi, kept: [{guide, codex, note}], note}   # 개수 셋, 남긴 불일치, failed면 note에 사유
   ```
   - `documents`의 `id`는 `ref.yaml`의 `documents` id와 같은 문서면 같게 쓴다. `kind` 목록은 `ref.yaml`의 것과 다른 별도 목록이다.
   - 지침은 한 곳에만 둔다: `ref.yaml`이 있으면 `ref.yaml`의 `guidelines`만 읽고, `guide.yaml`에도 있으면 문제다.

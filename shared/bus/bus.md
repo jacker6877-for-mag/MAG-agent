@@ -90,6 +90,17 @@ python scripts/bus.py run  --project <p> --agents sch,parts
 - **sch-verify** (주제 `sch.verify`): `sch`가 회로도를 그린 뒤와 지침 제약을 묶은 뒤 `requests[]`로 올린다. 입력은 `netlist`이고 회로도 경로는 goal에 적는다. 결과는 `sch_verdict.yaml`(`scripts/sch_verdict.py check`로 근거·해시 검사). `sch.verify`의 `returns`(`sch_verdict_yaml`)는 강제된다. 풋프린트 랜드 패턴을 새로 읽은 부품이 있으면 `waiting`으로 `codex.footprint`(입력 `dims` = `02-PCB/_temp/<req_id>/fp/<품번>.dims.yaml`)를 올리고, 재개 때 Codex 판독과 대조한 뒤 `done`한다(계약 `shared/contracts/sch.md` 5.1절). 검증은 KiCad 묶음(`groups.kicad`)에 없다: MCP 없이 KiCad 파일을 읽기만 하고, 부모 `sch`가 `waiting`인 동안 돈다. 검증 중 같은 프로젝트의 다른 `sch` 요청이 KiCad 파일을 쓰면 해시가 달라져 결과가 사용자에게 간다(`sch`의 카드 B). 쌍 `[sch, sch-verify]`.
 - 시험: `python -m unittest scripts.test_sch_block scripts.test_sch_check scripts.test_spice_run scripts.test_sch_symbol_check` (kicad-cli·ngspice가 없으면 해당 시험은 건너뜀).
 
+## 설계 지침 (guide) (설계 `docs/superpowers/specs/2026-12-29-guide-agent-design.md`, 절차 `.claude/agents/guide.md`)
+제조사 문서 전부를 절 단위로 읽어 회로·배치·배선·기구 지침을 `shared/ds/<품번>/`(`ref.yaml`의 `guidelines`, 없으면 `guide.yaml`)에 적고 Codex 독립 판독과 대조한다.
+- **올리는 법:** goal에 품번을 쉼표로 적는다. 품번이 없으면 승인된 부품 전부다.
+  ```
+  python scripts/bus.py post --project <p> --topic guide.extract --from user --goal "<품번>, <품번>"
+  python scripts/bus.py run  --project <p> --agents guide
+  ```
+  `codex.guide`는 `guide`가 부품마다 스스로 올리고, 담당 `codex`는 `--agents`에 적지 않아도 돈다.
+- **문서 카드에 답하는 법:** 로그인·유료·끊긴 링크로 못 받고 공개 경로에도 없는 문서가 있으면 `needs_approval`로 멈춘다. 카드에 문서 제목·URL·막힌 사유·찾아본 경로가 있다. 파일이 있으면 PDF를 `<P>/02-PCB/05-Datasheet/<품번>/`에 넣고 `bus.py answer <req_id> 1 --project <p>`(파일을 넣었다), 없으면 `bus.py answer <req_id> 2 --project <p> --note "<사유>"`(없이 진행). 문서가 여럿이면 질문마다 `/`로 나눈다(`1/2`). 답한 뒤 `run`이 돌고 있어야 재개된다. "없이 진행"은 그 문서의 `user` 칸에 남는다.
+- **`guide.revise`:** 지침이 틀렸거나, 모호하거나, 문서에 있는데 목록에 없을 때 올린다. goal에 품번·쪽·문구를 적는다(`--topic guide.revise --goal "<품번> p.<쪽> \"<문구>\": <무엇이 틀렸는지>"`, 에이전트는 `requests[]`로). 바뀐 지침 id가 결과 `summary`에 나온다. 배치·배선 지침이 바뀌었으면 제약의 해시가 낡으므로 `sch.constraints`를 다시 올린다. 지침을 어기고 싶다는 요청은 `blocked`로 돌아온다(사용자 사유로 닫을 일이다).
+
 ## 감시·개입 (설계 `docs/superpowers/specs/2026-12-21-watch-agent-design.md`)
 - **진행 보고:** 실행기가 `BUS_PROJECT_DIR`·`BUS_REQ_ID`·`BUS_TOPIC`·`BUS_AGENT` 환경 변수를 넘긴다. 에이전트는 `python scripts/bus.py stage <단계> [--note ...]`로 `98-Bus/progress.jsonl`에 한 줄씩 남긴다(항상 종료 코드 0). `events.jsonl`은 상태 전이 전용이다. `scripts/watch.py`가 이것으로 진행률·지연을 계산하고, 지연이면 `watch.diagnose`, 늦게 끝난 요청은 `watch.review`를 `--from watch`로 올린다(담당은 `main`, 아래 "메인 감독").
 - **`watch` 주제 예외:** `watch.*` 요청은 담당(`main`)이 실행 목록에 없어도 `unhandled` 카드가 되지 않고 `open`으로 기다린다(지연마다 카드가 쌓이지 않게).

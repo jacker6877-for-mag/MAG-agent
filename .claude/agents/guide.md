@@ -117,6 +117,8 @@ tools: Read, Write, Grep, Glob, WebSearch, WebFetch, Bash(python scripts/ds_figu
 - "다시 읽어라": 그 절을 처음부터 다시 읽는다(메모가 있으면 그것을 본다). 지침이 있으면 기록하고, 그래도 없으면 다시 읽은 결과를 적어 다시 묻는다.
 - "고쳤다/파일을 넣었다 — 다시": 그 부품을 순서 1부터 다시 본다.
 - "이 부품 없이 진행": 작업본을 `shared/ds/`에 옮기지 않는다. `shared/ds/<품번>/`은 쓰기 전 상태로 두고(순서 7에서 고치다 막힌 부품이면 앞서 통과해 옮긴 판이 그대로 남는다. 파일은 지우지 않는다) 프로젝트 `guide.yaml`의 `declined_parts`에 적는다. `codex.guide`도 올리지 않는다.
+- "다시 시도"(`codex-failed`): 그 품번의 `codex.guide`만 다시 올린다(`status: waiting`). 순서 5로 돌아가지 않는다.
+- "단독 판독으로 진행"(`codex-failed`): 그 품번의 `codex` 칸을 순서 7대로 `failed`와 `user`로 적는다. `codex.guide`를 다시 올리지 않고 순서 8로 간다.
 - 사용자의 이 답 없이는 `user`와 `declined_parts`를 쓰지 않는다.
 
 ## 수정 요청 (`guide.revise`)

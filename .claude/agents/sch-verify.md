@@ -34,7 +34,7 @@ goal에 최상위 회로도나 `passives`가 없거나 파일이 없으면 `bloc
 
 ## 근거 묶음 (`shared/ds/<mpn>/`)
 부품 에이전트가 데이터시트에서 뽑고 Codex가 따로 대조한 값이다(`extract.yaml` 표 값, `ref.yaml` 전형 회로·지침·핀). 회로도를 그린 `sch`의 주장이 아니므로 판정 값으로 쓴다.
-- 넷리스트의 품번마다 `shared/ds/<mpn>/ref.yaml`이 있는지 본다. 있으면 쓰기 전에 `python scripts/ds_ref.py lint shared/ds/<mpn> --pdf <문서 id>=<프로젝트의 그 PDF>`를 한 번 돌린다(`<P>`에 없는 문서는 뺀다). 종료 0이면 그 값을 PDF에서 다시 읽지 않는다.
+- 넷리스트의 품번마다 `shared/ds/<mpn>/ref.yaml`이 있는지 본다(`guide.yaml`만 있는 품번도 도구가 그 지침에 판정이나 skip을 요구한다. 지침은 `guide.yaml`에서 읽는다). 있으면 쓰기 전에 `python scripts/ds_ref.py lint shared/ds/<mpn> --pdf <문서 id>=<프로젝트의 그 PDF>`를 한 번 돌린다(`<P>`에 없는 문서는 뺀다). 종료 0이면 그 값을 PDF에서 다시 읽지 않는다.
 - `sha256이 PDF 파일과 다름`이면 묶음이 다른 판의 데이터시트로 만든 것이다. 아래 "데이터시트 읽기"로 쓰는 값을 그 PDF와 대조하고, 다르면 그 근거를 `no_basis`로 적는다. 판이 다르다는 것을 최상위 `notes`에 적는다. `ref.yaml`의 `codex.status`가 `done`이 아니면 쓰는 값만 그 쪽 `text`와 한 번 대조한다.
 - 묶음은 고치지 않는다. 틀린 값을 찾으면 그 근거를 `no_basis`로 두고 `notes`에 품번·키·쪽을 적는다.
 - `basis`는 지금처럼 적는다: `page`는 묶음의 그 줄·지침에 적힌 쪽, `file`은 프로젝트의 PDF.

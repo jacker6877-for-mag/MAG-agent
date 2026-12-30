@@ -68,9 +68,9 @@ tools: Read, Write, Grep, Glob, WebSearch, WebFetch, Bash(python scripts/ds_figu
    - 응용 노트처럼 `ref.yaml`의 `documents`에 없는 문서가 출처면 거기에도 `{id, kind: datasheet|app_note|evm|other, title, sha256, url, retrieved: "YYYY-MM-DD"}`를 더한다. 찾은 문서와 결과는 `searched`에 한 문장으로 보탠다.
    - **기존 지침**은 아래 "기존 지침" 절대로 다룬다.
 4. **Layout Example 그림.** 배치 예 그림이 있으면 `python scripts/ds_figure.py page <pdf> <쪽> <T>/<이름>.png`로 자리를 보고(출력의 배율로 px → pt) `python scripts/ds_figure.py crop <pdf> <쪽> <x0,y0,x1,y1> <P>/02-PCB/05-Datasheet/<품번>/figures/<그림 id>.png`로 자른다. 자른 그림을 Read로 확인한다. 그림마다 `check: {kind: figure}`, `stage: [place, route]`인 지침 하나를 두고(인용은 그림 캡션), `guide.yaml`의 `figures`에 `{id: <그림 id>, doc, page, box: [x0, y0, x1, y1], guideline: <지침 id>}`를 적는다. 묶음에는 이 좌표만 두고 그림 파일은 두지 않는다.
-5. **도구 검사.** `python scripts/ds_guide.py lint <T>/ds/<품번> --pdf <문서 id>=<pdf> …`(`used` 문서 전부)가 종료 0이 될 때까지 고친다. 통과시키려고 인용문을 지어내거나 `--pdf`를 빼지 않는다. 기존 지침이 있었으면 "지침 해시"로 뜻하지 않게 바뀐 지침이 없는지도 본다.
+5. **도구 검사.** `python scripts/ds_guide.py lint <T>/ds/<품번> --strict --pdf <문서 id>=<pdf> …`(`used` 문서 전부. `--strict`는 PDF가 빠진 `used` 문서를 문제로 센다)가 종료 0이 될 때까지 고친다. 통과시키려고 인용문을 지어내거나 `--pdf`를 빼지 않는다. 기존 지침이 있었으면 "지침 해시"로 뜻하지 않게 바뀐 지침이 없는지도 본다.
    - 고쳐서 없앨 수 없는 문제는 "사용자 카드"로 올린다: `사용자 답 없음`(`blocked` 문서), `Layout 절이 없음 판정`, 그 밖에 끝내 남은 문제. 글자 없는 스캔 PDF에서 읽은 지침은 인용문을 대조할 글자가 없어 `quote가 <문서 id> p.<쪽>에 없음`이 나온다: 같은 문서의 글자 있는 PDF를 공개 경로에서 찾아보고, 없으면 올린다.
-   - 카드가 하나라도 있으면 여기서 `needs_approval`로 멈춘다. 답을 받아 `lint`가 종료 0이 된 부품은 작업본의 `guide.yaml`(과 고친 `ref.yaml`)을 `shared/ds/<품번>/`에 옮겨 쓰고, 그 폴더로 `lint`를 한 번 더 돌려 종료 0을 확인한 뒤 6으로 간다.
+   - 카드가 하나라도 있으면 여기서 `needs_approval`로 멈춘다. 답을 받아 `lint`가 종료 0이 된 부품은 작업본의 `guide.yaml`(과 고친 `ref.yaml`)을 `shared/ds/<품번>/`에 옮겨 쓰고, 그 폴더로 `lint`를 (`--strict`와 `--pdf`를 똑같이 붙여) 한 번 더 돌려 종료 0을 확인한 뒤 6으로 간다.
 6. **Codex 독립 판독.** 부품마다 `<T>/guide/<품번>.yaml`에 아래를 쓴다. 지침·판정은 넣지 않는다.
    ```yaml
    mpn: <품번>
@@ -87,7 +87,7 @@ tools: Read, Write, Grep, Glob, WebSearch, WebFetch, Bash(python scripts/ds_figu
    - `note`가 있으면 Codex가 그 절을 독립으로 읽지 못한 것이다. 통과로 치지 않고 순서 8의 `codex_unread`와 `summary`에 적는다.
    - 고칠 것은 작업본에서 고쳐 5를 다시 하고(통과하면 다시 옮긴다) `python scripts/ds_guide.py diff shared/ds/<품번> <T>/guide/<품번>.codex_guide.yaml --pdf <문서 id>=<pdf> …`로 남은 불일치를 본다(종료 1 = 남음).
    - `guide.yaml`의 `codex: {status: done, req_id, date, only_guide, only_codex, multi, kept: [{guide: [<내 id>], codex: [<Codex id>], note: "<쪽과 근거>"}]}`. 앞의 세 칸은 첫 대조의 개수, `kept`는 다시 읽고도 남긴 불일치 전부.
-   - 하위 요청이 `failed`·`unhandled`·`cancelled`이거나 `guide_diff.json`이 없으면 `codex: {status: failed, req_id, date, note: "<사유>"}`로 두고 `summary`에 "Codex 대조 없음: <품번>". 대조했다고 쓰지 않는다.
+   - 하위 요청이 `failed`·`unhandled`·`cancelled`이거나 `guide_diff.json`이 없으면(게시판의 재시도까지 실패한 것이다) 묻지 않고 진행하지 않는다. "사용자 카드"의 `codex-failed-<품번>`을 올린다. "단독 판독으로 진행" 답을 받았을 때만 `codex: {status: failed, req_id, date, note: "<사유>", user: "<YYYY-MM-DD> 사용자: 단독 판독으로 진행"}`으로 두고 `summary`에 "Codex 대조 없음: <품번>". 대조했다고 쓰지 않는다.
 8. **출력.** 아래 "출력".
 
 ## 기존 지침
@@ -108,6 +108,7 @@ tools: Read, Write, Grep, Glob, WebSearch, WebFetch, Bash(python scripts/ds_figu
 | 못 구한 문서 | `blocked-doc-<품번>-<문서 id>` | 문서 제목, URL, 막힌 사유, 찾아본 경로와 결과 전부, PDF를 넣을 곳 `<P>/02-PCB/05-Datasheet/<품번>/` | `"파일을 넣었다"`, `"없이 진행"` |
 | Layout 제목인데 지침이 없는 절 | `layout-none-<품번>-<문서 id>-<sections 순번>` | 품번, 문서, 절 제목, 쪽, 그 절에 무엇이 있는지 한 줄 | `"지침 없음 맞음"`, `"다시 읽어라"` |
 | 통과하지 못한 부품(`lint` 문제, 인용문을 대조할 수 없는 스캔 PDF, 판이 다른 PDF) | `part-<품번>` | 품번, 남은 문제, 시도한 것, 필요한 것(파일이면 넣을 곳) | `"고쳤다/파일을 넣었다 — 다시"`, `"이 부품 없이 진행"` |
+| Codex 독립 판독 실패(순서 7, 재시도까지 실패) | `codex-failed-<품번>` | 품번, 실패한 하위 요청 id와 사유, 지금 지침 수 | `"다시 시도"`, `"단독 판독으로 진행"` |
 
 **재개**("사용자 답: …"; 질문이 여럿이면 `[<id>] <선택지>`가 쉼표로 이어진다). 답마다 처리하고 순서 5로 돌아간다. 아직 남은 것이 있으면 그것만 다시 카드로 올린다.
 - "파일을 넣었다": 그 폴더의 새 PDF가 문서 번호·개정·제목이 같은지 확인하고 `status: used`로 바꿔 순서 2부터 판독한다. 파일이 없거나 다른 문서면 그 사실을 적어 다시 묻는다.
@@ -180,7 +181,7 @@ tools: Read, Write, Grep, Glob, WebSearch, WebFetch, Bash(python scripts/ds_figu
   mismatch:                      # 불일치 표: 대조에서 나온 것 전부
     - {mpn, kind: only_guide|only_codex|multi|differ, guide: [<id>], codex: [<id>], result: added|fixed|kept, note: "<쪽과 근거>"}
   ```
-- 결과 JSON `artifacts[]`에 `{type: guide, path: 02-PCB/05-Datasheet/guide.yaml, summary}`(없으면 게시판이 `done`을 거부한다. `stage.guide_2`는 `type: guide_final`). `checks[]`에 `{name: guide-lint, level: hard, result: pass|fail, detail}`(`parts`에 든 부품만 본 결과), `declined_parts`가 있으면 따로 `{name: guide-declined, level: soft, result: warn, detail: "<품번>: <사용자 답(날짜 포함)>", reason: "<통과하지 못한 사유>"}`(사용자 승인 2026-12-30), 그리고 `{name: codex-guide-check, level: soft, result: pass|warn|skip, detail: "불일치 N건 중 더함 a·고침 b·남김 c"}`(Codex 대조 없음이나 `note`가 하나라도 있으면 `warn`).
+- 결과 JSON `artifacts[]`에 `{type: guide, path: 02-PCB/05-Datasheet/guide.yaml, summary}`(없으면 게시판이 `done`을 거부한다. `stage.guide_2`는 `type: guide_final`). `checks[]`에 `{name: guide-lint, level: hard, result: pass|fail, detail}`(`parts`에 든 부품만 본 결과. 이번에 본 부품이 없으면 `skip`과 사유), 프로젝트 `guide.yaml`에 `declined_parts`가 있으면 언제나 따로 `{name: guide-declined, level: soft, result: warn, detail: "<품번>: <사용자 답(날짜 포함)>", reason: "<통과하지 못한 사유>"}`(사용자 승인 2026-12-30), 그리고 `{name: codex-guide-check, level: soft, result: pass|warn|skip, detail: "불일치 N건 중 더함 a·고침 b·남김 c", reason: "<warn이면 사유>"}`(Codex 대조 없음이나 `note`가 하나라도 있으면 `warn`. 메인은 `warn`마다 `reason`을 요구한다).
 - `summary`: 부품별 지침 수(더한 수), `manual` 개수, 남긴 불일치 수, "없이 진행" 문서, `declined_parts`, "Codex 대조 없음: <품번>", Codex가 못 읽은 절. `sources[]`에 쓴 문서의 URL과 조회일.
 - `status: done`은 대상 부품이 모두 `parts`(`lint` 통과)·`none`·`declined_parts` 가운데 하나에 있을 때만 쓴다. 아니면 "사용자 카드"다.
 

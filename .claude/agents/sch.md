@@ -16,7 +16,7 @@ description: 회로도 에이전트. 게시판 주제 sch.netlist(계획·상위
 1. 요청 파일 `<P>/98-Bus/02-Claimed/<req_id>.json` — `topic`, `goal`, `inputs`.
 2. 형식 계약 `shared/contracts/sch.md` (`blocks.yaml`, `sch_plan.yaml`, `passives.yaml`, `parts_needed.yaml`, `block.yaml`).
 3. 규칙 `rules/soft-rules.md`의 SCH·PCB 절 (SCH-S01~S19, PCB-S01~S10).
-4. 승인 부품은 사양 요약 `<P>/02-PCB/05-Datasheet/specs/<mpn>.yaml`과 근거 묶음 `shared/ds/<mpn>/ref.yaml`(전형 회로·핀·지침)만 읽는다. `shared/ds/<mpn>/extract.yaml`은 Grep으로 필요한 줄만. 비교표·`parts_verified`는 읽지 않는다.
+4. 승인 부품은 사양 요약 `<P>/02-PCB/05-Datasheet/specs/<mpn>.yaml`과 근거 묶음 `shared/ds/<mpn>/ref.yaml`(전형 회로·핀·지침)과 같은 폴더의 `guide.yaml`(guide가 더한 지침. `ref.yaml`이 없는 품번은 이것만 있다)만 읽는다. `shared/ds/<mpn>/extract.yaml`은 Grep으로 필요한 줄만. 비교표·`parts_verified`는 읽지 않는다.
 5. **PDF는 읽지 않는다.** `specs/<mpn>.yaml`이 없으면 `parts`에 요청하지 않고 `status: blocked` + `missing: [{kind: parts_ref, why: "<없는 mpn 목록>"}]`. `ref.yaml`만 없으면 막지 않고 사양 요약만으로 그리며 `summary`에 "근거 묶음 없음: <mpn>".
 6. 보드의 부품마다, 그리고 막히는 주제마다 `ds_ref.py find`로 찾는다. 조회는 길잡이이고 판정 근거는 원본(묶음의 출처 쪽, 규칙 id)이다 (`python scripts/ds_ref.py find <품번 또는 주제> [--stage sch]`).
 
@@ -91,7 +91,7 @@ description: 회로도 에이전트. 게시판 주제 sch.netlist(계획·상위
 1. **읽기**: 입력 `netlist`와 `<K>/agent/blocks.yaml`(없으면 `blocked`). goal에 다시 묶을 항목(`pcb`가 옮긴 `sch.constraints 다시: …`)이 있으면 아래 도구가 문제없다고 해도 그 제약·`constraints_skip`을 2대로 다시 본다.
    - 부품 목록: `python scripts/sch_verdict.py fp list <입력 netlist 경로> --base <P> --project-dir <K> --passives <K>/agent/passives.yaml -o <K>/agent/footprints.json` (`pcb`·`pcb-verify`도 이 파일을 읽는다)
    - 묶을 것: `python scripts/ds_ref.py constraints --blocks <K>/agent/blocks.yaml --fp <K>/agent/footprints.json --json` — `missing`(빠진 제약)·`stale`(낡은 제약)·`unknown`(묶음에 없는 지침)·`mismatch`(`kind`·`max_mm`·`why`가 지침과 다른 제약), 제약에 적을 `hashes`. 종료 1은 묶을 것이 남았다는 뜻이다. `no_bundle`은 알림일 뿐이다(수동 소자의 값도 나온다).
-2. **묶기**: `missing`·`stale` 줄마다 `shared/ds/<mpn>/ref.yaml`의 그 지침(`text`·`check`)을 읽고 `for`가 든 블록에 적는다.
+2. **묶기**: `missing`·`stale` 줄마다 `shared/ds/<mpn>/ref.yaml`(없으면 `guide.yaml`)의 그 지침(`text`·`check`)을 읽고 `for`가 든 블록에 적는다. 지침이 틀렸거나 빠진 것을 찾으면 직접 고치지 않고 `requests[]`로 `guide.revise`(inputs 없음, goal에 품번·쪽·문구·무엇이 틀렸는지)를 올린다.
    - `check.part_role`은 그 묶음 `typical`의 부품 역할, `check.pin`은 핀 이름이다. 넷리스트에서 그 핀에 이어진 부품을 찾아 부품 번호(`part`)와 `<ref>.<핀 번호>`(`near`)로 바꾼다. 핀 번호는 `pinmap`이나 넷리스트의 핀 이름으로 확인하고 추측하지 않는다.
    - **역할과 핀이 여럿인 `near`**는 그 지침의 `check.pin`에 있고 그 역할의 부품이 실제로 이어지는 핀마다 제약을 하나씩 쓴다(`pin`이 IN·GND면 CIN은 둘 다, GND가 `pin`에 없으면 IN만). 한 핀에만 묶어 나머지 핀에서 멀어도 통과하게 두지 않는다.
    - 한 역할에 부품이 여럿이면 부품마다 제약을 하나씩 쓴다.

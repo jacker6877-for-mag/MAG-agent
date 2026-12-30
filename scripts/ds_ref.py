@@ -34,6 +34,10 @@ KINDS = ("datasheet", "app_note", "evm", "other")
 BASES = ("R1", "R2", "R3", "R4", "R5")
 VERDICTS = ("pass", "violation", "no_basis", "info")
 FLAGS = ("typ", "unchecked")
+# 공유 라이브러리 두 폴더의 위치(설계 5.6-5). 별도 저장소로 옮기면 여기만 바꾼다
+REPO = Path(__file__).resolve().parent.parent
+DS_ROOT = REPO / "shared" / "ds"
+GUIDE_ROOT = REPO / "shared" / "guide"
 NAME_KINDS = {"circuit": (), "min": ("unchecked",), "max": ("unchecked",),
               "typ": ("typ", "unchecked"), "curve": ("typ", "unchecked")}
 QUOTE_MAX = 80
@@ -124,6 +128,46 @@ def _stage_problems(tag, g):
     return out
 
 
+def guidelines(ds_dir):
+    """묶음의 지침. ref.yaml이 있으면 그것만, 없으면 guide.yaml의 guidelines(ref.yaml 없는 품번)."""
+    d = Path(ds_dir)
+    f = d / "ref.yaml" if (d / "ref.yaml").is_file() else d / "guide.yaml"
+    return _dicts(_load(f).get("guidelines")) if f.is_file() else []
+
+
+def _guideline_problems(gl, src, out, where):
+    """지침 목록의 형식. where = 문제 앞에 붙일 파일 이름(ref|guide)."""
+    ids = set()
+    for n, g in enumerate(gl):
+        tag = f"guidelines[{n}]"
+        if not isinstance(g, dict):
+            out.append(f"{where}: {tag}가 매핑이 아님")
+            continue
+        if sm._blank(g.get("id")):
+            out.append(f"{where}: {tag}에 id 없음")
+        else:
+            if g["id"] in ids:
+                out.append(f"{where}: guidelines id 중복: {g['id']}")
+            ids.add(g["id"])
+            tag = g["id"]
+        if g.get("class") not in sm.CLASSES:
+            out.append(f"{where}: {tag}.class가 목록 밖: {g.get('class')!r}")
+        if sm._blank(g.get("text")):
+            out.append(f"{where}: {tag}.text가 비었음")
+        vals = [g[k] for k in sm.VALS if k in g]
+        for k in sm.VALS:
+            if k in g and not sm._num(g[k]):
+                out.append(f"{where}: {tag}.{k}가 유한한 수가 아님: {g[k]!r}")
+        if vals and sm._blank(g.get("unit")):
+            out.append(f"{where}: {tag}.unit이 비었음")
+        out += _stage_problems(f"{where}: {tag}", g)
+        s = g.get("source")
+        if not isinstance(s, dict):
+            out.append(f"{where}: {tag}.source가 없음")
+            continue
+        src(f"{where}: {tag}.source", s.get("doc"), s.get("page"), s.get("quote"), vals)
+
+
 def _texts(v):
     """매핑·목록 안의 글 값 전부."""
     if isinstance(v, str):
@@ -135,11 +179,55 @@ def _texts(v):
 
 def lint(ds_dir, pdfs=None, stats=None, strict=False, library=False):
     """문제 목록. pdfs = {문서 id: pdf 경로}. stats가 dict면 stats["unverified"]에 대조하지 못한 quote 수.
-    strict면 대조하지 못한 quote가 있는 것도 문제. library면 ref.yaml의 프로젝트 경로도 문제."""
+    strict면 대조하지 못한 quote가 있는 것도 문제. library면 ref.yaml의 프로젝트 경로도 문제.
+    ref.yaml·extract.yaml 없이 guide.yaml만 있는 묶음은 그 지침과 quote만 본다(나머지는 ds_guide.py lint)."""
     d = Path(ds_dir)
     pdfs = pdfs or {}
     out = [f"라이브러리에 둘 수 없는 파일: {p.relative_to(d).as_posix()}"
            for p in sorted(d.rglob("*")) if p.suffix.lower() in LIB_FORBIDDEN]
+    docs, quotes = {}, []  # quotes: (태그, doc, page, quote, 숫자 목록)
+
+    def need_doc(tag, k, v):
+        if v is not None and v not in docs:
+            out.append(f"{tag}: {k}가 documents에 없음: {v!r}")
+
+    def src(tag, doc, page, quote, vals=()):
+        need_doc(tag, "doc", doc)
+        if not sm._page_ok(page):
+            out.append(f"{tag}: page가 1 이상의 정수가 아님: {page!r}")
+        out.extend(_quote_problems(tag, quote))
+        if isinstance(quote, str) and doc in docs and sm._page_ok(page):
+            quotes.append((tag, doc, page, quote, [v for v in vals if sm._num(v)]))
+
+    def finish(data, where):
+        for tag, _, _, quote, nums in quotes:  # 형식 검사: PDF 없이도 수치가 quote에 숫자 경계로 있어야 함
+            out.extend(f"{tag}: 수치가 quote에 없음: {v:g}" for v in nums if not _num_in(v, _squash(quote)))
+        if pdfs:
+            _pdf_problems(docs, pdfs, quotes, out, where)
+        unverified = sum(1 for q in quotes if q[1] not in pdfs)
+        if strict and unverified:
+            out.append(f"미확인 quote {unverified}개 (--strict)")
+        if library and any("projects/" in t.replace("\\", "/") for t in _texts(data)):  # 공개 라이브러리로 내보낼 때만
+            out.append(f"{where}: 프로젝트 경로가 들어 있음 (projects/)")
+        if stats is not None:
+            stats["unverified"] = unverified
+        return out
+
+    if (d / "guide.yaml").is_file() and not any((d / n).exists() for n in ("ref.yaml", "extract.yaml")):
+        try:
+            g = _load(d / "guide.yaml")
+        except (OSError, yaml.YAMLError, UnicodeDecodeError) as e:
+            return out + [f"guide.yaml을 읽을 수 없음: {e}"]
+        if not isinstance(g, dict):
+            return out + ["guide.yaml 최상위가 매핑이 아님"]
+        docs.update((x["id"], x) for x in _dicts(g.get("documents")) if not sm._blank(x.get("id")))
+        gl = g.get("guidelines", [])
+        if not isinstance(gl, list):
+            out.append("guide: guidelines가 목록이 아님")
+            gl = []
+        _guideline_problems(gl, src, out, "guide")
+        return finish(g, "guide")
+
     try:
         ex = _load(d / "extract.yaml")
     except (OSError, yaml.YAMLError, UnicodeDecodeError) as e:
@@ -161,12 +249,6 @@ def lint(ds_dir, pdfs=None, stats=None, strict=False, library=False):
         out.append(f"ref: mpn {ref['mpn']!r}이 폴더 이름 {d.name!r}과 다름")
     if sm._blank(ref.get("searched")):
         out.append("ref: searched(응용 노트를 찾은 방법과 결과)가 비었음")
-
-    docs, quotes = {}, []  # quotes: (태그, doc, page, quote, 숫자 목록)
-
-    def need_doc(tag, k, v):
-        if v is not None and v not in docs:
-            out.append(f"{tag}: {k}가 documents에 없음: {v!r}")
 
     dl = ref.get("documents")
     if not isinstance(dl, list):
@@ -194,14 +276,6 @@ def lint(ds_dir, pdfs=None, stats=None, strict=False, library=False):
             out.append(f"ref: {tag}.sha256이 64자 16진수가 아님")
     if not any(x.get("kind") == "datasheet" for x in docs.values()):
         out.append("ref: datasheet 문서가 없음")
-
-    def src(tag, doc, page, quote, vals=()):
-        need_doc(tag, "doc", doc)
-        if not sm._page_ok(page):
-            out.append(f"{tag}: page가 1 이상의 정수가 아님: {page!r}")
-        out.extend(_quote_problems(tag, quote))
-        if isinstance(quote, str) and doc in docs and sm._page_ok(page):
-            quotes.append((tag, doc, page, quote, [v for v in vals if sm._num(v)]))
 
     def seq(tag, v):
         if not isinstance(v, list):
@@ -250,35 +324,7 @@ def lint(ds_dir, pdfs=None, stats=None, strict=False, library=False):
                 out.append(f"ref: {tag}.pins {p['pin']}: conditions_apply가 bool이 아님")
             src(f"ref: {tag}.pins {p['pin']}", t.get("doc"), p.get("page"), p.get("quote"))
 
-    ids = set()
-    for n, g in enumerate(seq("guidelines", ref.get("guidelines"))):
-        tag = f"guidelines[{n}]"
-        if not isinstance(g, dict):
-            out.append(f"ref: {tag}가 매핑이 아님")
-            continue
-        if sm._blank(g.get("id")):
-            out.append(f"ref: {tag}에 id 없음")
-        else:
-            if g["id"] in ids:
-                out.append(f"ref: guidelines id 중복: {g['id']}")
-            ids.add(g["id"])
-            tag = g["id"]
-        if g.get("class") not in sm.CLASSES:
-            out.append(f"ref: {tag}.class가 목록 밖: {g.get('class')!r}")
-        if sm._blank(g.get("text")):
-            out.append(f"ref: {tag}.text가 비었음")
-        vals = [g[k] for k in sm.VALS if k in g]
-        for k in sm.VALS:
-            if k in g and not sm._num(g[k]):
-                out.append(f"ref: {tag}.{k}가 유한한 수가 아님: {g[k]!r}")
-        if vals and sm._blank(g.get("unit")):
-            out.append(f"ref: {tag}.unit이 비었음")
-        out += _stage_problems(f"ref: {tag}", g)
-        s = g.get("source")
-        if not isinstance(s, dict):
-            out.append(f"ref: {tag}.source가 없음")
-            continue
-        src(f"ref: {tag}.source", s.get("doc"), s.get("page"), s.get("quote"), vals)
+    _guideline_problems(seq("guidelines", ref.get("guidelines")), src, out, "ref")
 
     pm = ref.get("pinmap")
     if pm is not None and not isinstance(pm, list):
@@ -302,18 +348,7 @@ def lint(ds_dir, pdfs=None, stats=None, strict=False, library=False):
             except (IndexError, ValueError, RuntimeError, TypeError) as e:
                 out.append(f"{tag}: {ds_id} p.{x['page']}을 읽을 수 없음: {e}")
 
-    for tag, _, _, quote, nums in quotes:  # 형식 검사: PDF 없이도 수치가 quote에 숫자 경계로 있어야 함
-        out += [f"{tag}: 수치가 quote에 없음: {v:g}" for v in nums if not _num_in(v, _squash(quote))]
-    if pdfs:
-        _pdf_problems(docs, pdfs, quotes, out)
-    unverified = sum(1 for q in quotes if q[1] not in pdfs)
-    if strict and unverified:
-        out.append(f"미확인 quote {unverified}개 (--strict)")
-    if library and any("projects/" in t.replace("\\", "/") for t in _texts(ref)):  # 공개 라이브러리로 내보낼 때만
-        out.append("ref: 프로젝트 경로가 들어 있음 (projects/)")
-    if stats is not None:
-        stats["unverified"] = unverified
-    return out
+    return finish(ref, "ref")
 
 
 def _conditions_problems(tag, conds):
@@ -332,14 +367,14 @@ def _conditions_problems(tag, conds):
     return out
 
 
-def _pdf_problems(docs, pdfs, quotes, out):
+def _pdf_problems(docs, pdfs, quotes, out, where="ref"):
     for did, path in pdfs.items():
         if did not in docs:
             out.append(f"--pdf {did}: documents에 없는 문서")
         elif not Path(path).is_file():
             out.append(f"--pdf {did}: 파일이 없음: {path}")
         elif str(docs[did].get("sha256", "")).lower() != hashlib.sha256(Path(path).read_bytes()).hexdigest():
-            out.append(f"ref: {did}의 sha256이 PDF 파일과 다름")
+            out.append(f"{where}: {did}의 sha256이 PDF 파일과 다름")
     cache = {}
     for tag, doc, page, quote, nums in quotes:
         if doc not in pdfs or not Path(pdfs[doc]).is_file():
@@ -780,8 +815,9 @@ def constraint_problems(blocks, fp, ds_root, stages=("place", "route")):
 
     def bundle(mpn):
         if mpn not in bundles:
-            f = Path(ds_root) / mpn / "ref.yaml"
-            bundles[mpn] = {f"{mpn}/{g.get('id')}": g for g in _dicts(_load(f).get("guidelines"))} if f.is_file() else None
+            d = Path(ds_root) / mpn
+            has = (d / "ref.yaml").is_file() or (d / "guide.yaml").is_file()
+            bundles[mpn] = {f"{mpn}/{g.get('id')}": g for g in guidelines(d)} if has else None
         return bundles[mpn]
 
     for part in _dicts(fp):
@@ -841,11 +877,7 @@ def main(argv=None):
         stages = a.stage.split(",")
         if not set(stages) <= set(STAGES):
             ap.error(f"--stage는 {','.join(STAGES)} 가운데서")
-        try:
-            from scripts.sch_verdict import BUNDLES
-        except ImportError:  # python scripts/ds_ref.py 로 직접 실행
-            from sch_verdict import BUNDLES
-        ds = a.ds or BUNDLES
+        ds = a.ds or DS_ROOT
         try:
             if not ds.is_dir():
                 raise OSError(f"폴더가 아님: {ds}")
@@ -882,7 +914,7 @@ def main(argv=None):
         st = {}
         pr = lint(a.ds_dir, pdfs, st, a.strict, a.library)
         print("\n".join(pr) if pr else "문제 없음")
-        print(f"미확인 quote {st['unverified']}개")
+        print(f"미확인 quote {st.get('unverified', 0)}개")  # 파일을 못 읽으면 값이 없다
         return 1 if pr else 0
     if not a.calc_yaml.is_file() or not a.ds.is_dir():
         print(f"파일·폴더가 없음: {a.calc_yaml if not a.calc_yaml.is_file() else a.ds}")

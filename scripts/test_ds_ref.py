@@ -11,7 +11,10 @@ from pathlib import Path
 
 import yaml
 
-from scripts import ds_ref
+try:
+    from scripts import ds_ref
+except ImportError:  # cd scripts && python -m unittest test_ds_ref
+    import ds_ref
 
 SCRIPT = Path(__file__).with_name("ds_ref.py")
 MPN = "X1"
@@ -637,6 +640,27 @@ class ConstraintTest(Base):
         ds = self.bundle("X1", [{"id": "cap_close", "stage": "place"}, {"id": "vin", "stage": "sch"}])
         r = ds_ref.constraint_problems([], [{"ref": "U1", "mpn": "X1"}], ds)
         self.assertEqual(r["missing"], ["U1 X1/cap_close"])
+
+    def test_guide_only_bundle(self):
+        """ref.yaml 없는 품번: 지침이 guide.yaml에만 있어도 빠진 제약으로 세고, lint가 그 지침을 검사한다."""
+        d = self.root / "J1"
+        d.mkdir()
+        g = {"id": "keep", "class": "signal", "text": "배선 금지", "stage": ["place"],
+             "check": {"kind": "manual", "why": "그림 대조"},
+             "source": {"doc": "ds", "page": 1, "quote": "keep out"}}
+        data = {"mpn": "J1", "documents": [{"id": "ds", "sha256": "0" * 64}], "guidelines": [g]}
+        write(d, "guide.yaml", data)
+        self.assertEqual(ds_ref.guidelines(d), [g])
+        r = ds_ref.constraint_problems([], [{"ref": "J3", "mpn": "J1"}], self.root)
+        self.assertEqual((r["missing"], r["no_bundle"]), (["J3 J1/keep"], []))
+        self.assertEqual(ds_ref.lint(d), [])
+        g.pop("check")
+        write(d, "guide.yaml", data)
+        self.has(ds_ref.lint(d), "guide: keep에 check 없음")
+        write(d, "extract.yaml", ext())  # parts 묶음이 반쯤 만들어진 폴더는 지금처럼 ref.yaml을 요구한다
+        self.has(ds_ref.lint(d), "ref.yaml을 읽을 수 없음")
+        write(self.d, "guide.yaml", {"guidelines": [g]})  # 둘 다 있으면 ref.yaml만
+        self.assertEqual([x["id"] for x in ds_ref.guidelines(self.d)], ["g1"])
 
     def test_cli_constraints(self):
         """footprints.json의 묶음(refs 목록)을 그대로 받고, 문제가 있으면 종료 1."""

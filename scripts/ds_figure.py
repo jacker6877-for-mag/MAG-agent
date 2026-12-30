@@ -482,14 +482,14 @@ def _font_heads(doc) -> list[tuple]:
 
 def outline(pdf) -> dict:
     """문서의 절 목록. page·end는 1부터 세는 쪽(끝 포함). 글자 없는 PDF는 오류가 아니라 source: none."""
-    doc = _pymupdf().open(pdf)
-    for source, find_heads in (("bookmarks", lambda d: d.get_toc()), ("toc", _toc_heads), ("font", _font_heads)):
-        # 대상이 없거나 문서 밖을 가리키는 항목은 버린다
-        heads = sorted(((lv, t.strip(), n) for lv, t, n in find_heads(doc) if 1 <= n <= len(doc)), key=lambda h: h[2])
-        if len(heads) >= 2:
-            ends = [max(n, nxt - 1) for (_, _, n), (_, _, nxt) in zip(heads, heads[1:])] + [len(doc)]
-            return {"source": source, "sections": [{"title": t, "level": lv, "page": n, "end": e}
-                                                   for (lv, t, n), e in zip(heads, ends)]}
+    with _pymupdf().open(pdf) as doc:  # 닫지 않으면 Windows에서 PDF가 잠긴 채 남는다
+        for source, find_heads in (("bookmarks", lambda d: d.get_toc()), ("toc", _toc_heads), ("font", _font_heads)):
+            # 대상이 없거나 문서 밖을 가리키는 항목은 버린다
+            heads = sorted(((lv, t.strip(), n) for lv, t, n in find_heads(doc) if 1 <= n <= len(doc)), key=lambda h: h[2])
+            if len(heads) >= 2:
+                ends = [max(n, nxt - 1) for (_, _, n), (_, _, nxt) in zip(heads, heads[1:])] + [len(doc)]
+                return {"source": source, "sections": [{"title": t, "level": lv, "page": n, "end": e}
+                                                       for (lv, t, n), e in zip(heads, ends)]}
     return {"source": "none", "sections": []}
 
 

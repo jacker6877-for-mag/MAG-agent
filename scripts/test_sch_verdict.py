@@ -382,6 +382,17 @@ class T(unittest.TestCase):
         self.assertEqual(run([r1, nob], skip, calc=["r1", "r3"], result="unknown"), [])
         self.assertTrue(run([{**r1, "observed_max": 7.0}, r3], skip))  # 적힌 판정이 다시 낸 판정과 다름
 
+        # ref.yaml 없이 guide.yaml만 있는 품번의 지침도 요구하고 근거로 받는다
+        (self.base / "ds/J1").mkdir()
+        dump(self.base / "ds/J1/guide.yaml", {"mpn": "J1", "documents": [{"id": "ds"}], "guidelines": [
+            {"id": "esd", "class": "signal", "text": "ESD 소자를 단다", "stage": ["sch"], "check": {"kind": "manual", "why": "회로 확인"},
+             "source": {"doc": "ds", "page": 1, "quote": "ESD"}}]})
+        fp.append({"mpn": "J1"})
+        self.assertEqual(run([r1, r3], skip), ["J1: 판정도 skip도 없는 근거 1개: guidelines.esd"])
+        esd = c(id="esd", basis="R3", ref={"mpn": "J1", "guideline": "esd"}, observed="D1")
+        self.assertEqual(run([r1, r3, esd], skip), [])
+        self.assertEqual(run([r1, r3], skip + [{"mpn": "J1", "ids": ["guidelines.esd"], "why": "보드 밖"}]), [])
+
     def test_cli_pins_rules_conds_ok(self):
         d = good()
         d["items"][0].update(cond="C01")

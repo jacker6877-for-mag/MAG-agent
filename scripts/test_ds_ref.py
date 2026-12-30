@@ -688,6 +688,12 @@ class ConstraintTest(Base):
         r = ds_ref.constraint_problems([], [{"ref": "J3", "mpn": "J1"}], self.root)
         self.assertEqual((r["missing"], r["no_bundle"]), (["J3 J1/keep"], []))
         self.assertEqual(ds_ref.lint(d), [])
+        r3 = lambda gid: self.calc({"checks": [chk("R3", ref={"mpn": "J1", "guideline": gid}, observed="o", observed_source="s")]})
+        self.assertEqual(r3("keep")["problems"], [])
+        self.has(r3("nope")["problems"], "'nope'")
+        write(d, "guide.yaml", {**data, "guidelines": [{**g, "max": 5, "unit": "mm", "source": {**g["source"], "quote": "5 mm"}}]})
+        names = {"D": {"mpn": "J1", "guideline": "keep", "field": "max"}}
+        self.assertEqual(self.calc({"checks": [r4(names, "D", 5, limit="10", limit_value=10)]})["problems"], [])
         g.pop("check")
         write(d, "guide.yaml", data)
         self.has(ds_ref.lint(d), "guide: keep에 check 없음")

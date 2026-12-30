@@ -19,6 +19,7 @@ except ImportError:  # cd scripts && python -m unittest test_ds_guide
 
 SCRIPT = Path(__file__).with_name("ds_guide.py")
 QUOTE = "Place the input capacitor close to IN"
+NO_PDF = "ds: PDF 없음 — sha256·인용문·절 누락을 보지 않음"
 
 
 def guide():
@@ -73,7 +74,14 @@ class Base(unittest.TestCase):
 
 class LintTest(Base):
     def test_clean(self):
-        self.assertEqual(self.lint(), ([], []))
+        self.assertEqual(self.lint(), ([], [NO_PDF]))
+
+    def test_strict(self):
+        self.assertEqual(self.lint(strict=True), ([NO_PDF], []))  # used 문서만 센다
+        pdf = self.tmp / "d.pdf"
+        make_pdf(pdf)
+        sha = lambda g: g["documents"][0].update(sha256=hashlib.sha256(pdf.read_bytes()).hexdigest())
+        self.assertEqual(self.lint(sha, pdfs={"ds": pdf}, strict=True), ([], []))
 
     def test_documents(self):
         for k in ("status", "why"):
@@ -124,13 +132,13 @@ class LintTest(Base):
         g["documents"][1].update(status="used", sha256="1" * 64)  # ref.yaml에 없는 문서
         g["sections"].append({"doc": "an", "title": "Intro", "page": 1, "end": 1, "verdict": "none"})
         write(d, "guide.yaml", g)
-        self.assertEqual(ds_guide.lint(d), ([], []))
+        self.assertEqual(ds_guide.lint(d), ([], [NO_PDF, NO_PDF.replace("ds", "an", 1)]))
         pdf = self.tmp / "an.pdf"
         make_pdf(pdf, ("Intro", "Other"))
         g["documents"][1]["sha256"] = hashlib.sha256(pdf.read_bytes()).hexdigest()
         g["sections"].append({"doc": "an", "title": "Other", "page": 2, "end": 2, "verdict": "none"})
         write(d, "guide.yaml", g)
-        self.assertEqual(ds_guide.lint(d, {"an": pdf}), ([], []))  # ref.yaml에 없는 문서의 PDF도 guide.yaml로 확인
+        self.assertEqual(ds_guide.lint(d, {"an": pdf}), ([], [NO_PDF]))  # ref.yaml에 없는 문서의 PDF도 guide.yaml로 확인
         g["guidelines"] = copy.deepcopy(guide()["guidelines"])
         write(d, "guide.yaml", g)
         self.has(ds_guide.lint(d)[0], "지침이 두 곳")
@@ -165,7 +173,9 @@ class LintTest(Base):
                                         text=True, encoding="utf-8")
         write(self.d, "guide.yaml", guide())
         r = run(self.d)
-        self.assertEqual((r.returncode, r.stdout.strip()), (0, "문제 없음"), r.stderr)
+        self.assertEqual((r.returncode, r.stdout.strip()), (0, f"문제 없음\n경고: {NO_PDF}"), r.stderr)
+        r = run(self.d, "--strict")
+        self.assertEqual((r.returncode, r.stdout.strip()), (1, NO_PDF), r.stderr)
         g = guide()
         g["sections"] = []
         write(self.d, "guide.yaml", g)

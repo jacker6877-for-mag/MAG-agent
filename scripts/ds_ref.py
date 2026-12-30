@@ -419,11 +419,12 @@ def calc(calc_path, ds_root):
     cache = {}
 
     def bundle(mpn, name):
-        """(rows, ref) — 없으면 문제를 적고 None."""
+        """(내용, 읽기 오류). name은 파일 이름 또는 "guidelines"(지침 목록)."""
         if (mpn, name) not in cache:
+            d = root / str(mpn)
             try:
-                cache[mpn, name] = _load(root / str(mpn) / name)
-            except (OSError, yaml.YAMLError, UnicodeDecodeError) as e:
+                cache[mpn, name] = guidelines(d) if name == "guidelines" else _load(d / name)
+            except (OSError, yaml.YAMLError, UnicodeDecodeError, AttributeError) as e:  # AttributeError: 최상위가 매핑이 아님
                 cache[mpn, name] = e
         v = cache[mpn, name]
         return None if isinstance(v, Exception) else v, v if isinstance(v, Exception) else None
@@ -506,11 +507,9 @@ def calc(calc_path, ds_root):
 
 
 def _guideline(bundle, mpn, gid, field):
-    ref, _ = bundle(mpn, "ref.yaml")
-    gl = ref.get("guidelines") if isinstance(ref, dict) else None
-    g = next((g for g in gl if isinstance(g, dict) and g.get("id") == gid), None) if isinstance(gl, list) else None
+    g = next((g for g in bundle(mpn, "guidelines")[0] or [] if g.get("id") == gid), None)
     if g is None:
-        raise ValueError(f"{mpn}의 ref.yaml에 지침 {gid!r}이 없음")
+        raise ValueError(f"{mpn}의 묶음에 지침 {gid!r}이 없음")
     if field not in sm.VALS or not sm._num(g.get(field)):
         raise ValueError(f"지침 {gid}의 field {field!r}이 min|typ|max가 아니거나 숫자가 아님")
     return g[field]
@@ -612,12 +611,13 @@ def _ref(c, rows_of, bundle, flags, p):
         if judged or any(k in c for k in R1_NUMS):
             res.update(_r1(c, row, r.get("row"), flags, p))
         return res
+    if b == "R3":
+        if r.get("guideline") not in {g.get("id") for g in bundle(mpn, "guidelines")[0] or []}:
+            p.append(f"ref: guideline {r.get('guideline')!r}이 {mpn}의 묶음에 없음")
+        return res
     ref, err = bundle(mpn, "ref.yaml")
     if err or not isinstance(ref, dict):
         p.append(f"ref: {mpn}의 ref.yaml을 읽을 수 없음")
-    elif b == "R3":
-        if r.get("guideline") not in {g.get("id") for g in ref.get("guidelines") or [] if isinstance(g, dict)}:
-            p.append(f"ref: guideline {r.get('guideline')!r}이 ref.yaml에 없음")
     elif b == "R2":
         t = next((t for t in ref.get("typical") or [] if isinstance(t, dict) and t.get("id") == r.get("typical")), None)
         if t is None:

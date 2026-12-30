@@ -1,8 +1,9 @@
 """묶음의 guide.yaml(문서 목록·절 판정·지침) 검사와 지침 대조. 형식: shared/ds/README.md.
-사용: python scripts/ds_guide.py lint <shared/ds/mpn> [--pdf 문서id=pdf경로]...
+사용: python scripts/ds_guide.py lint <shared/ds/mpn> [--pdf 문서id=pdf경로]... [--strict]
       python scripts/ds_guide.py diff <shared/ds/mpn> <codex_guide.yaml> --pdf 문서id=pdf경로... [-o out.json]
 diff는 두 지침 목록을 원문 위치(문서·쪽·인용문 구간)로 짝짓는다. 짝이 모두 같으면 0, 아니면 1, 입력 오류는 2.
 --pdf를 주면 sha256, 지침 quote가 그 쪽에 있는지, 그 문서의 절이 모두 판정됐는지도 본다.
+used 문서에 --pdf가 없으면 경고, --strict면 문제.
 종료 코드: 0 = 문제 없음(경고가 있어도 0), 1 = 문제, 2 = 사용법·폴더 없음."""
 import argparse
 import json
@@ -29,8 +30,9 @@ NO_GUIDE = re.compile(r"\d{4}-\d{2}-\d{2} 사용자: 지침 없음 확인")  # L
 READ_ERRORS = (OSError, yaml.YAMLError, UnicodeDecodeError, AttributeError)
 
 
-def lint(ds_dir, pdfs=None):
-    """(문제 목록, 경고 목록). pdfs = {문서 id: pdf 경로}. 지침 형식·quote는 ds_ref.lint가 본다."""
+def lint(ds_dir, pdfs=None, strict=False):
+    """(문제 목록, 경고 목록). pdfs = {문서 id: pdf 경로}. 지침 형식·quote는 ds_ref.lint가 본다.
+    strict면 PDF를 주지 않은 used 문서도 문제."""
     d, pdfs = Path(ds_dir), pdfs or {}
     try:
         g = ds_ref._load(d / "guide.yaml")
@@ -132,7 +134,10 @@ def lint(ds_dir, pdfs=None):
 
     ds_ref._pdf_problems(docs, pdfs, [], out, "guide")
     for did in used:
-        if did not in pdfs or not Path(pdfs[did]).is_file():
+        if did not in pdfs:
+            (out if strict else warn).append(f"{did}: PDF 없음 — sha256·인용문·절 누락을 보지 않음")
+            continue
+        if not Path(pdfs[did]).is_file():
             continue
         try:
             found = ds_figure.outline(pdfs[did])
@@ -240,6 +245,7 @@ def main(argv=None):
         if x is c:
             x.add_argument("codex", type=Path)
         x.add_argument("--pdf", action="append", default=[], metavar="ID=PDF")
+    s.add_argument("--strict", action="store_true", help="used 문서에 --pdf가 없으면 문제")
     c.add_argument("-o", "--out", type=Path)
     a = ap.parse_args(argv)
     pdfs = dict(x.split("=", 1) for x in a.pdf if "=" in x)
@@ -250,7 +256,7 @@ def main(argv=None):
         return 2
     if a.cmd == "diff":
         return _run_diff(ap, a, pdfs)
-    problems, warnings = lint(a.ds_dir, pdfs)
+    problems, warnings = lint(a.ds_dir, pdfs, a.strict)
     print("\n".join(problems) if problems else "문제 없음")
     for w in warnings:
         print(f"경고: {w}")

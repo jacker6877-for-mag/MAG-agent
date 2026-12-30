@@ -252,13 +252,14 @@ def _dicts(v):
     return [x for x in v if isinstance(x, dict)] if isinstance(v, list) else []
 
 
-def _bundle_keys(d):
-    """묶음에서 판정해야 할 근거: 정격·권장 줄(R1), 전형 회로의 부품·핀(R2), 지침(R3)."""
-    ex, ref = (yaml.safe_load((d / n).read_text(encoding="utf-8")) for n in ("extract.yaml", "ref.yaml"))
+def _bundle_keys(d, guidelines):
+    """묶음에서 판정해야 할 근거: 정격·권장 줄(R1), 전형 회로의 부품·핀(R2), 지침(R3). guide.yaml만 있으면 지침뿐."""
+    ex, ref = (yaml.safe_load((d / n).read_text(encoding="utf-8")) if (d / "ref.yaml").is_file() or (d / n).is_file() else {}
+               for n in ("extract.yaml", "ref.yaml"))
     return ([f"rows.{r.get('id')}" for r in _dicts(ex.get("rows")) if r.get("table") in ("abs_max", "recommended")]
             + [f"typical.{t.get('id')}.{x.get('name') or x.get('pin')}" for t in _dicts(ref.get("typical"))
                for x in _dicts(t.get("parts")) + _dicts(t.get("pins"))]
-            + [f"guidelines.{g.get('id')}" for g in _dicts(ref.get("guidelines"))])
+            + [f"guidelines.{g.get('id')}" for g in guidelines])
 
 
 def check_calc(verdict, calc_path, fp=None, ds_root=BUNDLES):
@@ -304,8 +305,9 @@ def check_calc(verdict, calc_path, fp=None, ds_root=BUNDLES):
                     seen.add((r.get("mpn"), f"{key}.{r[k]}"))
             if "typical" in r:
                 seen.add((r.get("mpn"), f"typical.{r['typical']}.{r.get('part') or r.get('pin')}"))
-    for mpn in sorted({g["mpn"] for g in fp if g.get("mpn") and (Path(ds_root) / g["mpn"] / "ref.yaml").is_file()}):
-        keys, done = _bundle_keys(Path(ds_root) / mpn), {k for m, k in seen if m == mpn}
+    for mpn in sorted({g["mpn"] for g in fp if g.get("mpn") and any((Path(ds_root) / g["mpn"] / n).is_file() for n in ("ref.yaml", "guide.yaml"))}):
+        d = Path(ds_root) / mpn
+        keys, done = _bundle_keys(d, ds_ref.guidelines(d)), {k for m, k in seen if m == mpn}
         for s in _dicts(doc.get("skip")):
             if s.get("mpn") != mpn:
                 continue

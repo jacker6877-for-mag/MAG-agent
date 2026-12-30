@@ -33,6 +33,10 @@ topics:
     owner: codex
     needs: [guide_in]
     returns: guide_diff_json
+  codex.layout:            # 배치 예 그림과 보드 캡처 독립 비교. 입력 layout_in = _temp/<부모>/layout/<mpn>_<ref>.yaml {mpn, ref, figure, shot, questions}
+    owner: codex
+    needs: [layout_in]
+    returns: layout_cmp_json
   codex.parts_select:      # codex 부품 후보 제안
     owner: codex
     needs: [spec]

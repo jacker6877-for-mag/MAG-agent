@@ -117,6 +117,7 @@ class RegistryTest(unittest.TestCase):
         self.assertEqual(t["guide.revise"], {"owner": "guide", "needs": [], "returns": "guide"})
         self.assertEqual(t["guide.learn"], {"owner": "guide", "needs": [], "returns": "guide_learn"})
         self.assertEqual(t["codex.guide"], {"owner": "codex", "needs": ["guide_in"], "returns": "guide_diff_json"})
+        self.assertEqual(t["codex.layout"], {"owner": "codex", "needs": ["layout_in"], "returns": "layout_cmp_json"})
         self.assertEqual(self.reg["artifacts"]["guide.yaml"], {"writer": "guide"})
         self.assertEqual((ag["model"], ag["effort"], ag["mcp_config"]), ("opus", "high", ""))
         self.assertEqual(ag["tools"], ["Read", "Write", "Grep", "Glob", "WebSearch", "WebFetch", "Bash"])
@@ -3324,6 +3325,53 @@ guidelines:
         for mpn in ("M2", "../M1"):  # 묶음 없음, 품번에 경로 구분자 금지
             (self.p / self.GUIDE_IN).write_text(yaml.safe_dump({"mpn": mpn, "pdfs": {"ds": "x.pdf"}}), encoding="utf-8")
             self.assertIn("근거 묶음 없음", self.run_main()[2]["summary"])
+
+    LAYOUT_IN = "02-PCB/_temp/R-000/layout/M1_U1.yaml"
+
+    def layout_setup(self, out, **kw):
+        """codex.layout 입력(그림·캡처·물음 둘)과 가짜 Codex 답. 반환: (layout 폴더, 본 (프롬프트, 그림들) 목록)."""
+        work = (self.p / self.LAYOUT_IN).parent
+        work.mkdir(parents=True, exist_ok=True)
+        for f in ("fig.png", "shot.png"):
+            (self.p / f).write_bytes(b"png")
+        (self.p / self.LAYOUT_IN).write_text(yaml.safe_dump({
+            "mpn": "M1", "ref": "U1", "figure": "fig.png", "shot": "shot.png", "answers": "비밀 답",
+            "questions": [{"id": "cap", "text": "캡이 같은 쪽인가"}, {"id": "via", "text": "비아가 있는가"}], **kw}, allow_unicode=True), encoding="utf-8")
+        bus_core.save(self.p, {**self.req, "topic": "codex.layout", "inputs": [{"kind": "layout_in", "path": self.LAYOUT_IN}]})
+        self.fake(f"Path(sys.argv[1]).write_text({out!r}, encoding='utf-8')")
+        seen, orig_cmd = [], self.ca.CODEX_CMD
+        self.ca.CODEX_CMD = lambda prompt, last_msg, images=(): seen.append((prompt, images)) or orig_cmd(prompt, last_msg)
+        return work, seen
+
+    def test_main_layout(self):  # 설계 2026-12-29: 배치 예 그림과 보드 캡처를 Codex가 따로 견준다 → <mpn>_<ref>.layout_cmp.json
+        # 따옴표 없는 yes·no는 YAML에서 참·거짓으로 읽힌다
+        work, seen = self.layout_setup('```yaml\nanswers:\n  - {id: cap, answer: yes, why: "왼쪽, 같음"}\n  - {id: via, answer: no, why: 없음}\n```')
+        res = self.run_main()[2]
+        self.assertEqual(res["status"], "done", res["summary"])
+        self.assertEqual(res["artifacts"][0], {
+            "type": "layout_cmp_json", "path": "02-PCB/_temp/R-000/layout/M1_U1.layout_cmp.json",
+            "summary": "Codex 그림 비교 M1 U1: yes 1, no 1, unclear 0"})
+        self.assertEqual(json.loads((work / "M1_U1.layout_cmp.json").read_text(encoding="utf-8")), {"answers": [
+            {"id": "cap", "answer": "yes", "why": "왼쪽, 같음"}, {"id": "via", "answer": "no", "why": "없음"}]})
+        prompt, images = seen[0]
+        self.assertEqual(images, [(self.p / f).resolve() for f in ("fig.png", "shot.png")])  # 그림, 캡처 순서
+        self.assertIn("캡이 같은 쪽인가", prompt)
+        self.assertNotIn("비밀 답", prompt)  # 물음만 간다
+
+    def test_main_layout_fails(self):  # 답이 빠지거나 못 읽는 답이면 비교한 척하지 않고, 앞선 결과도 남기지 않는다
+        for out, why in (('```yaml\nanswers:\n  - {id: cap, answer: yes, why: a}\n```', "via"),
+                         ('```yaml\nanswers:\n  - {id: cap, answer: maybe}\n  - {id: via, answer: yes}\n```', "읽지 못함"),
+                         ('```yaml\nanswers: []\nnote: 그림을 못 열었음\n```', "그림을 못 열었음")):
+            work, _ = self.layout_setup(out)
+            (work / "M1_U1.layout_cmp.json").write_text("{}", encoding="utf-8")
+            res = self.run_main()[2]
+            self.assertEqual(res["status"], "failed")
+            self.assertIn(why, res["summary"])
+            self.assertFalse((work / "M1_U1.layout_cmp.json").exists())
+        for kw, why in (({"shot": "none.png"}, "shot"), ({"figure": str(Path(__file__).resolve())}, "figure"), ({"questions": []}, "questions")):
+            _, seen = self.layout_setup("", **kw)  # 없는 그림, 프로젝트 밖 그림, 물음 없음
+            self.assertIn(why, self.run_main()[2]["summary"])
+            self.assertEqual(seen, [])
 
     def test_guide_codex_retry_on_bus(self):  # guide.extract → codex.guide 실패 한 번 → 게시판이 다시 띄움 → 부모 재개
         import contextlib

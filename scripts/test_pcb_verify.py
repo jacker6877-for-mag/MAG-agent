@@ -105,6 +105,42 @@ class GuidelineTest(unittest.TestCase):
             self.assertEqual(self.problems(both, blocks), [])
         self.assertEqual(self.problems(self.with_item(self.good_verdict(), bare), self.blocks(kind="same_side")), [])
 
+    def test_guideline_figure_layout(self):
+        """그림 지침(kind: figure)의 pass는 내 답과 Codex 답이 모두 yes일 때만 받는다"""
+        blocks = self.blocks(kind="figure", part=None, near=None)
+        cmp = "02-PCB/_temp/R/layout/X1_U1.layout_cmp.json"
+        (self.base / cmp).parent.mkdir(parents=True)
+
+        def got(codex, mine, path=cmp, **kw):
+            (self.base / cmp).write_text(json.dumps({"answers": [{"id": k, "answer": a, "why": "w"} for k, a in codex.items()]}), encoding="utf-8")
+            it = self.item(kind="critical", guideline="X1/cap_close", target="U1 배치 예", layout={"cmp": path, "answers": mine}, **kw)
+            return self.problems(self.with_item(self.good_verdict(), it), blocks)
+        yes = {"cap": "yes", "via": "yes"}
+        self.assertEqual(got(yes, yes), [])
+        self.assertEqual(got(yes, {"cap": True, "via": True}), [])   # YAML의 따옴표 없는 yes
+        for codex, mine in ((yes, {"cap": "yes", "via": "no"}), ({"cap": "yes", "via": "no"}, yes), (yes, {"cap": "yes", "via": "unclear"}),
+                            ({"cap": "yes", "via": "unclear"}, {"cap": "yes", "via": "unclear"}), ({"cap": "yes", "via": "no"}, {"cap": "yes", "via": False}),
+                            (yes, {"cap": "yes"}), ({"cap": "yes"}, yes)):
+            self.assertEqual(got(codex, mine), ["지침 그림 비교가 pass를 받치지 않음: U1 X1/cap_close — 답이 다르거나 yes가 아님: via"], (codex, mine))
+        self.assertTrue(got(yes, {"cap": "yes", "via": "no"}, waived="사용자 수락: 배치 공간"))   # 사유로 닫지 않는다
+        self.assertTrue(got({}, {}))
+        self.assertTrue(got(yes, None))
+        for path in (None, "02-PCB/_temp/R/layout/X1_U2.layout_cmp.json", "02-PCB/_temp/R-old/layout/X1_U1.layout_cmp.json",
+                     "02-PCB/_temp/R/layout/X1_U1_cap_close.layout_cmp.json"):   # 없음, 다른 부품, 이전 요청, 파일 없음
+            self.assertTrue(got(yes, yes, path), path)
+        (self.base / "02-PCB/_temp/R/layout/X1_U1_cap_close.layout_cmp.json").write_text((self.base / cmp).read_text(encoding="utf-8"), encoding="utf-8")
+        self.assertEqual(got(yes, yes, "02-PCB/_temp/R/layout/X1_U1_cap_close.layout_cmp.json"), [])   # 한 부품에 그림 지침이 둘
+
+    def test_guideline_figure_old_verdict(self):
+        """layout 칸이 없는 기존 판정 파일의 pass는 받지 않는다. fail·unknown은 그대로 받는다"""
+        blocks = self.blocks(kind="figure", part=None, near=None)
+        old = self.item(kind="critical", guideline="X1/cap_close", target="U1 배치 예")
+        self.assertEqual(self.problems(self.with_item(self.good_verdict(), old), blocks),
+                         ["지침 그림 비교가 pass를 받치지 않음: U1 X1/cap_close — 비교 결과 없음(layout.cmp)"])
+        v = self.good_verdict()
+        v = {**v, "items": v["items"] + [{**old, "result": "unknown", "need": "사용자 확인"}], "summary": {**v["summary"], "unknown": 1}, "verdict": "fail"}
+        self.assertEqual(self.problems(v, blocks), [])
+
     def test_guideline_cli(self):
         (self.base / "v.yaml").write_text(json.dumps(self.good_verdict()), encoding="utf-8")   # JSON은 YAML이기도 하다
         (self.base / "blocks.yaml").write_text(json.dumps({"blocks": self.blocks()}), encoding="utf-8")

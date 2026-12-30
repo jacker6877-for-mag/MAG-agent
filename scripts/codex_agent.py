@@ -6,6 +6,7 @@ codex.parts_compare(설계 18.1): Claude 값을 지운 빈 비교표를 주고 �
 codex_compare.yaml로 저장한 뒤 ds_figure.diff로 대조해 diff.json을 남긴다.
 codex.parts_ref: 근거 묶음(shared/ds/<mpn>/)의 값을 지운 빈 묶음을 주고 독립으로 읽혀 ds_ref.diff로 대조한다.
 codex.guide: PDF와 절 목록만 주고 설계 지침을 따로 뽑게 한 뒤 ds_guide.diff로 묶음의 지침과 대조한다.
+codex.layout: 제조사 배치 예 그림과 보드 캡처를 붙여 물음(yes|no|unclear)에 따로 답하게 한다.
 """
 import json
 import re
@@ -372,6 +373,67 @@ def _guide(project: Path, req: dict):
             + (f" — Codex note: {note}" if note else ""), out, None)
 
 
+def build_layout_prompt(questions: list) -> str:
+    return (
+        "첨부한 그림 둘을 견주어 물음에 답한다. 첫째는 부품 제조사 문서의 배치 예 그림, 둘째는 우리 보드의 같은 부품 자리를 캡처한 것이다. "
+        "두 그림만 근거로 쓴다. 웹 검색 금지. 저장소의 파일은 열지 않는다.\n"
+        "- 부품이 통째로 돌아가 있는 것과 배율·색은 차이로 보지 않는다. 핀과 부품의 서로 위치로 견준다.\n"
+        "- 물음마다 {id, answer: yes|no|unclear, why}. yes = 보드가 그림과 같다, no = 다르다, "
+        "unclear = 두 그림만으로는 알 수 없다. 추측 금지.\n"
+        '- why는 그림에서 본 것을 한국어 한 문장으로, 반드시 큰따옴표로 감싸고 안의 큰따옴표는 \\"로 쓴다.\n'
+        "출력은 ```yaml 블록 하나, 최상위 키 answers: [...] (아래 id 전부).\n\n"
+        + yaml.safe_dump({"questions": questions}, allow_unicode=True, sort_keys=False)
+    )
+
+
+def parse_layout(text: str):
+    blocks = re.findall(r"```ya?ml\s*\n(.*?)```", text, re.S)
+    try:
+        data = yaml.safe_load(blocks[-1]) if blocks else None
+    except yaml.YAMLError:
+        return None
+    ans = data.get("answers") if isinstance(data, dict) else None
+    if not (isinstance(ans, list) and ans and all(isinstance(a, dict) for a in ans)):
+        return None
+    # YAML은 따옴표 없는 yes·no를 참·거짓으로 읽는다
+    out = [{"id": str(a.get("id")), "answer": {"True": "yes", "False": "no"}.get(str(a.get("answer")), a.get("answer")), "why": a.get("why")}
+           for a in ans]
+    return {"answers": out} if all(a["answer"] in ("yes", "no", "unclear") for a in out) else None
+
+
+def _layout(project: Path, req: dict):
+    """codex.layout: 배치 예 그림과 보드 캡처를 Codex가 따로 견주어 물음에 답하고 <입력 이름>.layout_cmp.json을 입력 파일 옆에 쓴다.
+    입력 layout_in = {mpn, ref, figure, shot, questions: [{id, text}]} (그림 경로는 프로젝트 기준)."""
+    given = next((i["path"] for i in req.get("inputs") or [] if i.get("kind") == "layout_in"), None)
+    src = (project / given) if given else None
+    if not src or not src.is_file():
+        return None, None, f"layout_in 없음: {given}"
+    if not src.resolve().is_relative_to(project.resolve()):
+        return None, None, f"프로젝트 밖 경로: {given}"
+    out = src.with_name(f"{src.stem}.layout_cmp.json")
+    out.unlink(missing_ok=True)  # 다시 돌리다 실패하면 앞선 답이 판정 검사를 통과시키지 않게
+    ptr = yaml.safe_load(src.read_text(encoding="utf-8")) or {}
+    images = []
+    for k in ("figure", "shot"):
+        f = (project / str(ptr.get(k) or "")).resolve()
+        if not f.is_file() or not f.is_relative_to(project.resolve()):
+            return None, None, f"{k} 그림이 프로젝트 안에 없음: {ptr.get(k)}"
+        images.append(f)
+    questions = [{"id": str(q["id"]), "text": q["text"]} for q in ptr.get("questions") or []]  # 물음만 보낸다
+    ids = sorted(q["id"] for q in questions)
+    if not ids or len(set(ids)) != len(ids):
+        return None, None, "layout_in의 questions가 비었거나 id가 겹침"
+    data, why = _run(project, req, src.parent, build_layout_prompt(questions), parse_layout, images)
+    if why:
+        return None, None, why
+    got = sorted(a["id"] for a in data["answers"])
+    if got != ids:
+        return None, None, f"Codex 답의 id가 물음과 다름: 물음 {ids}, 답 {got}"
+    out.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding="utf-8")
+    n = {k: sum(a["answer"] == k for a in data["answers"]) for k in ("yes", "no", "unclear")}
+    return f"Codex 그림 비교 {ptr.get('mpn')} {ptr.get('ref')}: " + ", ".join(f"{k} {v}" for k, v in n.items()), out, None
+
+
 def _compare(project: Path, req: dict, work: Path):
     """codex.parts_compare: (결과 요약, 산출물 경로, 실패 사유)."""
     # 요청 inputs의 compare 경로(분류별 그룹 폴더). 없으면 고정 경로 (단일 비교표 하위 호환)
@@ -400,12 +462,13 @@ def main(project: Path, req_id: str, task_id: str) -> int:
         work = project / "02-PCB" / "_temp" / (req.get("parent") or req_id)
         work.mkdir(parents=True, exist_ok=True)
         kinds = {"codex.parts_compare": "codex_compare_yaml", "codex.footprint": "fp_diff_json", "codex.parts_ref": "ref_diff_json",
-                 "codex.guide": "guide_diff_json"}
+                 "codex.guide": "guide_diff_json", "codex.layout": "layout_cmp_json"}
         t = req.get("topic")
         if t in kinds:
             summary, out, why = (_footprint(project, req) if t == "codex.footprint" else
                                  _parts_ref(project, req) if t == "codex.parts_ref" else
-                                 _guide(project, req) if t == "codex.guide" else _compare(project, req, work))
+                                 _guide(project, req) if t == "codex.guide" else
+                                 _layout(project, req) if t == "codex.layout" else _compare(project, req, work))
             if not why:
                 _write(project, task_id, "done", summary, [{"type": kinds[t], "path": out.relative_to(project).as_posix(),
                                                             "summary": summary}])

@@ -139,4 +139,38 @@
 
 남은 한계: 몸체의 한 부분만 사라졌을 때는 뺀 선에서 0.02 mm 떨어진 점으로 확인하므로, 폭이 0.02 mm보다 좁은 부분은 못 잡는다. 다른 단면이 남은 몸체에서 한 부분의 선이 하나도 나오지 않으면 역시 못 잡는다. 틈이 0이면 두 점이 같아 `mech_check.py`가 수직 접촉도 "(수평)" 한도 0.2로 적는다(Fusion 경로와 공유하는 코드라 고치지 않음, 0.48.1 때도 같음). 길이 단위가 m인 STEP은 공차를 낮추지 않는다.
 
-확인하지 않은 것: 0.76.0이 낸 STEP을 Fusion 360에서 여는 것(`PRODUCT`의 id 칸이 비게 됐다), 게시판에서 기구 에이전트를 돌리는 것, 릴리스 노트에 있는 필렛·셸 거부 사례 가운데 이 케이스에 없는 형상.
+확인하지 않은 것: 릴리스 노트에 있는 필렛·셸 거부 사례 가운데 이 케이스에 없는 형상. (Fusion 360에서 열기와 게시판 실행은 아래 절에서 확인했다.)
+
+## Fusion 360에서 열기와 게시판 실행 (2026-12-30 추가)
+
+결론: 둘 다 된다. 0.76.0이 낸 STEP은 Fusion 360에서 이름·몸체 수·형상이 그대로 열리고, 게시판이 띄운 기구 에이전트는 spec의 `mechanical.cad_tool: solidcraft`를 읽어 SolidCraft만으로 빌드·비교·측정·단면·승인 카드까지 냈다. 그 과정에서 Fusion 측정의 이름 문제 하나를 고쳤다.
+
+### 0.76.0 STEP을 Fusion 360에서 열기
+
+| 항목 | 결과 |
+|---|---|
+| 조립 STEP (C2 재빌드) | 컴포넌트 16개, 이름 같음, 몸체 수 같음(84개), 경계 상자 차 0 |
+| 부피 차 (Fusion이 낸 STEP을 Fusion에서 읽은 값 대비) | 14개는 0, `CASE_TRAY` +0.010 mm³, `CASE_TOPCAP` −0.145 mm³(0.002 %), `PCB_MAIN` +0.005 mm³ |
+| 부품별 STEP 16개를 Fusion으로 측정 | 몸체 84, 겹침 0, 틈 181개(쌍 45), 틈 거리 차 0, 최소 벽 1.0/1.0, 검사 ok 145·L2 16 — Fusion 기록과 같음 |
+
+- 근거: `up76/fusion_open_sc076.json`(0.76.0 STEP)·`fusion_open_fusion.json`(Fusion STEP)·`fusion_open_sc076.png`(Fusion 화면)·`fusion_measure_sc076_summary.json`. 여는 스크립트 `up76/fusion_open_step.py`(새 에이전트 문서에 가져와 읽고 저장 없이 닫는다).
+- `PRODUCT`의 id 칸이 비어도 Fusion은 이름을 둘째 칸에서 읽는다. PCB 하위 이름은 SolidCraft 쪽이 `U1_ESP32-…`처럼 남고, Fusion이 낸 STEP은 `(저장되지 않음) (N)`이다. 색도 넘어온다.
+- **고친 것:** SolidCraft의 부품별 STEP은 문서 뿌리(`case`) 아래에 같은 이름의 컴포넌트가 한 겹 더 있다. `scripts/fusion/mech_measure.py`가 가져온 뿌리에 그 이름을 주면 Fusion이 `CASE_TRAY (1)`로 바꿔, 볼트 이름 검사(`BOLT_M…` 정규식)가 어긋난다. 같은 이름의 하위 한 겹을 먼저 `<이름>_1`로 바꾸게 했다. Fusion이 낸 STEP으로 다시 재도 이름은 그대로다.
+- 확인하지 않은 것: Fusion 화면에서 사람이 파일 > 열기로 여는 경로(API의 STEP 가져오기로 확인했다), `.sc`·`.f3d` 히스토리.
+
+### 게시판에서 기구 에이전트를 SolidCraft로 실행
+
+시험용 사본 `projects/sc-bus-test`(주 체크아웃 `interview-test`의 spec·기구 확정 폴더·확정 케이스 작업 자료 복사, spec에 `cad_tool: solidcraft` 추가)에 `mech.detail` 요청 `R-20261230-0001`("도구를 바꿨으니 확정 C2 케이스를 형상 변경 없이 다시 빌드")을 올리고 `bus.py run --agents mech --once`로 돌렸다.
+
+| 항목 | 결과 |
+|---|---|
+| 흐름 | open → running → `needs_approval`, 12분(08:52~09:04), 실행 1회 |
+| 쓴 도구 | `cad.py build`(조립·분해·조립 순서 6장)·`compare`·`measure`·`section`, `mech_check.py`. Fusion 스크립트는 한 번도 부르지 않음 |
+| 비교 | Fusion 기준 조립 STEP과 같음(16개). 내가 따로 다시 돌려도 종료 코드 0 |
+| 검사 | L1 0, L2 16(모두 MECH-S07), 최소 벽 1.0/1.0 — Fusion 판정과 같음 |
+| 결과물 | 결과 JSON(`up76/bus_run_result.json`), 번호 표시 단면 2장(`up76/bus_run_section_x-8p1.png`), 승인 질문 2개 |
+
+- 에이전트는 확정 폴더를 건드리지 않았고, 05-Assembly의 조립 STEP이 이후 PCB가 바뀐 판이라 덮어쓰면 PCB가 되돌아간다는 점을 승인 질문으로 올렸다.
+- **한계 1 — 형상 스크립트를 새로 쓰지 않았다.** 에이전트가 저장소의 `docs/evaluations/2026-12-29_solidcraft-tool/repro/case_sc.py`(재현 때 만든 것)를 찾아 그대로 복사해 썼다. 에이전트가 형상 목록만 보고 SolidCraft 스크립트를 처음부터 쓰는 것은 이 실행으로 확인되지 않았다.
+- **한계 2 — 보관 파일을 에이전트가 못 푼다.** 확정 케이스의 형상 목록·값은 `_archive/…zip` 안에 있는데 기구 에이전트 권한에 압축 풀기가 없다. 이 시험에서는 미리 풀어 주었다. 실제 도구 전환 때는 요청자가 풀어 주거나 `backup.py`에 꺼내기 명령이 필요하다.
+- 그 밖: 결과 JSON의 `created`가 실제(09:04)와 다른 09:25로 적혔다. Codex 교차 검증은 에이전트 권한에 없어 건너뛰었다. `mech.interface`·`mech.fit`·`mech.revise`는 게시판으로 돌리지 않았다.

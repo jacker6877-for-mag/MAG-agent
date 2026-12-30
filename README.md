@@ -13,6 +13,10 @@
 ![Python 3.13](https://img.shields.io/badge/Python-3.13-3776ab)
 ![Platform: Windows](https://img.shields.io/badge/platform-Windows-0078d6)
 
+<img src="docs/images/hero.png" alt="Exploded case, routed PCB and part of the power schematic of a test product" width="900">
+
+<sub>A test product made with it: the case, the routed board and part of the power schematic.</sub>
+
 </div>
 
 You describe a product. A requirements agent interviews you and writes a spec. A supervisor splits the work, and specialist agents pick parts, design the case, draw the schematic and lay out the board. Separate verifier agents then check the schematic and the PCB against the datasheets, and a script refuses any result that has a value without a source.

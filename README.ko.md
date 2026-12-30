@@ -13,6 +13,10 @@
 ![Python 3.13](https://img.shields.io/badge/Python-3.13-3776ab)
 ![Platform: Windows](https://img.shields.io/badge/platform-Windows-0078d6)
 
+<img src="docs/images/hero.png" alt="시험 제품의 케이스 분해도, 배선을 마친 PCB, 전원 회로도 일부" width="900">
+
+<sub>이 하네스로 만든 시험 제품: 케이스 분해도, 배선을 마친 PCB, 전원 회로도 일부.</sub>
+
 </div>
 
 제품을 설명하면 요구사항 에이전트가 인터뷰해서 명세서를 씁니다. 감독 에이전트가 일을 나누고, 담당 에이전트들이 부품을 고르고 케이스를 설계하고 회로도를 그리고 보드를 배치·배선합니다. 그 뒤 별도의 검증 에이전트가 회로도와 PCB를 데이터시트와 대조하고, 출처 없는 값이 든 결과는 스크립트가 받지 않습니다.

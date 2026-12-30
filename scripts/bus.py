@@ -160,7 +160,7 @@ def cmd_retry(a, project, reg):
 
 
 def cmd_note(a, project, reg):
-    bus_flow.note(project, a.req_id, a.note)
+    bus_flow.note(project, a.req_id, a.note, by="main" if os.environ.get("BUS_AGENT") == "main" else "user")
     print(f"{a.req_id}: 메모 저장 (다음 재개 지시문에 들어감)")
 
 

@@ -1078,6 +1078,14 @@ class TickTest(BusTestBase):
         self.flow.answer(self.p, req["req_id"], ["통과"])
         self.assertNotIn("note", self.get(req)["history"][-1])
 
+    def test_note_on_stale_gate_stays_users(self):  # 입력이 바뀌어 게시판이 다시 묻는 줄(by: bus)에 사용자 메모를 붙이지 않는다
+        for kind in self.reg["topics"]["gate.gate_1"]["needs"]:
+            (self.p / kind).write_text("x", encoding="utf-8")
+        req = self.post("gate.gate_1", [{"kind": k, "path": k} for k in self.reg["topics"]["gate.gate_1"]["needs"]])
+        bus_core.save(self.p, {**self.get(req), "stale": True})
+        self.flow.answer(self.p, req["req_id"], ["통과"], note="확인함")
+        self.assertEqual([h["by"] for h in self.get(req)["history"] if h.get("note") == "확인함"], ["user"])
+
     def test_multi_question_card(self):  # 2026-12-07: 질문이 둘 이상이면 카드가 모두 보여 주고 질문마다 답을 받는다
         import contextlib
         import io

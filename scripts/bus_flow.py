@@ -1186,6 +1186,8 @@ def answer(project, req_id, choices: list[str], file: str | None = None, note: s
             req["answer_note"] = (note or "").strip() or None
             bus_core.transition(project, req, "open", "user", f"사용자 답: {', '.join(choices)}")
         if (note or "").strip():  # answer_note는 처리 뒤 지워진다. detail 글은 읽는 코드가 있어 그대로 두고 칸을 따로 쓴다
+            if req["history"][-1]["by"] != by:  # 게시판이 다시 묻는 줄이면 답한 쪽의 줄을 따로 둔다
+                req["history"].append({"at": bus_core._now(), "status": req["status"], "by": by})
             req["history"][-1]["note"] = note.strip()
             bus_core.save(project, req)
         return req
@@ -1218,8 +1220,8 @@ def revise(project, req_id, note: str) -> dict:
         return req
 
 
-def note(project, req_id, text) -> dict:
-    """닫히지 않은 요청에 사용자 메모를 남긴다. 다음 재개 지시문에 실린 뒤 지워지고 history에는 남는다 (2026-12-08)."""
+def note(project, req_id, text, by: str = "user") -> dict:
+    """닫히지 않은 요청에 사용자나 메인(by)의 메모를 남긴다. 다음 재개 지시문에 실린 뒤 지워지고 history에는 남는다 (2026-12-08)."""
     with bus_core.state_lock(project):
         req = bus_core.load(project, req_id)
         if bus_core.is_closed(req):
@@ -1228,7 +1230,7 @@ def note(project, req_id, text) -> dict:
             raise ValueError(f"실행 중인 요청: {req_id} — 끝난 뒤 retry --note 로 지시한다")
         req["answer_note"] = "; ".join(x for x in (req.get("answer_note"), (text or "").strip()) if x) or None
         if (text or "").strip():
-            req["history"].append({"at": bus_core._now(), "status": req["status"], "by": "user", "note": text.strip()})
+            req["history"].append({"at": bus_core._now(), "status": req["status"], "by": by, "note": text.strip()})
         bus_core.save(project, req)
         return req
 

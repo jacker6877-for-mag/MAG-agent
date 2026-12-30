@@ -389,6 +389,16 @@ class MainAnswerTest(BusTestBase):
         self.assertEqual(rc, 2)
         self.assertEqual(self.get(req)["status"], "needs_approval")
 
+    def test_note_records_who_wrote_it(self):  # 메인의 진단 메모가 사용자 피드백으로 읽히지 않게
+        import unittest.mock
+        import bus
+        req = self.limit_card()
+        for agent, who in (("main", "main"), ("", "user")):
+            with unittest.mock.patch.dict("os.environ", {"BUS_AGENT": agent}):
+                self.assertEqual(bus.main(["note", req["req_id"], "--note", "메인 진단: 근거", "--project-dir", str(self.p)]), 0)
+            last = self.get(req)["history"][-1]
+            self.assertEqual((last["by"], last["note"]), (who, "메인 진단: 근거"))
+
     def bus_cli(self, topic, *argv):
         import unittest.mock
         import bus

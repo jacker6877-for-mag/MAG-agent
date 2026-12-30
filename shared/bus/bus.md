@@ -99,7 +99,7 @@ python scripts/bus.py run  --project <p> --agents sch,parts
   ```
   `codex.guide`는 `guide`가 부품마다 스스로 올리고, 담당 `codex`는 `--agents`에 적지 않아도 돈다.
 - **파이프라인 단계:** `guide`(needs `parts_ref`, gives `guide`)를 `interface`·`schematic`이, `guide_2`(needs `parts_verified`·`guide`, gives `guide_final`, 회로 설계 중 더해진 부품만)를 `constraints`가 기다린다. 두 산출물은 같은 파일 `02-PCB/05-Datasheet/guide.yaml`이다. 카드가 열려 있는 동안은 산출물이 기록되지 않아 다음 단계가 시작하지 않는다. `run`의 `--agents`에 `guide`가 있어야 돈다.
-- **옛 프로젝트**(단계 `guide`가 생기기 전에 시작해 산출물 `guide`·`guide_final`이 없는 프로젝트)는 `constraints`가 준비되지 않는다. `bus.py provide`로 두 산출물을 넣는다. 파일이 없으면 먼저 위 "올리는 법"의 `guide.extract`를 품번 없이(goal "승인 부품 전부") 올려 만든다.
+- **옛 프로젝트**(단계 `guide`가 생기기 전에 시작해 산출물 `guide`·`guide_final`이 없는 프로젝트)는 `constraints`가 준비되지 않는다. `bus.py provide`로 `guide`를 넣는다. 그러면 `parts_verified`가 생긴 뒤 단계 `guide_2`가 돌아 `guide_final`을 낸다. `guide_final`은 `parts_2`가 끝났고 승인 부품이 모두 `guide.yaml`에 있을 때만 직접 넣는다(넣으면 `guide_2`가 돌지 않아, 회로 설계 중 더해진 부품의 지침이 빠진다). 파일이 없으면 먼저 위 "올리는 법"의 `guide.extract`를 품번 없이(goal "승인 부품 전부") 올려 만든다.
   ```
   python scripts/bus.py provide guide 02-PCB/05-Datasheet/guide.yaml --project <p>
   python scripts/bus.py provide guide_final 02-PCB/05-Datasheet/guide.yaml --project <p>

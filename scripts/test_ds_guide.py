@@ -1,11 +1,14 @@
 """ds_guide.py 시험: python -m unittest scripts.test_ds_guide"""
 import copy
 import hashlib
+import json
 import subprocess
 import sys
 import tempfile
 import unittest
 from pathlib import Path
+
+import yaml
 
 try:
     from scripts import ds_guide
@@ -165,6 +168,78 @@ class LintTest(Base):
         self.assertEqual(r.returncode, 1, r.stderr)
         self.assertIn("절 판정 없음", r.stdout)
         self.assertEqual(run(self.tmp / "nope").returncode, 2)
+
+
+SENTENCE = "Place the input capacitor close to IN and keep the loop short."
+
+
+class DiffTest(unittest.TestCase):
+    PAGES = {("ds", 1): SENTENCE, ("ds", 2): SENTENCE, ("an", 1): SENTENCE}
+
+    def g(self, gid, quote=SENTENCE, doc="ds", page=1, **kw):
+        return {"id": gid, "text": "t", "class": "signal", "stage": ["place"], "check": {"kind": "near", "max": 2.0},
+                "source": {"doc": doc, "page": page, "quote": quote}, **kw}
+
+    def diff(self, mine, codex, **want):
+        got = ds_guide.diff(mine, codex, lambda doc, page: self.PAGES[doc, page])
+        self.assertEqual(got, {"pairs": [], "multi": [], "only_mine": [], "only_codex": [], "unlocated": [], **want})
+
+    def pair(self, *differ):
+        return [{"mine": "a", "codex": "x", "differ": list(differ)}]
+
+    def test_pair_by_position(self):
+        # 길이·대소문자·공백이 달라도 같은 자리면 짝. stage는 순서를 보지 않는다
+        self.diff([self.g("a", stage=["place", "route"])],
+                  [self.g("x", "input  capacitor\nCLOSE to in", stage=["route", "place"])], pairs=self.pair())
+
+    def test_only(self):
+        self.diff([self.g("a", "Place the input capacitor")], [self.g("x", "keep the loop short")],
+                  only_mine=["a"], only_codex=["x"])
+
+    def test_multi(self):
+        two = [self.g("x", "input capacitor close to IN"), self.g("y", "keep the loop short")]
+        self.diff([self.g("a")], two, multi=[{"mine": ["a"], "codex": ["x", "y"]}])
+        self.diff(two, [self.g("a")], multi=[{"mine": ["x", "y"], "codex": ["a"]}])
+        # 한 자리에 같은 쪽 지침이 둘이면 상대가 없어도 multi
+        self.diff([self.g("a"), self.g("b")], [], multi=[{"mine": ["a", "b"], "codex": []}])
+
+    def test_differ(self):
+        self.diff([self.g("a")], [self.g("x", check={"kind": "near", "max": 5.0})], pairs=self.pair("check.max"))
+        self.diff([self.g("a")], [self.g("x", stage=["route"], check={"kind": "width"}, **{"class": "power"})],
+                  pairs=self.pair("stage", "check.kind", "check.max", "class"))
+
+    def test_unlocated(self):
+        bad = [self.g("x", "not in the page"), self.g("y", ""), self.g("z", page=0), self.g("w", doc="nope"),
+               {"id": "v"}]
+        self.diff([self.g("a")], bad, only_mine=["a"],
+                  unlocated=[{"side": "codex", "id": i} for i in "xyzwv"])
+
+    def test_other_doc_or_page(self):
+        for kw in ({"page": 2}, {"doc": "an"}):
+            self.diff([self.g("a")], [self.g("x", **kw)], only_mine=["a"], only_codex=["x"])
+
+
+class DiffCliTest(Base):
+    def test_cli(self):
+        pdf = self.tmp / "d.pdf"
+        make_pdf(pdf)
+        write(self.d, "guide.yaml", guide())
+        codex = self.tmp / "codex_guide.yaml"
+        out = self.tmp / "guide_diff.json"
+        run = lambda *a: subprocess.run([sys.executable, str(SCRIPT), "diff", str(self.d), str(codex), *map(str, a)],
+                                        capture_output=True, text=True, encoding="utf-8")
+        codex.write_text(yaml.safe_dump({"guidelines": guide()["guidelines"]}, allow_unicode=True), encoding="utf-8")
+        r = run("--pdf", f"ds={pdf}", "-o", out)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertEqual(json.loads(out.read_text(encoding="utf-8"))["pairs"],
+                         [{"mine": "cap", "codex": "cap", "differ": []}])
+        r = run()  # PDF가 없으면 자리를 못 찾는다
+        self.assertEqual(r.returncode, 1, r.stderr)
+        self.assertEqual(len(json.loads(r.stdout)["unlocated"]), 2)
+        self.assertEqual(run("--pdf", f"ds={self.tmp / 'none.pdf'}").returncode, 2)
+        for bad in ("[]", "guidelines: [1]", "guidelines: {", "{}"):
+            codex.write_text(bad, encoding="utf-8")
+            self.assertEqual(run("--pdf", f"ds={pdf}").returncode, 2, bad)
 
 
 if __name__ == "__main__":

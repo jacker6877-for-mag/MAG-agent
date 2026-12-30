@@ -1,8 +1,11 @@
-"""묶음의 guide.yaml(문서 목록·절 판정·지침) 검사. 형식: shared/ds/README.md.
+"""묶음의 guide.yaml(문서 목록·절 판정·지침) 검사와 지침 대조. 형식: shared/ds/README.md.
 사용: python scripts/ds_guide.py lint <shared/ds/mpn> [--pdf 문서id=pdf경로]...
+      python scripts/ds_guide.py diff <shared/ds/mpn> <codex_guide.yaml> --pdf 문서id=pdf경로... [-o out.json]
+diff는 두 지침 목록을 원문 위치(문서·쪽·인용문 구간)로 짝짓는다. 짝이 모두 같으면 0, 아니면 1, 입력 오류는 2.
 --pdf를 주면 sha256, 지침 quote가 그 쪽에 있는지, 그 문서의 절이 모두 판정됐는지도 본다.
 종료 코드: 0 = 문제 없음(경고가 있어도 0), 1 = 문제, 2 = 사용법·폴더 없음."""
 import argparse
+import json
 import re
 import sys
 from collections import Counter
@@ -152,14 +155,90 @@ def lint(ds_dir, pdfs=None):
     return list(dict.fromkeys(out)), list(dict.fromkeys(warn))
 
 
+def diff(mine, codex, page_text):
+    """지침 목록 둘을 원문 위치로 짝짓는다. page_text(doc, page) = 그 쪽 글.
+    같은 문서·쪽에서 인용문 구간이 겹치면 한 묶음: 내 것 1 + Codex 1이면 pairs, 혼자면 only_*, 그 밖은 multi."""
+    res = {"pairs": [], "multi": [], "only_mine": [], "only_codex": [], "unlocated": []}
+    spots, texts = [], {}  # (side, 지침, (doc, page), 시작, 끝)
+    for side, items in (("mine", mine), ("codex", codex)):
+        for g in items:
+            src = g.get("source")
+            src = src if isinstance(src, dict) else {}
+            doc, page = src.get("doc"), src.get("page")
+            quote = "" if sm._blank(src.get("quote")) else ds_ref._squash(src["quote"])
+            at = -1
+            if quote and isinstance(doc, str) and sm._page_ok(page):
+                try:
+                    if (doc, page) not in texts:
+                        texts[doc, page] = ds_ref._squash(page_text(doc, page))
+                    # shortcut: 같은 문구가 한 쪽에 여러 번이면 첫 자리만 본다. 잘못 갈리면 only_*로 드러난다
+                    at = texts[doc, page].find(quote)
+                except (KeyError, IndexError, ValueError, RuntimeError, OSError):
+                    pass
+            if at < 0:
+                res["unlocated"].append({"side": side, "id": g.get("id")})
+            else:
+                spots.append((side, g, (doc, page), at, at + len(quote)))
+
+    groups = []
+    for spot in spots:
+        hit = [grp for grp in groups if any(spot[2] == o[2] and spot[3] < o[4] and o[3] < spot[4] for o in grp)]
+        groups = [grp for grp in groups if grp not in hit] + [sum(hit, []) + [spot]]
+
+    def fields(g):
+        c = g.get("check") if isinstance(g.get("check"), dict) else {}
+        stage = g.get("stage") or []
+        return {"stage": sorted(map(str, stage)) if isinstance(stage, list) else stage,
+                "check.kind": c.get("kind"), "check.max": c.get("max"), "class": g.get("class")}
+
+    for grp in groups:
+        a, b = ([x[1] for x in grp if x[0] == side] for side in ("mine", "codex"))
+        if len(grp) == 1:
+            res["only_mine" if a else "only_codex"].append(grp[0][1].get("id"))
+        elif len(a) == len(b) == 1:
+            x, y = fields(a[0]), fields(b[0])
+            res["pairs"].append({"mine": a[0].get("id"), "codex": b[0].get("id"),
+                                 "differ": [k for k in x if x[k] != y[k]]})
+        else:
+            res["multi"].append({"mine": [g.get("id") for g in a], "codex": [g.get("id") for g in b]})
+    return res
+
+
+def _run_diff(ap, a, pdfs):
+    missing = [p for p in pdfs.values() if not Path(p).is_file()]
+    if missing:
+        ap.error(f"--pdf 파일이 없음: {', '.join(missing)}")
+    try:
+        mine = ds_ref.guidelines(a.ds_dir)
+        codex = ds_ref._load(a.codex)
+    except READ_ERRORS as e:
+        ap.error(f"지침을 읽을 수 없음: {e}")
+    codex = codex.get("guidelines") if isinstance(codex, dict) else None
+    if not (isinstance(codex, list) and all(isinstance(g, dict) for g in codex)):
+        ap.error(f"{a.codex}: {{guidelines: [매핑, ...]}} 형식이 아님")
+    res = diff(mine, codex, lambda doc, page: ds_figure.text(pdfs[doc], page))
+    out = json.dumps(res, ensure_ascii=False, indent=1)
+    if a.out:
+        a.out.write_text(out, encoding="utf-8")
+    else:
+        print(out)
+    differ = any(p["differ"] for p in res["pairs"])
+    return 1 if differ or any(res[k] for k in ("multi", "only_mine", "only_codex", "unlocated")) else 0
+
+
 def main(argv=None):
     sys.stdout.reconfigure(encoding="utf-8")
     sys.stderr.reconfigure(encoding="utf-8")
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     sub = ap.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("lint", help="guide.yaml 검사")
-    s.add_argument("ds_dir", type=Path)
-    s.add_argument("--pdf", action="append", default=[], metavar="ID=PDF")
+    c = sub.add_parser("diff", help="Codex 지침 목록과 원문 위치로 대조")
+    for x in (s, c):
+        x.add_argument("ds_dir", type=Path)
+        if x is c:
+            x.add_argument("codex", type=Path)
+        x.add_argument("--pdf", action="append", default=[], metavar="ID=PDF")
+    c.add_argument("-o", "--out", type=Path)
     a = ap.parse_args(argv)
     pdfs = dict(x.split("=", 1) for x in a.pdf if "=" in x)
     if len(pdfs) != len(a.pdf):
@@ -167,6 +246,8 @@ def main(argv=None):
     if not a.ds_dir.is_dir():
         print(f"폴더가 아님: {a.ds_dir}")
         return 2
+    if a.cmd == "diff":
+        return _run_diff(ap, a, pdfs)
     problems, warnings = lint(a.ds_dir, pdfs)
     print("\n".join(problems) if problems else "문제 없음")
     for w in warnings:

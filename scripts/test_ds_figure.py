@@ -494,6 +494,47 @@ class TablesTest(unittest.TestCase):
             self.assertEqual(rc, 1)
             self.assertIn("쪽 번호 범위 밖", out)
 
+    def _bookmarked(self, toc):
+        _grid_pdf(self.dir / "b0.pdf", [{"lines": ["x"]}] * 4)
+        doc = pymupdf.open(self.dir / "b0.pdf")
+        doc.set_toc(toc)
+        doc.save(str(self.dir / "b.pdf"))
+        doc.close()
+        return d.outline(self.dir / "b.pdf")
+
+    def test_outline_bookmarks(self):
+        got = self._bookmarked([[1, "Features", 1], [1, "Layout", 2], [2, "Layout Guidelines", 2],
+                                [1, "No Target", -1], [1, "Package", 4]])
+        self.assertEqual(got["source"], "bookmarks")
+        self.assertEqual([(s["title"], s["level"], s["page"], s["end"]) for s in got["sections"]],
+                         [("Features", 1, 1, 1), ("Layout", 1, 2, 2), ("Layout Guidelines", 2, 2, 3), ("Package", 1, 4, 4)])
+
+    def test_outline_toc_page(self):
+        toc = ["1 Features........1", "2 Pins ........ 2", "3 Specs ........ 2", "10 Layout ........ 3",
+               "10.1 Layout Guidelines ........ 3", "11 Gone ........ 99"]
+        _grid_pdf(self.dir / "c.pdf", [{"lines": toc}, {"lines": ["x"]}, {"lines": ["y"]}])
+        got = d.outline(self.dir / "c.pdf")
+        self.assertEqual(got["source"], "toc")
+        self.assertEqual(got["sections"][-1], {"title": "10.1 Layout Guidelines", "level": 2, "page": 3, "end": 3})
+        self.assertEqual(len(got["sections"]), 5)
+
+    def test_outline_font_headings(self):
+        body = [(50, 300 + 12 * i, f"{i} ordinary body text line of the datasheet") for i in range(10)]
+        _grid_pdf(self.dir / "f.pdf", [{"lines": ["10 Layout"], "words": body},
+                                       {"lines": ["10.1 Layout Guidelines"], "words": body}, {"words": body, "grid": GRID}])
+        got = d.outline(self.dir / "f.pdf")
+        self.assertEqual(got, {"source": "font", "sections": [{"title": "10 Layout", "level": 1, "page": 1, "end": 1},
+                                                              {"title": "10.1 Layout Guidelines", "level": 2, "page": 2, "end": 3}]})
+
+    def test_outline_scanned_pdf_is_none(self):
+        doc = pymupdf.open()
+        doc.new_page()
+        doc.save(str(self.dir / "s.pdf"))
+        doc.close()
+        self.assertEqual(d.outline(self.dir / "s.pdf"), {"source": "none", "sections": []})
+        rc, out = _run("outline", str(self.dir / "s.pdf"))
+        self.assertEqual((rc, yaml.safe_load(out)), (0, {"source": "none", "sections": []}))
+
     def test_scanned_pdf_is_error(self):
         doc = pymupdf.open()
         doc.new_page()

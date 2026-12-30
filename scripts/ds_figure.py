@@ -9,6 +9,7 @@
   diff   <compare.yaml> <codex_compare.yaml>    Codex 독립 추출과 칸마다 대조 → diff.json
   html   <compare.yaml> <out.html>              비교표 HTML (verify·diff 결과 필요)
   tables <pdf> <page>                           그 쪽의 표를 줄·칸 글자로 출력 (없으면 종료 1, text로 읽을 것)
+  outline <pdf>                                 문서의 절 목록을 YAML로 (책갈피 → 목차 쪽 → 제목 글꼴, 없으면 source: none)
   extract <pdf> [<out.tables.yaml>]             표준 절(절대 최대 정격 등)의 표를 한 번에 YAML로 (없으면 표준 출력)
 
 알려진 한계: 값 앞의 각주 숫자, 세로로 합쳐진 칸(값이 첫 줄에만 나옴), PDF 글자 층 자체의 글리프 오류(°C가 NC 등)는 도구가 못 고친다.
@@ -444,6 +445,54 @@ def extract(pdf) -> dict:
             "not_found": [t for t in STD_SECTIONS if t not in {s["title"] for s in secs}]}
 
 
+# ---- 절 목록: outline ----
+
+TOC_LINE = re.compile(r"^(.*?[^.\s…])\s*(?:(?:\.\s*){3,}|…+)\s*(\d+)$")
+HEAD_NUM = re.compile(r"^(\d+(?:\.\d+)*)\.?\s+\S")
+
+
+def _level(title) -> int:
+    m = HEAD_NUM.match(title)
+    return m[1].count(".") + 1 if m else 1
+
+
+def _toc_heads(doc) -> list[tuple]:
+    """앞 5쪽의 '제목 …… 쪽번호' 줄 (5줄 이상일 때만 목차로 본다)."""
+    # shortcut: 인쇄 쪽 번호를 PDF 쪽 번호로 본다. 표지 때문에 어긋나는 문서가 나오면 get_label로 맞춘다
+    got = [TOC_LINE.match(ln.strip()) for i in range(min(5, len(doc))) for ln in doc[i].get_text().splitlines()]
+    got = [(_level(m[1]), m[1], int(m[2])) for m in got if m]
+    return got if len(got) >= 5 else []
+
+
+def _font_heads(doc) -> list[tuple]:
+    """본문 글꼴(글자 수 최빈 크기)보다 크고 번호로 시작하는 줄."""
+    sizes, lines = {}, []
+    for i, pg in enumerate(doc):
+        for b in pg.get_text("dict")["blocks"]:
+            for ln in b.get("lines", []):
+                for sp in ln["spans"]:
+                    k = round(sp["size"], 1)
+                    sizes[k] = sizes.get(k, 0) + len(sp["text"].strip())
+                txt = "".join(sp["text"] for sp in ln["spans"]).strip()
+                if HEAD_NUM.match(txt):
+                    lines.append((max(round(sp["size"], 1) for sp in ln["spans"]), txt, i + 1))
+    body = max(sizes, key=sizes.get, default=0)
+    return [(_level(t), t, n) for size, t, n in lines if size > body]
+
+
+def outline(pdf) -> dict:
+    """문서의 절 목록. page·end는 1부터 세는 쪽(끝 포함). 글자 없는 PDF는 오류가 아니라 source: none."""
+    doc = _pymupdf().open(pdf)
+    for source, find_heads in (("bookmarks", lambda d: d.get_toc()), ("toc", _toc_heads), ("font", _font_heads)):
+        # 대상이 없거나 문서 밖을 가리키는 항목은 버린다
+        heads = sorted(((lv, t.strip(), n) for lv, t, n in find_heads(doc) if 1 <= n <= len(doc)), key=lambda h: h[2])
+        if len(heads) >= 2:
+            ends = [max(n, nxt - 1) for (_, _, n), (_, _, nxt) in zip(heads, heads[1:])] + [len(doc)]
+            return {"source": source, "sections": [{"title": t, "level": lv, "page": n, "end": e}
+                                                   for (lv, t, n), e in zip(heads, ends)]}
+    return {"source": "none", "sections": []}
+
+
 # ---- compare.yaml ----
 
 def load(path) -> dict:
@@ -876,6 +925,8 @@ def main(argv) -> int:
                 if x.get("unreliable"):
                     print(f"# 주의: 이 표의 열 배치를 믿을 수 없음 ({x['reason']}) — page·crop 그림으로 열을 확인")
                 print("\n".join(" | ".join(r) for r in x["rows"]))
+        elif cmd == "outline" and len(a) == 1:
+            print(yaml.safe_dump(outline(a[0]), allow_unicode=True, sort_keys=False, width=1000), end="")
         elif cmd == "extract" and len(a) in (1, 2):
             out = _out(a[1]) if len(a) == 2 else None
             r = extract(a[0])

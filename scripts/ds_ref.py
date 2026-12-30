@@ -373,8 +373,8 @@ def _pdf_problems(docs, pdfs, quotes, out, where="ref"):
             out.append(f"--pdf {did}: documents에 없는 문서")
         elif not Path(path).is_file():
             out.append(f"--pdf {did}: 파일이 없음: {path}")
-        elif str(docs[did].get("sha256", "")).lower() != hashlib.sha256(Path(path).read_bytes()).hexdigest():
-            out.append(f"{where}: {did}의 sha256이 PDF 파일과 다름")
+        elif str(docs[did].get("sha256", "")).lower() != (sha := hashlib.sha256(Path(path).read_bytes()).hexdigest()):
+            out.append(f"{where}: {did}의 sha256이 PDF 파일과 다름 (PDF: {sha})")
     cache = {}
     for tag, doc, page, quote, nums in quotes:
         if doc not in pdfs or not Path(pdfs[doc]).is_file():

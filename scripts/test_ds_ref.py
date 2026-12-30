@@ -211,7 +211,7 @@ class LintTest(Base):
         self.has(self.lint_ref(mut(page=2), pdfs=pdfs), "읽을 수 없음")
         self.has(self.lint_ref(mut(quote="made up requirement"), pdfs=pdfs), "quote가")
         self.has(self.lint_ref(mut(quote="minimum effective capacitance of"), pdfs=pdfs), "수치가 quote에 없음")
-        self.has(self.lint_ref(lambda r: None, pdfs=pdfs), "sha256")
+        self.has(self.lint_ref(lambda r: None, pdfs=pdfs), f"(PDF: {hashlib.sha256(pdf.read_bytes()).hexdigest()})")
         st = {}
         self.assertEqual(self.lint_ref(lambda r: None, stats=st), [])
         self.assertEqual(st["unverified"], 3)  # 부품 1, 핀 1, 지침 1

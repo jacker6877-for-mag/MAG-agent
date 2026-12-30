@@ -15,7 +15,7 @@
 알려진 한계: 값 앞의 각주 숫자, 세로로 합쳐진 칸(값이 첫 줄에만 나옴), PDF 글자 층 자체의 글리프 오류(°C가 NC 등)는 도구가 못 고친다.
 
 쓰기 경로는 projects/<p>/02-PCB/_temp/ 아래, projects/<p>/02-PCB/05-Datasheet/compare_*.html,
-projects/<p>/02-PCB/05-Datasheet/<부품 폴더>/<이름>.tables.yaml만 허용한다.
+projects/<p>/02-PCB/05-Datasheet/<부품 폴더>/의 <이름>.tables.yaml·새 <이름>.pdf·figures/<이름>.png만 허용한다.
 """
 import base64
 import hashlib
@@ -37,7 +37,7 @@ KINDS = ("min", "typ", "max")
 # ---- 경로·입력 ----
 
 def _out_ok(p: Path) -> bool:
-    """쓰기 허용 경로: projects/*/02-PCB/_temp/**, 05-Datasheet/compare_*.html, 05-Datasheet/<부품 폴더>/*.tables.yaml."""
+    """쓰기 허용 경로: projects/*/02-PCB/_temp/**, 05-Datasheet/compare_*.html, 05-Datasheet/<부품 폴더>/의 *.tables.yaml·새 *.pdf·figures/*.png."""
     p = p.resolve()
     roots = [REPO]
     if REPO.parent.name == "worktrees" and REPO.parents[1].name == ".claude":
@@ -53,7 +53,8 @@ def _out_ok(p: Path) -> bool:
     if len(rel) < 4 or rel[1] != "02-PCB" or ".." in rel:
         return False
     return (rel[2] == "_temp" or (rel[2] == "05-Datasheet" and len(rel) == 4 and re.fullmatch(r"compare_[\w-]+\.html", rel[3]))
-            or (rel[2] == "05-Datasheet" and len(rel) == 5 and rel[4].endswith(".tables.yaml")))
+            or (rel[2] == "05-Datasheet" and len(rel) == 5 and (rel[4].endswith(".tables.yaml") or (rel[4].endswith(".pdf") and not p.exists())))
+            or (rel[2] == "05-Datasheet" and len(rel) == 6 and rel[4] == "figures" and rel[5].endswith(".png")))
 
 
 def _out(path) -> Path:

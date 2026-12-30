@@ -8,6 +8,7 @@ import sys
 import tempfile
 import unittest
 import uuid
+from unittest import mock
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
@@ -148,6 +149,17 @@ class PureTest(unittest.TestCase):
         self.assertFalse(d._out_ok(P / "04-Project" / "x.html"))
         self.assertFalse(d._out_ok(d.REPO / "scripts" / "x.py"))
         self.assertFalse(d._out_ok(P / "_temp" / ".." / ".." / ".." / ".." / "scripts" / "x.py"))
+
+    def test_out_ok_part_folder(self):  # guide가 받은 문서와 배치 예 그림 (설계 2026-12-29 5.1·5.3-4)
+        with tempfile.TemporaryDirectory() as t, mock.patch.object(d, "REPO", Path(t)):
+            part = Path(t) / "projects" / "p" / "02-PCB" / "05-Datasheet" / "M1"
+            (part / "figures").mkdir(parents=True)
+            (part / "old.pdf").write_bytes(b"%PDF")
+            self.assertTrue(d._out_ok(part / "figures" / "fig_layout.png"))
+            self.assertTrue(d._out_ok(part / "an1.pdf"))
+            self.assertFalse(d._out_ok(part / "old.pdf"))   # 있는 문서는 덮어쓰지 않는다
+            self.assertFalse(d._out_ok(part / "figures" / "x.yaml"))
+            self.assertFalse(d._out_ok(part / "x.png"))
 
 
 @unittest.skipIf(pymupdf is None, "PyMuPDF 없음")

@@ -1,50 +1,41 @@
-<div align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/mag-logo-on-dark.svg">
+  <img src="docs/brand/mag-logo-on-light.svg" alt="MAG" height="48">
+</picture>
 
 # MAG-agent
 
-**A team of Claude Code agents that takes a hardware idea to an enclosure, a schematic and a routed PCB, and must show a datasheet page for every number it uses.**
+**Your idea + a team of Claude Code agents = a case, a schematic and a routed PCB.**<br>
+Each agent attaches to one request board, and each number it uses must show a datasheet page.
 
-**English** · [한국어](README.ko.md)
+[![License: MIT](https://img.shields.io/badge/License-MIT-555B65?labelColor=%231E2023)](LICENSE) ![Runs on Claude Code](https://img.shields.io/badge/runs%20on-Claude%20Code-555B65?labelColor=%231E2023) ![Platform: Windows](https://img.shields.io/badge/platform-Windows-555B65?labelColor=%231E2023)
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-![Runs on Claude Code](https://img.shields.io/badge/runs%20on-Claude%20Code-d97757)
-![KiCad 10](https://img.shields.io/badge/KiCad-10-314cb0)
-![Fusion 360](https://img.shields.io/badge/Fusion-360-f37021)
-![Python 3.13](https://img.shields.io/badge/Python-3.13-3776ab)
-![Platform: Windows](https://img.shields.io/badge/platform-Windows-0078d6)
+<p>
+<picture>
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/images/route-phone-dark.png">
+  <source media="(max-width: 600px)" srcset="docs/images/route-phone-light.png">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/flow-dark.svg">
+  <img src="docs/images/flow-light.svg" alt="You talk to the requirements interview, which writes spec.yaml. The main supervisor posts work to the Agent Bus, a request board made of files. The parts, mech, sch, sch-verify, pcb and pcb-verify agents take requests from the bus. Approval cards come back to you, and a read-only dashboard shows the bus. BOM and firmware agents are not built yet. On a narrow screen the same route is drawn top to bottom, with the case, the schematic and the board of a test product next to the agent that made each." width="860">
+</picture>
+</p>
 
-<img src="docs/images/hero.png" alt="Exploded case, routed PCB and part of the power schematic of a test product" width="900">
-
-<sub>A test product made with it: the case, the routed board and part of the power schematic.</sub>
-
-</div>
+[Quick start](#quick-start) · [What it does](#what-it-does) · [Agents](#agents) · [Limits](#limits) · [한국어](README.ko.md)
 
 You describe a product. A requirements agent interviews you and writes a spec. A supervisor splits the work, and specialist agents pick parts, design the case, draw the schematic and lay out the board. Separate verifier agents then check the schematic and the PCB against the datasheets, and a script refuses any result that has a value without a source.
 
-```mermaid
-flowchart LR
-    U([You]) --> R["Requirements interview<br/>spec.yaml"]
-    R --> M["Main supervisor<br/>plan, gates, watch"]
-    M --> B{{"Agent Bus<br/>request board made of files"}}
-    B <--> P[parts]
-    B <--> ME[mech]
-    B <--> S[sch]
-    B <--> SV[sch-verify]
-    B <--> PC[pcb]
-    B <--> PV[pcb-verify]
-    B -. "approval cards" .-> U
-    B --> D["Dashboard<br/>read-only"]
-```
+<img src="docs/images/hero.png" alt="Exploded case, routed PCB and part of the power schematic of a test product" width="860">
+
+<sub>A test product made with it: the case, the routed board and part of the power schematic.</sub>
 
 ## What it does
 
-- **Requirements to spec.** `/requirements-interview` asks about the product and writes `spec.yaml`. A contract checker (`scripts/check_spec_contract.py`) rejects a spec with missing fields before any design starts.
-- **Part selection with evidence.** The `parts` agent searches for candidates, reads the datasheets and gives each part a verdict. Claude and Codex search separately and the results are compared. You approve key parts from a comparison page where each value links to its datasheet page.
-- **Enclosure.** The `mech` agent builds the case in Fusion 360 or SolidCraft (chosen per project in the spec, `mechanical.cad_tool`) from the designer's own rules (wall thickness, screw bosses, USB opening, assembly order), measures it, and checks it against the real PCB for interference.
-- **Schematic.** The `sch` agent places reusable, already-reviewed circuit blocks (13 so far: charger, LDO rail, ESP32-S3, audio codec and others) into KiCad, then runs ERC, rule checks and ngspice.
-- **PCB.** The `pcb` agent places parts, routes power and critical nets first, autoroutes the rest and adds ground vias and pours.
-- **Independent verification.** `sch-verify` and `pcb-verify` can only read the KiCad files. They compare pins, ratings, land patterns and manufacturing limits with the datasheets and write a verdict file.
-- **Watching the run.** A loop with no model in it (`scripts/watch.py`) computes progress and delay every 30 seconds. A read-only web dashboard shows agents, requests, results, the schematic and PCB side by side, and STEP files in 3D.
+1. **Interview → spec.** `/requirements-interview` asks about the product and writes `spec.yaml`. A contract checker (`scripts/check_spec_contract.py`) rejects a spec with missing fields before any design starts.
+2. **Spec → approved parts.** The `parts` agent searches for candidates, reads the datasheets and gives each part a verdict. Claude and Codex search separately and the results are compared. You approve key parts from a comparison page where each value links to its datasheet page.
+3. **Parts + the designer's rules → case.** The `mech` agent builds the case in Fusion 360 or SolidCraft (chosen per project in the spec, `mechanical.cad_tool`). The rules cover wall thickness, screw bosses, USB opening and assembly order. The agent measures the case and checks it against the real PCB for interference.
+4. **Parts + circuit blocks → schematic.** The `sch` agent places reusable, already-reviewed blocks (13 so far: charger, LDO rail, ESP32-S3, audio codec and others) into KiCad, then runs ERC, rule checks and ngspice.
+5. **Schematic → routed PCB.** The `pcb` agent places parts, routes power and critical nets first, autoroutes the rest and adds ground vias and pours.
+6. **KiCad files + datasheets → verdict.** `sch-verify` and `pcb-verify` can only read the KiCad files. They compare pins, ratings, land patterns and manufacturing limits with the datasheets and write a verdict file.
+7. **Bus → dashboard.** A loop with no model in it (`scripts/watch.py`) computes progress and delay every 30 seconds. A read-only web dashboard shows agents, requests, results, the schematic and PCB side by side, and STEP files in 3D.
 
 ## How it works
 
@@ -65,6 +56,8 @@ flowchart LR
 
 ## Agents
 
+**On the bus now**
+
 | Agent | Job | Status |
 |---|---|---|
 | requirements | Interview, then `spec.yaml` | Done |
@@ -75,7 +68,8 @@ flowchart LR
 | sch-verify | Checks the schematic against datasheets | Done |
 | pcb | Placement and routing in KiCad | Used on a test board. Unattended routing through the bus is not verified yet |
 | pcb-verify | Checks the board against process limits and datasheets | Done |
-| BOM, firmware | | Not built yet |
+
+**Open slots:** BOM and firmware. These agents are not built yet.
 
 The agents have been run on one test product so far: an ESP32-S3 board with a Li-Po charger and an audio codec, on a round PCB in a 3D-printed case.
 
@@ -172,12 +166,13 @@ python scripts/watch.py run
 
 ## Limits
 
+> **No board designed by these agents has been manufactured and measured yet.** Treat the output as a reviewed draft and check it yourself before you order anything. The agents never place orders.
+
 - Windows only so far. Paths, file locks and the Fusion 360 runner assume it.
 - The agent definitions, rules and most documents are written in Korean. The agents work in Korean.
 - The L2 rules are one designer's preferences. Read `rules/` and change them to yours.
 - Manufacturing limits are JLCPCB's.
 - BOM and firmware agents do not exist yet. The supervisor holds their work.
-- No board designed by these agents has been manufactured and measured yet. Treat the output as a reviewed draft and check it yourself before you order anything. The agents never place orders.
 
 ## Documentation
 
@@ -211,4 +206,4 @@ Issues and pull requests are welcome, in English or Korean. Good first contribut
 
 [MIT](LICENSE). Datasheet excerpts, part models and KiCad-derived files keep their owners' terms. See [NOTICE.md](NOTICE.md).
 
-If this project is useful to you, a star helps other hardware people find it.
+If this project is useful to you, [a star](https://github.com/jacker6877-for-mag/MAG-agent) helps other hardware people find it.

@@ -1,50 +1,41 @@
-<div align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/mag-logo-on-dark.svg">
+  <img src="docs/brand/mag-logo-on-light.svg" alt="MAG" height="48">
+</picture>
 
 # MAG-agent
 
-**하드웨어 아이디어를 케이스, 회로도, 배선이 끝난 PCB까지 만드는 Claude Code 에이전트 팀. 쓰는 수치마다 데이터시트 쪽 번호를 대야 합니다.**
+**아이디어 + Claude Code 에이전트 팀 = 케이스, 회로도, 배선이 끝난 PCB.**<br>
+에이전트는 모두 요청 게시판 하나에 붙고, 쓰는 수치마다 데이터시트 쪽 번호를 대야 합니다.
 
-[English](README.md) · **한국어**
+[![License: MIT](https://img.shields.io/badge/License-MIT-555B65?labelColor=%231E2023)](LICENSE) ![Runs on Claude Code](https://img.shields.io/badge/runs%20on-Claude%20Code-555B65?labelColor=%231E2023) ![Platform: Windows](https://img.shields.io/badge/platform-Windows-555B65?labelColor=%231E2023)
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
-![Runs on Claude Code](https://img.shields.io/badge/runs%20on-Claude%20Code-d97757)
-![KiCad 10](https://img.shields.io/badge/KiCad-10-314cb0)
-![Fusion 360](https://img.shields.io/badge/Fusion-360-f37021)
-![Python 3.13](https://img.shields.io/badge/Python-3.13-3776ab)
-![Platform: Windows](https://img.shields.io/badge/platform-Windows-0078d6)
+<p>
+<picture>
+  <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/images/route-phone-ko-dark.png">
+  <source media="(max-width: 600px)" srcset="docs/images/route-phone-ko-light.png">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/images/flow-ko-dark.svg">
+  <img src="docs/images/flow-ko-light.svg" alt="사용자가 요구사항 인터뷰에 답하면 spec.yaml이 만들어집니다. 메인 감독이 파일로 된 요청 게시판 Agent Bus에 일을 올리고, parts, mech, sch, sch-verify, pcb, pcb-verify 에이전트가 게시판에서 요청을 가져갑니다. 승인 카드는 사용자에게 돌아오고, 읽기 전용 대시보드가 게시판을 보여 줍니다. BOM과 펌웨어 에이전트는 아직 없습니다. 좁은 화면에서는 같은 경로를 위에서 아래로 그리고, 시험 제품의 케이스, 회로도, 보드를 그것을 만든 에이전트 옆에 붙였습니다." width="860">
+</picture>
+</p>
 
-<img src="docs/images/hero.png" alt="시험 제품의 케이스 분해도, 배선을 마친 PCB, 전원 회로도 일부" width="900">
-
-<sub>이 하네스로 만든 시험 제품: 케이스 분해도, 배선을 마친 PCB, 전원 회로도 일부.</sub>
-
-</div>
+[빠른 시작](#빠른-시작) · [하는 일](#하는-일) · [에이전트](#에이전트) · [한계](#한계) · [English](README.md)
 
 제품을 설명하면 요구사항 에이전트가 인터뷰해서 명세서를 씁니다. 감독 에이전트가 일을 나누고, 담당 에이전트들이 부품을 고르고 케이스를 설계하고 회로도를 그리고 보드를 배치·배선합니다. 그 뒤 별도의 검증 에이전트가 회로도와 PCB를 데이터시트와 대조하고, 출처 없는 값이 든 결과는 스크립트가 받지 않습니다.
 
-```mermaid
-flowchart LR
-    U([사용자]) --> R["요구사항 인터뷰<br/>spec.yaml"]
-    R --> M["메인 감독<br/>계획, 게이트, 감시"]
-    M --> B{{"Agent Bus<br/>파일로 된 요청 게시판"}}
-    B <--> P[parts]
-    B <--> ME[mech]
-    B <--> S[sch]
-    B <--> SV[sch-verify]
-    B <--> PC[pcb]
-    B <--> PV[pcb-verify]
-    B -. "승인 카드" .-> U
-    B --> D["대시보드<br/>읽기 전용"]
-```
+<img src="docs/images/hero.png" alt="시험 제품의 케이스 분해도, 배선을 마친 PCB, 전원 회로도 일부" width="860">
+
+<sub>이 하네스로 만든 시험 제품: 케이스 분해도, 배선을 마친 PCB, 전원 회로도 일부.</sub>
 
 ## 하는 일
 
-- **요구사항 → 명세서.** `/requirements-interview`가 제품에 대해 묻고 `spec.yaml`을 씁니다. 계약 검사기(`scripts/check_spec_contract.py`)가 빠진 항목이 있는 명세서를 설계 전에 돌려보냅니다.
-- **근거가 붙은 부품 선정.** `parts` 에이전트가 후보를 찾고 데이터시트를 읽어 부품마다 판정을 냅니다. Claude와 Codex가 따로 찾고 결과를 비교합니다. 핵심 부품은 사용자가 비교표에서 승인하며, 표의 값마다 데이터시트의 해당 쪽으로 가는 링크가 있습니다.
-- **케이스.** `mech` 에이전트가 설계자의 규칙(벽 두께, 나사 보스, USB 구멍, 조립 순서)으로 Fusion 360 또는 SolidCraft(프로젝트 spec의 `mechanical.cad_tool`로 선택)에서 케이스를 만들고, 치수를 재고, 실제 PCB와 간섭을 검사합니다.
-- **회로도.** `sch` 에이전트가 검토를 마친 회로 블록(지금 13개: 충전기, LDO 전원, ESP32-S3, 오디오 코덱 등)을 KiCad에 배치하고 ERC, 규칙 검사, ngspice를 돌립니다.
-- **PCB.** `pcb` 에이전트가 부품을 배치하고, 전원과 중요 넷을 먼저 배선하고, 나머지를 자동 배선한 뒤 GND 비아와 Pour를 넣습니다.
-- **독립 검증.** `sch-verify`와 `pcb-verify`는 KiCad 파일을 읽기만 합니다. 핀, 정격, 랜드 패턴, 제조 한계를 데이터시트와 대조해 판정 파일을 씁니다.
-- **실행 감시.** 모델을 쓰지 않는 루프(`scripts/watch.py`)가 30초마다 진행률과 지연을 계산합니다. 읽기 전용 웹 대시보드가 에이전트, 요청, 결과, 회로도와 PCB 나란히 보기, STEP 3D 보기를 보여 줍니다.
+1. **인터뷰 → 명세서.** `/requirements-interview`가 제품에 대해 묻고 `spec.yaml`을 씁니다. 계약 검사기(`scripts/check_spec_contract.py`)가 빠진 항목이 있는 명세서를 설계 전에 돌려보냅니다.
+2. **명세서 → 승인된 부품.** `parts` 에이전트가 후보를 찾고 데이터시트를 읽어 부품마다 판정을 냅니다. Claude와 Codex가 따로 찾고 결과를 비교합니다. 핵심 부품은 사용자가 비교표에서 승인하며, 표의 값마다 데이터시트의 해당 쪽으로 가는 링크가 있습니다.
+3. **부품 + 설계자의 규칙 → 케이스.** `mech` 에이전트가 설계자의 규칙(벽 두께, 나사 보스, USB 구멍, 조립 순서)으로 Fusion 360 또는 SolidCraft(프로젝트 spec의 `mechanical.cad_tool`로 선택)에서 케이스를 만들고, 치수를 재고, 실제 PCB와 간섭을 검사합니다.
+4. **부품 + 회로 블록 → 회로도.** `sch` 에이전트가 검토를 마친 회로 블록(지금 13개: 충전기, LDO 전원, ESP32-S3, 오디오 코덱 등)을 KiCad에 배치하고 ERC, 규칙 검사, ngspice를 돌립니다.
+5. **회로도 → 배선된 PCB.** `pcb` 에이전트가 부품을 배치하고, 전원과 중요 넷을 먼저 배선하고, 나머지를 자동 배선한 뒤 GND 비아와 Pour를 넣습니다.
+6. **KiCad 파일 + 데이터시트 → 판정.** `sch-verify`와 `pcb-verify`는 KiCad 파일을 읽기만 합니다. 핀, 정격, 랜드 패턴, 제조 한계를 데이터시트와 대조해 판정 파일을 씁니다.
+7. **게시판 → 대시보드.** 모델을 쓰지 않는 루프(`scripts/watch.py`)가 30초마다 진행률과 지연을 계산합니다. 읽기 전용 웹 대시보드가 에이전트, 요청, 결과, 회로도와 PCB 나란히 보기, STEP 3D 보기를 보여 줍니다.
 
 ## 동작 방식
 
@@ -65,6 +56,8 @@ flowchart LR
 
 ## 에이전트
 
+**지금 게시판에 붙은 에이전트**
+
 | 에이전트 | 하는 일 | 상태 |
 |---|---|---|
 | requirements | 인터뷰 → `spec.yaml` | 완료 |
@@ -75,7 +68,8 @@ flowchart LR
 | sch-verify | 회로도를 데이터시트와 대조 | 완료 |
 | pcb | KiCad 배치·배선 | 시험 보드에 사용. 게시판을 통한 무인 배선은 확인 전 |
 | pcb-verify | 보드를 공정 한계·데이터시트와 대조 | 완료 |
-| BOM, 펌웨어 | | 아직 없음 |
+
+**빈자리:** BOM과 펌웨어. 이 에이전트들은 아직 없습니다.
 
 지금까지 시험 제품 하나에 돌려 봤습니다. ESP32-S3, Li-Po 충전기, 오디오 코덱이 올라간 원형 PCB와 3D 프린터로 뽑는 케이스입니다.
 
@@ -172,12 +166,13 @@ python scripts/watch.py run
 
 ## 한계
 
+> **이 에이전트들이 설계한 보드를 실제로 제작해 측정한 적은 아직 없습니다.** 결과는 검토를 거친 초안으로 보고, 주문 전에 직접 확인하세요. 에이전트는 주문을 하지 않습니다.
+
 - 지금은 Windows 전용입니다. 경로, 파일 잠금, Fusion 360 실행기가 Windows를 전제로 합니다.
 - 에이전트 정의, 규칙, 문서 대부분이 한국어입니다. 에이전트도 한국어로 일합니다.
 - L2 규칙은 설계자 한 사람의 기준입니다. `rules/`를 읽고 자기 기준으로 바꿔 쓰세요.
 - 제조 한계는 JLCPCB 기준입니다.
 - BOM·펌웨어 에이전트는 아직 없습니다. 그 일은 감독이 보류해 둡니다.
-- 이 에이전트들이 설계한 보드를 실제로 제작해 측정한 적은 아직 없습니다. 결과는 검토를 거친 초안으로 보고, 주문 전에 직접 확인하세요. 에이전트는 주문을 하지 않습니다.
 
 ## 문서
 
@@ -211,4 +206,4 @@ python scripts/watch.py run
 
 [MIT](LICENSE). 데이터시트 발췌, 부품 모델, KiCad에서 가져온 파일은 원 소유자의 조건을 따릅니다. [NOTICE.md](NOTICE.md)를 보세요.
 
-이 프로젝트가 쓸모 있었다면 스타를 눌러 주세요. 다른 하드웨어 개발자가 찾는 데 도움이 됩니다.
+이 프로젝트가 쓸모 있었다면 [스타](https://github.com/jacker6877-for-mag/MAG-agent)를 눌러 주세요. 다른 하드웨어 개발자가 찾는 데 도움이 됩니다.

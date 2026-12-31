@@ -1,0 +1,71 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="860" height="374" viewBox="0 0 860 374" role="img" aria-label="How agents, the request board and approvals connect">
+<rect width="860" height="374" rx="12" fill="#f2f3f5"/>
+<path d="M32 24H132a8 8 0 0 1 8 8V84a8 8 0 0 1 -8 8H32a8 8 0 0 1 -8 -8V32a8 8 0 0 1 8 -8z" fill="#ffffff"/>
+<path transform="translate(38 46.0) scale(1.0)" d="M12 4a4 4 0 1 1 0 8a4 4 0 1 1 0-8M4 21c0-4 3-6 8-6s8 2 8 6" fill="none" stroke="#1e2023" stroke-width="2" stroke-linejoin="round"/>
+<text x="74" y="63.0" font-family="'IBM Plex Sans KR','Noto Sans KR',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="14" font-weight="600" fill="#1e2023" text-anchor="start">You</text>
+<path d="M140 58H172" fill="none" stroke="#79808a" stroke-width="2" stroke-linejoin="round"/>
+<path d="M165 53L171 58L165 63" fill="none" stroke="#79808a" stroke-width="2" stroke-linejoin="round"/>
+<path d="M182 24H392a8 8 0 0 1 8 8V84a8 8 0 0 1 -8 8H182a8 8 0 0 1 -8 -8V32a8 8 0 0 1 8 -8z" fill="#ffffff"/>
+<path transform="translate(188 46.0) scale(1.0)" d="M5 3h14v18H5zM9 8h6M9 12h6M9 16h3" fill="none" stroke="#1e2023" stroke-width="2" stroke-linejoin="round"/>
+<text x="224" y="55.0" font-family="'IBM Plex Sans KR','Noto Sans KR',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="14" font-weight="600" fill="#1e2023" text-anchor="start">Requirements interview</text>
+<text x="224" y="73.0" font-family="'IBM Plex Sans KR','Noto Sans KR',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="12.5" font-weight="400" fill="#555b65" text-anchor="start">writes spec.yaml</text>
+<path d="M400 58H434" fill="none" stroke="#79808a" stroke-width="2" stroke-linejoin="round"/>
+<path d="M427 53L433 58L427 63" fill="none" stroke="#79808a" stroke-width="2" stroke-linejoin="round"/>
+<path d="M444 24H612a8 8 0 0 1 8 8V84a8 8 0 0 1 -8 8H444a8 8 0 0 1 -8 -8V32a8 8 0 0 1 8 -8z" fill="#ffffff"/>
+<path transform="translate(450 46.0) scale(1.0)" d="M12 3v6M5 21v-6h14v6M12 9v6M9 3h6" fill="none" stroke="#1e2023" stroke-width="2" stroke-linejoin="round"/>
+<text x="486" y="55.0" font-family="'IBM Plex Sans KR','Noto Sans KR',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="14" font-weight="600" fill="#1e2023" text-anchor="start">Main supervisor</text>
+<text x="486" y="73.0" font-family="'IBM Plex Sans KR','Noto Sans KR',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="12.5" font-weight="400" fill="#555b65" text-anchor="start">plan, gates, watch</text>
+<path d="M528 92V146" fill="none" stroke="#79808a" stroke-width="2" stroke-linejoin="round"/>
+<path d="M523 139L528 145L533 139" fill="none" stroke="#79808a" stroke-width="2" stroke-linejoin="round"/>
+<path d="M696 24H828a8 8 0 0 1 8 8V84a8 8 0 0 1 -8 8H696a8 8 0 0 1 -8 -8V32a8 8 0 0 1 8 -8z" fill="#ffffff"/>
+<path transform="translate(702 46.0) scale(1.0)" d="M3 4h18v13H3zM8 21h8M8 13v-2M12 13V8M16 13v-3" fill="none" stroke="#1e2023" stroke-width="2" stroke-linejoin="round"/>
+<text x="738" y="55.0" font-family="'IBM Plex Sans KR','Noto Sans KR',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="14" font-weight="600" fill="#1e2023" text-anchor="start">Dashboard</text>
+<text x="738" y="73.0" font-family="'IBM Plex Sans KR','Noto Sans KR',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="12.5" font-weight="400" fill="#555b65" text-anchor="start">read-only</text>
+<path d="M762 148V95" fill="none" stroke="#79808a" stroke-width="2" stroke-linejoin="round"/>
+<path d="M757 101L762 95L767 101" fill="none" stroke="#79808a" stroke-width="2" stroke-linejoin="round"/>
+<path d="M88 148V96" fill="none" stroke="#e8552e" stroke-width="4" stroke-linejoin="round"/>
+<path d="M83 102L88 96L93 102" fill="none" stroke="#e8552e" stroke-width="4" stroke-linejoin="round"/>
+<text x="102" y="126" font-family="'IBM Plex Sans KR','Noto Sans KR',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="13" font-weight="600" fill="#b83a16" text-anchor="start">approval cards</text>
+<path d="M32 148H860a0 0 0 0 1 0 0V208a0 0 0 0 1 -0 0H24a0 0 0 0 1 -0 -0V156a8 8 0 0 1 8 -8z" fill="#e6e8eb"/>
+<text x="40" y="176" font-family="'IBM Plex Sans KR','Noto Sans KR',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="16" font-weight="600" fill="#1e2023" text-anchor="start">Agent Bus</text>
+<text x="40" y="196" font-family="'IBM Plex Sans KR','Noto Sans KR',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="13" font-weight="400" fill="#555b65" text-anchor="start">request board made of files</text>
+<text x="836" y="184" font-family="'IBM Plex Mono',ui-monospace,Consolas,Menlo,monospace" font-size="13" font-weight="500" fill="#1e2023" text-anchor="end">01-Open → 02-Claimed → 03-Waiting → 04-Closed</text>
+<path d="M24 210H125a0 0 0 0 1 0 0V350a0 0 0 0 1 -0 0H32a8 8 0 0 1 -8 -8V210a0 0 0 0 1 0 -0z" fill="#ffffff"/>
+<path transform="translate(38 228) scale(1.1666666666666667)" d="M6 6h12v12H6zM9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4" fill="none" stroke="#1e2023" stroke-width="2" stroke-linejoin="round"/>
+<text x="38" y="288" font-family="'IBM Plex Sans KR','Noto Sans KR',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="14" font-weight="600" fill="#1e2023" text-anchor="start">parts</text>
+<text x="38" y="314" font-family="'IBM Plex Sans KR','Noto Sans KR',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="13" font-weight="400" fill="#555b65" text-anchor="start">approved</text>
+<text x="38" y="332" font-family="'IBM Plex Sans KR','Noto Sans KR',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="13" font-weight="400" fill="#555b65" text-anchor="start">parts</text>
+<path d="M127 210H228a0 0 0 0 1 0 0V350a0 0 0 0 1 -0 0H127a0 0 0 0 1 -0 -0V210a0 0 0 0 1 0 -0z" fill="#ffffff"/>
+<path transform="translate(141 228) scale(1.1666666666666667)" d="M3 8l9-5 9 5v8l-9 5-9-5zM3 8l9 5 9-5M12 13v8" fill="none" stroke="#1e2023" stroke-width="2" stroke-linejoin="round"/>
+<text x="141" y="288" font-family="'IBM Plex Sans KR','Noto Sans KR',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="14" font-weight="600" fill="#1e2023" text-anchor="start">mech</text>
+<text x="141" y="314" font-family="'IBM Plex Sans KR','Noto Sans KR',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="13" font-weight="400" fill="#555b65" text-anchor="start">case</text>
+<text x="141" y="332" font-family="'IBM Plex Sans KR','Noto Sans KR',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="13" font-weight="400" fill="#555b65" text-anchor="start"></text>
+<path d="M230 210H331a0 0 0 0 1 0 0V350a0 0 0 0 1 -0 0H230a0 0 0 0 1 -0 -0V210a0 0 0 0 1 0 -0z" fill="#ffffff"/>
+<path transform="translate(244 228) scale(1.1666666666666667)" d="M2 12h4M18 12h4M6 4v16l12-8z" fill="none" stroke="#1e2023" stroke-width="2" stroke-linejoin="round"/>
+<text x="244" y="288" font-family="'IBM Plex Sans KR','Noto Sans KR',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="14" font-weight="600" fill="#1e2023" text-anchor="start">sch</text>
+<text x="244" y="314" font-family="'IBM Plex Sans KR','Noto Sans KR',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="13" font-weight="400" fill="#555b65" text-anchor="start">schematic</text>
+<text x="244" y="332" font-family="'IBM Plex Sans KR','Noto Sans KR',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="13" font-weight="400" fill="#555b65" text-anchor="start"></text>
+<path d="M333 210H434a0 0 0 0 1 0 0V350a0 0 0 0 1 -0 0H333a0 0 0 0 1 -0 -0V210a0 0 0 0 1 0 -0z" fill="#ffffff"/>
+<path transform="translate(347 228) scale(1.1666666666666667)" d="M5 3h14v18H5zM8 12l3 3 5-6" fill="none" stroke="#1e2023" stroke-width="2" stroke-linejoin="round"/>
+<text x="347" y="288" font-family="'IBM Plex Sans KR','Noto Sans KR',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="14" font-weight="600" fill="#1e2023" text-anchor="start">sch-verify</text>
+<text x="347" y="314" font-family="'IBM Plex Sans KR','Noto Sans KR',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="13" font-weight="400" fill="#555b65" text-anchor="start">checks the</text>
+<text x="347" y="332" font-family="'IBM Plex Sans KR','Noto Sans KR',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="13" font-weight="400" fill="#555b65" text-anchor="start">schematic</text>
+<path d="M436 210H537a0 0 0 0 1 0 0V350a0 0 0 0 1 -0 0H436a0 0 0 0 1 -0 -0V210a0 0 0 0 1 0 -0z" fill="#ffffff"/>
+<path transform="translate(450 228) scale(1.1666666666666667)" d="M3 3h18v18H3zM8 3v6l4 4v8M16 7v4" fill="none" stroke="#1e2023" stroke-width="2" stroke-linejoin="round"/>
+<text x="450" y="288" font-family="'IBM Plex Sans KR','Noto Sans KR',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="14" font-weight="600" fill="#1e2023" text-anchor="start">pcb</text>
+<text x="450" y="314" font-family="'IBM Plex Sans KR','Noto Sans KR',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="13" font-weight="400" fill="#555b65" text-anchor="start">routed PCB</text>
+<text x="450" y="332" font-family="'IBM Plex Sans KR','Noto Sans KR',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="13" font-weight="400" fill="#555b65" text-anchor="start"></text>
+<path d="M539 210H640a0 0 0 0 1 0 0V350a0 0 0 0 1 -0 0H539a0 0 0 0 1 -0 -0V210a0 0 0 0 1 0 -0z" fill="#ffffff"/>
+<path transform="translate(553 228) scale(1.1666666666666667)" d="M5 3h14v18H5zM8 12l3 3 5-6" fill="none" stroke="#1e2023" stroke-width="2" stroke-linejoin="round"/>
+<text x="553" y="288" font-family="'IBM Plex Sans KR','Noto Sans KR',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="14" font-weight="600" fill="#1e2023" text-anchor="start">pcb-verify</text>
+<text x="553" y="314" font-family="'IBM Plex Sans KR','Noto Sans KR',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="13" font-weight="400" fill="#555b65" text-anchor="start">checks the</text>
+<text x="553" y="332" font-family="'IBM Plex Sans KR','Noto Sans KR',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="13" font-weight="400" fill="#555b65" text-anchor="start">PCB</text>
+<path d="M642.5 210.5H742.5a0 0 0 0 1 0 0V349.5a0 0 0 0 1 -0 0H642.5a0 0 0 0 1 -0 -0V210.5a0 0 0 0 1 0 -0z" fill="#f2f3f5" stroke="#79808a" stroke-width="1" stroke-dasharray='5 4'/>
+<path transform="translate(656 228) scale(1.1666666666666667)" d="M4 6h16M4 12h16M4 18h10" fill="none" stroke="#555b65" stroke-width="2" stroke-linejoin="round"/>
+<text x="656" y="288" font-family="'IBM Plex Sans KR','Noto Sans KR',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="14" font-weight="600" fill="#555b65" text-anchor="start">BOM</text>
+<text x="656" y="314" font-family="'IBM Plex Sans KR','Noto Sans KR',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="13" font-weight="400" fill="#555b65" text-anchor="start">not built yet</text>
+<path d="M745.5 210.5H845.5a0 0 0 0 1 0 0V349.5a0 0 0 0 1 -0 0H745.5a0 0 0 0 1 -0 -0V210.5a0 0 0 0 1 0 -0z" fill="#f2f3f5" stroke="#79808a" stroke-width="1" stroke-dasharray='5 4'/>
+<path transform="translate(759 228) scale(1.1666666666666667)" d="M8 7l-5 5 5 5M16 7l5 5-5 5" fill="none" stroke="#555b65" stroke-width="2" stroke-linejoin="round"/>
+<text x="759" y="288" font-family="'IBM Plex Sans KR','Noto Sans KR',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="14" font-weight="600" fill="#555b65" text-anchor="start">firmware</text>
+<text x="759" y="314" font-family="'IBM Plex Sans KR','Noto Sans KR',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="13" font-weight="400" fill="#555b65" text-anchor="start">not built yet</text>
+</svg>

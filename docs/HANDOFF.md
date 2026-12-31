@@ -72,6 +72,12 @@
 - 12-29 옛 17번 SolidCraft 추가(`scripts/cad.py`, `docs/evaluations/2026-12-29_solidcraft-tool.md`), 전체 검토 발견 수정(실제 PCB 측정·부품 STEP 22개·컴포넌트별 STEP). 실제 C2 케이스 재현 같음(16개, 평가 문서 끝). 막힌 곳 10곳은 `shared/mech/solidcraft.md`·`detail.md`에 반영. 12-30 SolidCraft 0.76.0으로 확인(실행기 수정, 결과 같음), Fusion 열기·게시판 `mech.detail` 확인(평가 문서 끝). 12-30 `mech-core` → `master` 병합. 남은 한계: 보관 파일 끝
 - 12-29 대시보드 결과물 뷰어: STEP 3D(`view3d.js`, `solidcraft-cli`), 회로도·PCB 나란히 보기(`vieweda.js`, `kicad-cli` SVG·넷리스트). 시험 34개, interview-test 실물로 화면 확인. `dashboard-core` → `master` 병합
 - 12-30 대시보드 화면·뷰어: 화면 디자인을 스킬별 시안 비교에서 고른 C안으로 교체, `회로|나란히|PCB` 전환, PCB 넷 이름·핀 글자, 넷 강조(패드 포함, 앞면 주황빛 노랑·뒷면 하늘색, 회로도는 선·심볼·라벨 글자 자체), 접는 층 조절. 시험 34개. `dashboard-core` → `master` 병합. 구조를 바꾼 시안 3개+대표 아이콘은 사용자 선택 대기, 폴드 실물 확인 남음
+- 12-31 대시보드 MAG 브랜드 재디자인: MAG 디자인 시스템(zip)과 Notion 브랜드 문서로 스킬 4개×변형 3개 시안 12개를 만들어 비교, 사용자가 J안(왼쪽 기둥 `작업`·`흐름`·`git`, 결합식 탐색, `밝게 보기`)을 골라 `dashboard/static` 6개 파일에 반영. 시험 34개 통과. 남은 것: 폴드에서 왼쪽 기둥 배경이 본문보다 먼저 끊김, 뷰어 회로 쪽 바탕만 밝음, IBM Plex 글꼴·SVG 로고·파비콘 미탑재(내려받기·`server.py` 수정은 사용자 승인 필요), 실물 폴드·승인 대기 상태 미확인. PR #19에는 아직 push하지 않음.
+- 12-31 대시보드 J안 손질: ① 왼쪽 기둥 바탕을 `body`가 칠해 폴드에서 끊기지 않음 ② 회로도는 어두운 화면에서 밝기만 뒤집어 그림(`filter`, 밝게 보기에서는 종이 색 그대로) ③ 작업 내용·결과물 칸 아래 끝을 흐려 잘린 것처럼 보이지 않음 ④ IBM Plex Sans KR(400·500·600)·Mono(500) woff2를 `dashboard/static/fonts/`에 넣음(IBM 공식 npm 묶음 `@ibm/plex-sans-kr` 1.1.0·`@ibm/plex-mono` 2.5.0, OFL-1.1, `LICENSE.txt` 동봉). `server.py`가 `/fonts/*.woff2`를 로그인 없이 내준다(7일 캐시). 시험 34개 통과, 1440·906 폭 화면 확인. 남은 것: SVG 로고·파비콘 경로 없음, 어두운 회로도에서 넷 라벨 글자 강조(`darken`)와 밝게 보기 뷰어는 눌러 확인 안 함, 실물 폴드 미확인, PR #19에 push 안 함.
+- 12-31 대시보드 로그인 화면: 아래쪽 에이전트 목록(요구사항 + 부품 + …)을 지웠다(사용자 요청). `dashboard-core`, push 안 함.
+- 12-31 대시보드 git 화면: 가지마다 색을 달리했다(이름순 번호 × 황금각 색상, `master`는 글자색, 고르지 않은 가지는 회색). `app.js` `renderGit`, `style.css` `.hue`. `밝게 보기`는 눈으로 확인 안 함. `dashboard-core`, push 안 함.
+- 12-31 대시보드: PR #19는 병합돼 있어, `master`를 `dashboard-core`에 병합(충돌 없음)한 뒤 J안 반영·손질·로그인 목록 삭제·git 가지 색 4건을 새 PR로 올렸다. `master` 병합은 사용자 확인 뒤.
+- 01-01 `dashboard-core`를 `master`에 병합했다(로컬, 충돌 없음, 대시보드 시험 통과). 주 체크아웃은 `master`. 01-01 `master` push(`548f18b`, 위쪽 줄들의 "push 안 함"은 이것으로 모두 올라감), PR #20은 병합으로 닫혔다.
 
 - 12-29 공개용 README 두 판·MIT 라이선스·개인정보 치환(23개 파일), 관련 시험 통과
 - 12-29 Codex 라이선스 교차 검증(MIT 일치, `NOTICE.md` 4곳 보완), PC 전용 설정 정리(`GRAPHIFY_OUT`은 `.claude/settings.local.json`+`.worktreeinclude`, `sch.json`은 `${USERPROFILE}`), Autodesk 문서 ID 140곳·사진 EXIF 3장 제거
@@ -81,7 +87,7 @@
 - 12-30 GitHub 설명·주제 20개 설정, `CONTRIBUTING.md`·`SECURITY.md` 추가(한 파일에 영어·한국어), README 두 판 기여 절에 연결. push 완료, GitHub 비공개 취약점 신고 켬
 
 - 12-30 README 두 판 첫 화면에 실제 결과 그림 `docs/images/hero.png`(interview-test의 케이스 분해도·PCB 렌더·전원 회로도 일부, 만드는 법 `docs/images/make_hero.py`). `projects/`는 계속 비공개이고 이 그림 한 장만 공개
-- 12-31 README 두 판을 MAG 브랜드 규칙으로 다시 디자인(사용자 선택: 문구·구조 도해는 시안 A2, 좁은 화면 도해는 시안 D2). 로고 `docs/brand/mag-logo-on-{dark,light}.svg`, 결합식 첫 문장, 배지 3개(라벨 `%231E2023`; `#` 없이 쓰면 shields.io가 회색으로 그림), mermaid 대신 선 그림 `docs/images/flow-*.svg`(넓은 화면)·`route-phone-*.png`(600px 이하), 한국어판은 `-ko-` 그림. 그림을 고치려면 글자만 바꾸는 SVG는 직접 편집, `route-phone-*`는 다시 그려야 함(생성 스크립트는 저장소에 없고 이 PC의 `_trash/261231_readme_design/readme_design/`에 시안 12개·캡처와 함께 있음: `cand/D/_build/pics.py`, `tools/ko_pics.py`). push 전. 브랜드 로고·색은 브랜드 문서상 아직 "제안" 단계
+- 12-31 README 두 판을 MAG 브랜드 규칙으로 다시 디자인(사용자 선택: 문구·구조 도해는 시안 A2, 좁은 화면 도해는 시안 D2). 로고 `docs/brand/mag-logo-on-{dark,light}.svg`, 결합식 첫 문장, 배지 3개(라벨 `%231E2023`; `#` 없이 쓰면 shields.io가 회색으로 그림), mermaid 대신 선 그림 `docs/images/flow-*.svg`(넓은 화면)·`route-phone-*.png`(600px 이하), 한국어판은 `-ko-` 그림. 그림을 고치려면 글자만 바꾸는 SVG는 직접 편집, `route-phone-*`는 다시 그려야 함(생성 스크립트는 저장소에 없고 이 PC의 `_trash/261231_readme_design/readme_design/`에 시안 12개·캡처와 함께 있음: `cand/D/_build/pics.py`, `tools/ko_pics.py`). 01-01 push, github.com에서 확인: 넓은 화면은 `flow-dark.svg`, 390px 폭은 `route-phone[-ko]-dark.png`로 바뀜, 가로 넘침 없음(밝은 화면은 확인 안 함). 브랜드 로고·색은 브랜드 문서상 아직 "제안" 단계
 
 ## 6. 참고: 사용자 환경
 - Windows PC, KiCad 10.0, Fusion 360, ESP-IDF, VS Code, GitHub, Notion, Synology NAS(Git 활용 검토), DDNS 보유

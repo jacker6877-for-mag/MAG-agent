@@ -465,6 +465,9 @@ class HttpTest(unittest.TestCase):
             self.assertEqual(self.call("GET", bad, headers=ck)[0], 400, bad)
         self.assertEqual(self.call("GET", "/api/request?project=p1&id=R-404", headers=ck)[0], 404)
         self.assertEqual(self.call("GET", "/server.py", headers=ck)[0], 404)
+        st, h, body = self.call("GET", "/fonts/IBMPlexMono-Medium.woff2")  # 글꼴은 로그인 없이
+        self.assertEqual((st, h["Content-Type"], body[:4]), (200, "font/woff2", b"wOF2"))
+        self.assertEqual(self.call("GET", "/fonts/../server.py", headers=ck)[0], 404)
         self.assertEqual(self.call("GET", "/static/../server.py", headers=ck)[0], 404)
         self.assertEqual(self.call("GET", "/api/request?project=p1&id=R-1", headers=ck)[0], 200)
         self.assertEqual(self.call("POST", "/logout", "", ck)[0], 303)

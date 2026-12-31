@@ -40,7 +40,8 @@ STATIC = {"/": ("index.html", "text/html; charset=utf-8"),
           "/vieweda.js": ("vieweda.js", "text/javascript; charset=utf-8"),
           "/style.css": ("style.css", "text/css; charset=utf-8"),
           "/login": ("login.html", "text/html; charset=utf-8")}
-PUBLIC = {"/login", "/style.css"}
+FONTS = {f"/fonts/{p.name}": p for p in (HERE / "static" / "fonts").glob("*.woff2")}
+PUBLIC = {"/login", "/style.css", *FONTS}  # 로그인 화면도 같은 글꼴을 쓴다
 LOGIN_MSG = {"1": "이름 또는 비밀번호가 맞지 않습니다.",
              "2": "로그인 시도가 너무 많습니다. 15분 뒤에 다시 시도하세요.",
              "3": "이미 다른 두 곳에서 보고 있습니다. 한 곳을 닫고 잠시 뒤 다시 시도하세요."}
@@ -245,6 +246,8 @@ def make_handler(cfg, auth):
                 if path.startswith("/api/"):
                     return self.send(429, b"too many viewers")
                 return self.send(302, headers=[("Location", "/login?e=3")])
+            if path in FONTS:
+                return self.send(200, FONTS[path].read_bytes(), "font/woff2", {"Cache-Control": "public, max-age=604800"})
             if path in STATIC:
                 name, ctype = STATIC[path]
                 body = (HERE / "static" / name).read_bytes()

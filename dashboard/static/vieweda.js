@@ -126,7 +126,6 @@ async function viewEda(root, src, path) {
     sheet = k;
     const s = sheets[k];
     Sp = pane(s.box);
-    Sp.wrap.dataset.theme = 'light';  // 회로도는 종이 색(밝은 바탕)으로 그려져 있다
     for (const [name, x1, y1, x2, y2] of s.wires) { if (!name) continue; const n = sv('line', { x1, y1, x2, y2, class: 'hit' }); n.dataset.kind = 'net'; n.dataset.name = name; Sp.over.append(n); }
     const symhl = (shapes, kind, name) => {  // 선택하면 심벌 그림 그대로 강조
       const g = sv('g', { class: 'symhl' });

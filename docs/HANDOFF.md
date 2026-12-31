@@ -77,6 +77,7 @@
 - 12-31 대시보드 로그인 화면: 아래쪽 에이전트 목록(요구사항 + 부품 + …)을 지웠다(사용자 요청). `dashboard-core`, push 안 함.
 - 12-31 대시보드 git 화면: 가지마다 색을 달리했다(이름순 번호 × 황금각 색상, `master`는 글자색, 고르지 않은 가지는 회색). `app.js` `renderGit`, `style.css` `.hue`. `밝게 보기`는 눈으로 확인 안 함. `dashboard-core`, push 안 함.
 - 12-31 대시보드: PR #19는 병합돼 있어, `master`를 `dashboard-core`에 병합(충돌 없음)한 뒤 J안 반영·손질·로그인 목록 삭제·git 가지 색 4건을 새 PR로 올렸다. `master` 병합은 사용자 확인 뒤.
+- 01-01 `dashboard-core`를 `master`에 병합했다(로컬, 충돌 없음, 대시보드 시험 통과). 주 체크아웃은 `master`. `master`는 push하지 않았고, push하면 PR #20이 병합으로 닫힌다.
 
 - 12-29 공개용 README 두 판·MIT 라이선스·개인정보 치환(23개 파일), 관련 시험 통과
 - 12-29 Codex 라이선스 교차 검증(MIT 일치, `NOTICE.md` 4곳 보완), PC 전용 설정 정리(`GRAPHIFY_OUT`은 `.claude/settings.local.json`+`.worktreeinclude`, `sch.json`은 `${USERPROFILE}`), Autodesk 문서 ID 140곳·사진 EXIF 3장 제거

@@ -1,63 +1,78 @@
 <!doctype html>
-<html lang="ko">
+<html lang="ko" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="light dark">
+<meta name="color-scheme" content="dark light">
 <meta name="robots" content="noindex">
 <title>HW Agent 모니터</title>
 <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-<header class="top">
-  <h1>HW Agent</h1>
-  <label class="sr" for="project">프로젝트</label>
-  <select id="project"></select>
-  <nav class="tabs" aria-label="화면">
-    <a href="#/" id="tab-main">전체</a>
-    <a href="#/git" id="tab-git">git</a>
+<header class="rail">
+  <div class="brand">
+    <svg class="logo on-dark" xmlns="http://www.w3.org/2000/svg" width="376" height="126" viewBox="0 0 376 126" role="img" aria-label="MAG"><title>MAG 작은 크기용 로고, 어두운 바탕용</title><path d="M14 126V14L63 82L112 14V126" fill="none" stroke="#F2F3F5" stroke-width="28" stroke-linejoin="round"></path><path d="M146 126V56A42 42 0 0 1 188 14" fill="none" stroke="#E8552E" stroke-width="28"></path><path d="M188 14A42 42 0 0 1 230 56V126" fill="none" stroke="#2F6FED" stroke-width="28"></path><path d="M160 88H216" fill="none" stroke="#F2F3F5" stroke-width="22"></path><path d="M349.4 30.2A49 49 0 1 0 362 63H317" fill="none" stroke="#F2F3F5" stroke-width="28" stroke-linejoin="round"></path></svg>
+    <svg class="logo on-light" xmlns="http://www.w3.org/2000/svg" width="376" height="126" viewBox="0 0 376 126" role="img" aria-label="MAG"><title>MAG 작은 크기용 로고, 밝은 바탕용</title><path d="M14 126V14L63 82L112 14V126" fill="none" stroke="#1E2023" stroke-width="28" stroke-linejoin="round"></path><path d="M146 126V56A42 42 0 0 1 188 14" fill="none" stroke="#E8552E" stroke-width="28"></path><path d="M188 14A42 42 0 0 1 230 56V126" fill="none" stroke="#2F6FED" stroke-width="28"></path><path d="M160 88H216" fill="none" stroke="#1E2023" stroke-width="22"></path><path d="M349.4 30.2A49 49 0 1 0 362 63H317" fill="none" stroke="#1E2023" stroke-width="28" stroke-linejoin="round"></path></svg>
+    <h1>HW Agent</h1>
+  </div>
+  <nav class="views" aria-label="화면">
+    <a href="#/" id="tab-main"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h8v6H3zM3 14h8v5H3zM14 5h7v14h-7z"/></svg>작업</a>
+    <a href="#/flow" id="tab-flow"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0M3 5l7 5M21 5l-7 5M3 19l7-5M21 19l-7-5"/></svg>흐름</a>
+    <a href="#/git" id="tab-git"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3v18M6 15c0-4 11-2 11-8M14.5 5a2.5 2.5 0 1 0 5 0a2.5 2.5 0 1 0-5 0"/></svg>git</a>
   </nav>
-  <button id="usage-btn" class="chip" aria-expanded="false" aria-controls="usage">사용량</button>
-  <span id="watch" class="watch" aria-live="polite"></span>
-  <span id="updated" class="muted" aria-live="polite"></span>
-  <form method="post" action="/logout"><button class="ghost">로그아웃</button></form>
+  <div class="rail-end">
+    <button id="theme" type="button" class="text">밝게 보기</button>
+    <form method="post" action="/logout"><button class="text">로그아웃</button></form>
+  </div>
 </header>
-<section id="usage" class="card usage" hidden aria-label="Claude Code 사용량"></section>
-<main id="main">
-  <div class="split">
-    <section aria-labelledby="h-flow">
-      <div class="head"><h2 id="h-flow">데이터 흐름 <span class="muted">게시판을 거쳐 올린 쪽 → 담당</span></h2>
-        <button id="flow-play" class="ghost small">흐름 멈춤</button></div>
-      <div class="card flowcard">
-        <div class="scroll"><div id="flow"></div></div>
-        <div id="donut" aria-label="에이전트별 토큰 사용 비중"></div>
-        <p class="muted small legend-line"><span class="lg live"></span>진행 중인 요청 <span class="lg"></span>지금까지 오간 요청(쌍마다 점 하나) · 노드를 누르면 아래에 그 에이전트 작업</p>
+<div class="page">
+  <div class="bar">
+    <label class="sr" for="project">프로젝트</label>
+    <select id="project"></select>
+    <button id="usage-btn" type="button" aria-expanded="false" aria-controls="usage">비용 보기</button>
+    <span id="watch" class="watch" aria-live="polite"></span>
+    <span id="updated" aria-live="polite"></span>
+  </div>
+  <section id="usage" class="usage" hidden aria-label="Claude Code 사용량"></section>
+  <main id="main">
+    <section aria-labelledby="h-agents">
+      <h2 id="h-agents" class="sr">에이전트가 붙어 만드는 결과물</h2>
+      <div id="agents" class="formula"></div>
+    </section>
+    <section id="work" class="work" aria-labelledby="h-work">
+      <div class="pane list">
+        <div class="head"><h2 id="h-work">에이전트 작업</h2><span id="work-n" class="count"></span></div>
+        <div id="tasks" class="rows"></div>
+      </div>
+      <div id="task" class="task" aria-live="polite"></div>
+    </section>
+  </main>
+  <main id="flowview" hidden>
+    <section class="joined" aria-labelledby="h-flow">
+      <div class="pane flowpane">
+        <div class="head"><h2 id="h-flow">데이터 흐름</h2><span class="muted">게시판을 거쳐 올린 쪽 → 담당</span>
+          <button id="flow-play" type="button" class="text">흐름 멈추기</button></div>
+        <div id="flow"></div>
+        <p class="keys"><span class="key live">진행 중인 요청</span><span class="key">지금까지 오간 요청(쌍마다 점 하나)</span><span>노드를 누르면 그 에이전트 작업으로 갑니다.</span></p>
+      </div>
+      <div class="pane">
+        <div class="head"><h2 id="h-token">토큰 비중</h2></div>
+        <div id="tokens"></div>
       </div>
     </section>
-    <section aria-labelledby="h-agents">
-      <h2 id="h-agents">에이전트 <span class="muted">누르면 아래에 작업 세부 내용</span></h2>
-      <div class="card"><div id="agents"></div></div>
+    <section class="pane events" aria-labelledby="list-title">
+      <div class="head"><h2 id="list-title">최근 사건</h2></div>
+      <div id="list" class="rows"></div>
     </section>
-  </div>
-  <section id="work" aria-labelledby="h-work">
-    <h2 id="h-work">에이전트 작업</h2>
-    <div class="half">
-      <div class="card"><div id="tasks" class="rows"></div></div>
-      <div id="task" class="card task" aria-live="polite"></div>
-    </div>
-  </section>
-  <section aria-labelledby="list-title">
-    <h2 id="list-title">최근 사건</h2>
-    <div class="card"><div id="list" class="rows"></div></div>
-  </section>
-</main>
-<main id="gitview" hidden>
-  <section aria-labelledby="h-git">
-    <div class="head"><h2 id="h-git">git 흐름 <span class="muted">왼쪽 트리 · 오른쪽 날짜별 커밋 (누르면 상세)</span></h2>
-      <label class="sr" for="git-branch">가지 고르기</label><select id="git-branch"></select></div>
-    <div class="card gitbox"><div class="gitgrid"><div id="git-tree"></div><div id="git-rows"></div></div></div>
-  </section>
-</main>
+  </main>
+  <main id="gitview" hidden>
+    <section class="pane gitpane" aria-labelledby="h-git">
+      <div class="head"><h2 id="h-git">git 흐름</h2><span class="muted">커밋을 누르면 상세가 열립니다.</span>
+        <label class="sr" for="git-branch">가지 고르기</label><select id="git-branch"></select></div>
+      <div class="gitbox"><div class="gitgrid"><div id="git-tree"></div><div id="git-rows"></div></div></div>
+    </section>
+  </main>
+</div>
 <dialog id="req" aria-label="요청 상세"></dialog>
 <script src="/view3d.js"></script>
 <script src="/vieweda.js"></script>

@@ -1,23 +1,25 @@
 <!doctype html>
-<html lang="ko">
+<html lang="ko" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="light dark">
+<meta name="color-scheme" content="dark light">
 <meta name="robots" content="noindex">
 <title>로그인 · HW Agent 모니터</title>
 <link rel="stylesheet" href="/style.css">
 </head>
 <body class="login">
 <main>
-  <form method="post" action="/login" class="card login-box">
+  <form method="post" action="/login" class="login-box">
+    <svg class="logo on-dark" xmlns="http://www.w3.org/2000/svg" width="388" height="126" viewBox="0 0 388 126" role="img" aria-label="MAG"><title>MAG 기본 로고, 어두운 바탕용</title><path d="M14 126V14L63 82L112 14V126" fill="none" stroke="#F2F3F5" stroke-width="28" stroke-linejoin="round"></path><path d="M152 92V56A42 42 0 0 1 236 56V92" fill="none" stroke="#F2F3F5" stroke-width="28"></path><path d="M152 74H236" fill="none" stroke="#F2F3F5" stroke-width="20"></path><rect x="138" y="99" width="28" height="27" fill="#E8552E"></rect><rect x="222" y="99" width="28" height="27" fill="#2F6FED"></rect><path d="M361.4 30.2A49 49 0 1 0 374 63H329" fill="none" stroke="#F2F3F5" stroke-width="28" stroke-linejoin="round"></path></svg>
+    <svg class="logo on-light" xmlns="http://www.w3.org/2000/svg" width="388" height="126" viewBox="0 0 388 126" role="img" aria-label="MAG"><title>MAG 기본 로고, 밝은 바탕용</title><path d="M14 126V14L63 82L112 14V126" fill="none" stroke="#1E2023" stroke-width="28" stroke-linejoin="round"></path><path d="M152 92V56A42 42 0 0 1 236 56V92" fill="none" stroke="#1E2023" stroke-width="28"></path><path d="M152 74H236" fill="none" stroke="#1E2023" stroke-width="20"></path><rect x="138" y="99" width="28" height="27" fill="#E8552E"></rect><rect x="222" y="99" width="28" height="27" fill="#2F6FED"></rect><path d="M361.4 30.2A49 49 0 1 0 374 63H329" fill="none" stroke="#1E2023" stroke-width="28" stroke-linejoin="round"></path></svg>
     <h1>HW Agent 모니터</h1>
     <p class="error" role="alert"><!--MSG--></p>
     <label for="user">사용자 이름</label>
     <input id="user" name="user" autocomplete="username" required autofocus>
     <label for="password">비밀번호</label>
     <input id="password" name="password" type="password" autocomplete="current-password" required>
-    <button class="primary">로그인</button>
+    <button class="primary">로그인하기</button>
   </form>
 </main>
 </body>

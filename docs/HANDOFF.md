@@ -70,6 +70,7 @@
 - 12-29 `sch-verify-core`(근거 묶음 판정 개정) `master` 병합 5fd5435. 12번 소항목 상태 확인, `sch_check`가 멈출 때 옛 결과 파일이 남던 것 수정 83a04ae(`sch-pcb-core` → `master`)
 - 12-29 대시보드 결과물 뷰어: STEP 3D(`view3d.js`, `solidcraft-cli`), 회로도·PCB 나란히 보기(`vieweda.js`, `kicad-cli` SVG·넷리스트). 시험 34개, interview-test 실물로 화면 확인. `dashboard-core` → `master` 병합
 - 12-30 대시보드 화면·뷰어: 화면 디자인을 스킬별 시안 비교에서 고른 C안으로 교체, `회로|나란히|PCB` 전환, PCB 넷 이름·핀 글자, 넷 강조(패드 포함, 앞면 주황빛 노랑·뒷면 하늘색, 회로도는 선·심볼·라벨 글자 자체), 접는 층 조절. 시험 34개. `dashboard-core` → `master` 병합. 구조를 바꾼 시안 3개+대표 아이콘은 사용자 선택 대기, 폴드 실물 확인 남음
+- 12-31 대시보드 MAG 브랜드 재디자인: MAG 디자인 시스템(zip)과 Notion 브랜드 문서로 스킬 4개×변형 3개 시안 12개를 만들어 비교, 사용자가 J안(왼쪽 기둥 `작업`·`흐름`·`git`, 결합식 탐색, `밝게 보기`)을 골라 `dashboard/static` 6개 파일에 반영. 시험 34개 통과. 남은 것: 폴드에서 왼쪽 기둥 배경이 본문보다 먼저 끊김, 뷰어 회로 쪽 바탕만 밝음, IBM Plex 글꼴·SVG 로고·파비콘 미탑재(내려받기·`server.py` 수정은 사용자 승인 필요), 실물 폴드·승인 대기 상태 미확인. PR #19에는 아직 push하지 않음.
 
 - 12-29 공개용 README 두 판·MIT 라이선스·개인정보 치환(23개 파일), 관련 시험 통과
 - 12-29 Codex 라이선스 교차 검증(MIT 일치, `NOTICE.md` 4곳 보완), PC 전용 설정 정리(`GRAPHIFY_OUT`은 `.claude/settings.local.json`+`.worktreeinclude`, `sch.json`은 `${USERPROFILE}`), Autodesk 문서 ID 140곳·사진 EXIF 3장 제거

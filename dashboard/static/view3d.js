@@ -52,7 +52,8 @@ async function view3d(canvas, panel, src, progress = () => {}) {  // progress(�
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
   gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, idx, gl.STATIC_DRAW);
   gl.enable(gl.DEPTH_TEST);
-  gl.clearColor(1, 1, 1, 1);
+  const bg = getComputedStyle(canvas).getPropertyValue('--canvas').trim();  // 작업 영역 바탕 (#rrggbb). 파랑이 0이 아니어야 누른 자리 찾기가 빈 곳을 구분한다
+  gl.clearColor(...[1, 3, 5].map(i => parseInt(bg.slice(i, i + 2), 16) / 255), 1);
   const U = n => gl.getUniformLocation(prog, n);
 
   // 보는 방향 R (행 우선 3×3). 처음: Z가 위, 앞 위쪽에서 비스듬히
@@ -141,7 +142,7 @@ async function view3d(canvas, panel, src, progress = () => {}) {  // progress(�
   const cutRow = (name, k) => el('div', { className: 'cut' },
     el('label', {}, el('input', { type: 'checkbox', onchange: e => { cut.on[k] = e.target.checked; redraw(); } }), ' ' + name),
     el('input', { type: 'range', min: 0, max: 1, step: .002, value: .5, 'ariaLabel': name + ' 단면 위치', oninput: e => { cut.at[k] = +e.target.value; redraw(); } }),
-    el('button', { type: 'button', className: 'ghost small', textContent: '반대쪽', onclick: () => { cut.flip[k] = -cut.flip[k]; redraw(); } }));
+    el('button', { type: 'button', className: 'line', textContent: '뒤집기', onclick: () => { cut.flip[k] = -cut.flip[k]; redraw(); } }));
   panel.replaceChildren(
     el('strong', {}, '단면'), cutRow('X', 0), cutRow('Y', 1), cutRow('Z', 2),
     el('strong', {}, `파츠 ${parts.length}개`), ...[...root.kids.values()].map(k => row(k, 0)));

@@ -126,6 +126,7 @@ async function viewEda(root, src, path) {
     sheet = k;
     const s = sheets[k];
     Sp = pane(s.box);
+    Sp.wrap.dataset.theme = 'light';  // 회로도는 종이 색(밝은 바탕)으로 그려져 있다
     for (const [name, x1, y1, x2, y2] of s.wires) { if (!name) continue; const n = sv('line', { x1, y1, x2, y2, class: 'hit' }); n.dataset.kind = 'net'; n.dataset.name = name; Sp.over.append(n); }
     const symhl = (shapes, kind, name) => {  // 선택하면 심벌 그림 그대로 강조
       const g = sv('g', { class: 'symhl' });
@@ -140,7 +141,7 @@ async function viewEda(root, src, path) {
     for (const [name, x0, y0, x1, y1, shapes] of s.tags) { if (shapes) symhl(shapes, 'net', name); else { const t = sv('rect', { x: x0, y: y0, width: x1 - x0, height: y1 - y0 }); t.dataset.kind = 'net'; t.dataset.name = name; Sp.blend.append(t); } const n = sv('rect', { x: x0, y: y0, width: x1 - x0, height: y1 - y0, class: 'hit sym' }); n.dataset.kind = 'net'; n.dataset.name = name; Sp.over.append(n); }  // 라벨·전원 심벌
     Sp.pick = hit => select(hit.dataset.kind || null, hit.dataset.name);  // 빈 곳을 누르면 선택이 풀린다
     Sp.inner.append(img(s.file), Sp.blend, Sp.over);
-    Sp.wrap.append(el('button', { type: 'button', className: 'eda-focus small', textContent: '쪽 전체', title: '회로도 쪽 전체 보기', onpointerdown: e => e.stopPropagation(), onclick: () => Sp.fit(...Sp.home) }));
+    Sp.wrap.append(el('button', { type: 'button', className: 'eda-focus small', textContent: '쪽 전체 보기', title: '회로도 쪽 전체 보기', onpointerdown: e => e.stopPropagation(), onclick: () => Sp.fit(...Sp.home) }));
     schBox.replaceChildren(tabs, Sp.wrap);
     [...tabs.children].forEach((b, i) => b.classList.toggle('on', i === k));
     Sp.home = [s.box[0], s.box[1], s.box[0] + s.box[2], s.box[1] + s.box[3]];
@@ -252,7 +253,7 @@ async function viewEda(root, src, path) {
     P.pick = hit => { select(hit.dataset.kind || null, hit.dataset.name, 'pcb'); if (sel && sheets.length) gotoSch(); };
     P.inner.append(...imgs, ...nameS, P.over);
     // 보드 전체 단추는 회로도의 쪽 전체 단추처럼 그림 오른쪽 위에 띄운다
-    P.wrap.append(el('button', { type: 'button', className: 'eda-focus small', textContent: '보드 전체', title: '보드 전체 보기', onpointerdown: e => e.stopPropagation(), onclick: () => P.fit(...P.home) }));
+    P.wrap.append(el('button', { type: 'button', className: 'eda-focus small', textContent: '보드 전체 보기', title: '보드 전체 보기', onpointerdown: e => e.stopPropagation(), onclick: () => P.fit(...P.home) }));
     pcbBox.append(el('div', { className: 'eda-tabs' }, seg('표시', nameBtn, pinBtn)), P.wrap, layerBox);
     P.home = [pcb.fit[0] - 3, pcb.fit[1] - 3, pcb.fit[2] + 3, pcb.fit[3] + 3];
     requestAnimationFrame(() => P.fit(...P.home));

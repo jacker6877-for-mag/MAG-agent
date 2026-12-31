@@ -73,6 +73,7 @@
 - 12-31 대시보드 MAG 브랜드 재디자인: MAG 디자인 시스템(zip)과 Notion 브랜드 문서로 스킬 4개×변형 3개 시안 12개를 만들어 비교, 사용자가 J안(왼쪽 기둥 `작업`·`흐름`·`git`, 결합식 탐색, `밝게 보기`)을 골라 `dashboard/static` 6개 파일에 반영. 시험 34개 통과. 남은 것: 폴드에서 왼쪽 기둥 배경이 본문보다 먼저 끊김, 뷰어 회로 쪽 바탕만 밝음, IBM Plex 글꼴·SVG 로고·파비콘 미탑재(내려받기·`server.py` 수정은 사용자 승인 필요), 실물 폴드·승인 대기 상태 미확인. PR #19에는 아직 push하지 않음.
 - 12-31 대시보드 J안 손질: ① 왼쪽 기둥 바탕을 `body`가 칠해 폴드에서 끊기지 않음 ② 회로도는 어두운 화면에서 밝기만 뒤집어 그림(`filter`, 밝게 보기에서는 종이 색 그대로) ③ 작업 내용·결과물 칸 아래 끝을 흐려 잘린 것처럼 보이지 않음 ④ IBM Plex Sans KR(400·500·600)·Mono(500) woff2를 `dashboard/static/fonts/`에 넣음(IBM 공식 npm 묶음 `@ibm/plex-sans-kr` 1.1.0·`@ibm/plex-mono` 2.5.0, OFL-1.1, `LICENSE.txt` 동봉). `server.py`가 `/fonts/*.woff2`를 로그인 없이 내준다(7일 캐시). 시험 34개 통과, 1440·906 폭 화면 확인. 남은 것: SVG 로고·파비콘 경로 없음, 어두운 회로도에서 넷 라벨 글자 강조(`darken`)와 밝게 보기 뷰어는 눌러 확인 안 함, 실물 폴드 미확인, PR #19에 push 안 함.
 - 12-31 대시보드 로그인 화면: 아래쪽 에이전트 목록(요구사항 + 부품 + …)을 지웠다(사용자 요청). `dashboard-core`, push 안 함.
+- 12-31 대시보드 git 화면: 가지마다 색을 달리했다(이름순 번호 × 황금각 색상, `master`는 글자색, 고르지 않은 가지는 회색). `app.js` `renderGit`, `style.css` `.hue`. `밝게 보기`는 눈으로 확인 안 함. `dashboard-core`, push 안 함.
 
 - 12-29 공개용 README 두 판·MIT 라이선스·개인정보 치환(23개 파일), 관련 시험 통과
 - 12-29 Codex 라이선스 교차 검증(MIT 일치, `NOTICE.md` 4곳 보완), PC 전용 설정 정리(`GRAPHIFY_OUT`은 `.claude/settings.local.json`+`.worktreeinclude`, `sch.json`은 `${USERPROFILE}`), Autodesk 문서 ID 140곳·사진 EXIF 3장 제거

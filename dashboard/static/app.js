@@ -337,7 +337,10 @@ function renderGit(g) {
     rowOf[c.h] = rows.length; c.time = d.toLocaleTimeString('ko-KR', { hour: '2-digit', minute: '2-digit', hour12: false });
     rows.push(c);
   }
-  const tone = c => { const n = name[c.h]; return S.branch ? (n === S.branch ? 'pick' : 'side') : n === 'master' || n === 'main' ? 'trunk' : c.lane % 2 ? 'odd' : 'side'; };
+  // 가지마다 색상(hue)을 하나씩: 이름순 번호 × 황금각이라 이웃 번호끼리 색이 멀다. 줄기는 글자색, 고르지 않은 가지는 회색.
+  const hueOf = {}; [...new Set(Object.values(name))].sort().forEach((n, i) => { hueOf[n] = Math.round(i * 137.5) % 360; });
+  const tone = c => { const n = name[c.h]; return S.branch && n !== S.branch ? 'side' : n === 'master' || n === 'main' ? 'trunk' : 'hue'; };
+  const paint = (el, c) => { if (tone(c) === 'hue') el.style.setProperty('--bh', hueOf[name[c.h]]); return el; };
   const X = c => 12 + c.lane * LW, Y = c => rowOf[c.h] * RH + RH / 2;
   const by = new Map(g.commits.map(c => [c.h, c]));
   const svg = s('svg', { width: 24 + g.lanes * LW, height: rows.length * RH, 'aria-hidden': 'true' });
@@ -348,16 +351,16 @@ function renderGit(g) {
       if (!p) return;
       const d = p.lane === c.lane ? `M${X(c)} ${Y(c)}L${X(p)} ${Y(p)}`
         : `M${X(c)} ${Y(c)}C${X(c)} ${Y(c) + RH / 2} ${X(p)} ${Y(c) + RH / 2} ${X(p)} ${Y(c) + RH}L${X(p)} ${Y(p)}`;
-      svg.append(s('path', { class: 'link ' + tone(n === 0 ? c : p), d }));
+      svg.append(paint(s('path', { class: 'link ' + tone(n === 0 ? c : p), d }), n === 0 ? c : p));
     });
-    dots.push(s('circle', { class: 'commit ' + tone(c), cx: X(c), cy: Y(c), r: c.p.length > 1 ? 4 : 5.5, onclick: () => openCommit(c.h, name[c.h]) }));
+    dots.push(paint(s('circle', { class: 'commit ' + tone(c), cx: X(c), cy: Y(c), r: c.p.length > 1 ? 4 : 5.5, onclick: () => openCommit(c.h, name[c.h]) }), c));
   }
   svg.append(...dots);
   fill($('git-tree'), svg);
   const dim = c => S.branch && name[c.h] !== S.branch;
   fill($('git-rows'), rows.map(c => c.date ? h('div', { class: 'gdate' }, c.date)
     : h('button', { class: 'grow' + (dim(c) ? ' dim' : ''), onclick: () => openCommit(c.h, name[c.h]) },
-      h('span', { class: 'gb ' + tone(c) }, name[c.h]),
+      paint(h('span', { class: 'gb ' + tone(c) }, name[c.h]), c),
       h('span', { class: 'num' }, c.time), h('span', { class: 'num muted hide-s' }, c.h.slice(0, 7)), h('span', { class: 'txt' }, c.s))));
   const names = [...new Set(g.commits.map(c => name[c.h]))];
   fill($('git-branch'), h('option', { value: '' }, '모든 가지'), names.map(n => h('option', { value: n, selected: n === S.branch }, n)));

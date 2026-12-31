@@ -294,7 +294,7 @@ svg .dot.live { fill: var(--info); }
 .share .len { grid-column: 1 / -1; height: var(--tip); min-width: 1px; background: var(--text-muted); }
 .share li:first-child .len { background: var(--text); }
 
-/* git: 줄기는 밝은 선, 갈래는 어두운 선, 고른 가지만 다홍. 이름은 줄마다 적는다. 줄 높이는 app.js의 RH와 같아야 한다 */
+/* git: 줄기는 글자색 선, 가지는 가지마다 다른 색(--bh는 app.js가 준 색상), 고르지 않은 가지는 회색. 이름은 줄마다 적는다. 줄 높이는 app.js의 RH와 같아야 한다 */
 .gitpane { flex: 1 1 0; min-height: 440px; display: flex; flex-direction: column; border-radius: var(--radius-lg) 0 0 var(--radius-lg); overflow: hidden; }
 .gitbox { overflow: auto; min-height: 0; flex: 1 1 0; padding: 0 0 var(--space-4) var(--space-4); }
 .gitgrid { display: flex; }
@@ -307,16 +307,17 @@ svg .dot.live { fill: var(--info); }
 .grow:focus-visible { outline-offset: -2px; }
 .grow > * { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .grow .gb { font: var(--text-ui); color: var(--text-muted); }
-.grow .gb.trunk, .grow .gb.pick { color: var(--text); font-weight: 600; }
+.hue { --bc: hsl(var(--bh) 70% 68%); }
+:root[data-theme="light"] .hue { --bc: hsl(var(--bh) 70% 34%); }
+.grow .gb.trunk { color: var(--text); font-weight: 600; }
+.grow .gb.hue { color: var(--bc); }
 .grow.dim > * { color: var(--text-muted); }
 svg .link { fill: none; stroke-width: 2; stroke: var(--line-strong); }
 svg .link.trunk { stroke: var(--text); }
-svg .link.odd { stroke: var(--text-muted); }
-svg .link.pick { stroke: var(--accent); }
+svg .link.hue { stroke: var(--bc); }
 svg .commit { cursor: pointer; fill: var(--line-strong); stroke: var(--surface); stroke-width: 2; }
 svg .commit.trunk { fill: var(--text); }
-svg .commit.odd { fill: var(--text-muted); }
-svg .commit.pick { fill: var(--accent); }
+svg .commit.hue { fill: var(--bc); }
 svg .commit:hover { stroke: var(--text); }
 
 /* 창 */

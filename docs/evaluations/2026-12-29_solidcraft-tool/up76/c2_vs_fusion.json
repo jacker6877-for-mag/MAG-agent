@@ -1,0 +1,7 @@
+{
+ "same": true,
+ "tol_mm": 0.01,
+ "only_a": [],
+ "only_b": [],
+ "diff": []
+}

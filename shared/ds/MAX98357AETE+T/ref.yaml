@@ -198,6 +198,8 @@ guidelines:
     class: rail
     text: "VDD와 전원 사이 입력 배선이 길면 IC 가까이 벌크 캐패시턴스를 더함"
     source: {doc: ds, page: 33, quote: "additional bulk capacitance at the ICs if long input traces"}
+    stage: [sch, place]
+    check: {kind: near, part_role: [C_bulk], pin: [VDD], why: "VDD 입력 배선이 길 때 적용"}
   - id: filterless
     class: signal
     text: "필터 없는 변조 — 출력 필터 불필요. 스피커 코일 인덕턴스와 스피커·귀의 자연 필터로 복원"
@@ -206,18 +208,26 @@ guidelines:
     class: power
     text: "출력 배선은 넓고 저저항으로. 넓은 출력·전원·접지 배선은 IC 방열에도 유리"
     source: {doc: ds, page: 33, quote: "Use wide, low-resistance output traces."}
+    stage: [route]
+    check: {kind: width, pin: [OUTP, OUTN, VDD, GND], why: "문서에 선폭 수치가 없음"}
   - id: layout_parasitic_cap
     class: power
     text: "출력 배선의 기생 캐패시턴스는 대기 전류를 VDD × 330kHz × CPARASITIC만큼 늘림 (예: 5V·100pF → 165µA)"
     source: {doc: ds, page: 33, quote: "Parasitic capacitance on the output traces cause"}
+    stage: [route]
+    check: {kind: manual, pin: [OUTP, OUTN], why: "배선 기생 캐패시턴스를 재는 종류가 없음. 출력 배선의 길이·접지와 겹침을 확인"}
   - id: layout_ground_fill
     class: signal
     text: "최상 성능을 위해 상·하면의 모든 신호 배선 둘레에 접지 채움"
     source: {doc: ds, page: 33, quote: "signal traces on top or bottom PCB planes"}
+    stage: [route]
+    check: {kind: plane, why: "상·하면 신호 배선 둘레의 접지 채움을 확인"}
   - id: ep_ground
     class: power
     text: "EP(노출 패드)는 내부 연결 없음 — 방열을 위해 단단한 접지면에 연결"
     source: {doc: ds, page: 15, quote: "Connect the exposed page to a solid ground plane for thermal dissipation."}
+    stage: [route]
+    check: {kind: plane, pin: [EP]}
   - id: nc_pins
     class: setting
     text: "N.C. 핀(5, 6, 12, 13)은 연결 없음"

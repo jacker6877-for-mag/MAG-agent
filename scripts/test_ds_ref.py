@@ -1,10 +1,12 @@
 """ds_ref.py 시험: python -m unittest scripts.test_ds_ref"""
 import copy
 import hashlib
+import json
 import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 import yaml
@@ -127,6 +129,41 @@ class LintTest(Base):
         self.has(self.lint_ref(lambda r: r["typical"][0]["parts"][0].update(required="yes")), "required")
         self.has(self.lint_ref(lambda r: r["documents"][0].update(retrieved="12/15")), "retrieved")
 
+    def lint_with(self, extra):
+        """첫 지침에 extra를 합쳐 lint하고 그 지침의 문제만."""
+        return [p for p in self.lint_ref(lambda r: r["guidelines"][0].update(extra)) if "g1" in p]
+
+    def test_stage_check_fields(self):
+        ok = {"stage": ["place"], "check": {"kind": "near", "part_role": ["CIN"], "pin": ["IN"]}}
+        self.assertEqual(self.lint_with(ok), [])
+        self.assertIn("stage가 목록 밖", " ".join(self.lint_with({"stage": ["layout"]})))
+        self.assertIn("stage가 목록이 아님", " ".join(self.lint_with({"stage": "place"})))
+        self.assertIn("check.kind가 목록 밖", " ".join(self.lint_with({"stage": ["place"], "check": {"kind": "close"}})))
+        self.assertIn("check 없음", " ".join(self.lint_with({"stage": ["place"]})))  # place·route·mech는 check 필수
+        self.assertEqual(self.lint_with({"stage": ["sch"]}), [])  # sch만이면 check 없어도 됨
+        self.assertIn("why 없음", " ".join(self.lint_with({"stage": ["route"], "check": {"kind": "manual"}})))
+        near = lambda **kw: {"stage": ["place"], "check": dict(ok["check"], **kw)}
+        self.assertIn("pin 없음", " ".join(self.lint_with(
+            {"stage": ["place"], "check": {"kind": "near", "part_role": ["CIN"]}})))
+        self.assertIn("part_role 없음", " ".join(self.lint_with(near(part_role="CIN"))))
+        self.assertIn("check.max가 유한한 수가 아님", " ".join(self.lint_with(near(max="2mm"))))
+        self.assertIn("check가 매핑이 아님", " ".join(self.lint_with({"check": "near"})))
+
+    def test_library_forbidden_file(self):
+        (self.d / "fig.PNG").write_bytes(b"")
+        self.has(ds_ref.lint(self.d), "라이브러리에 둘 수 없는 파일")
+
+    def test_library_project_path(self):
+        mut = lambda r: r["documents"][0].update(note="projects/p/x.pdf")
+        self.assertEqual(self.lint_ref(mut), [])
+        self.assertNotIn("프로젝트 경로", " ".join(self.lint_ref(mut, strict=True)))
+        self.has(self.lint_ref(mut, library=True), "프로젝트 경로가 들어 있음")
+        self.has(self.lint_ref(lambda r: r["documents"][0].update(note="projects\\p\\x.pdf"), library=True), "프로젝트 경로가 들어 있음")
+        self.assertEqual(self.lint_ref(mut), [])  # 아래 CLI 시험은 슬래시 경로로
+        run = lambda *a: subprocess.run([sys.executable, str(SCRIPT), "lint", str(self.d), *a],
+                                        capture_output=True, text=True, encoding="utf-8").returncode
+        self.assertEqual((run("--library"), run()), (1, 0))
+
     def test_lint_pinmap(self):
         pm = lambda r: r.update(pinmap=[{"num": "1", "name": "OUT", "page": 3}, {"num": "2", "name": "GND", "page": 3}])
         self.assertEqual(self.lint_ref(pm), [])  # pinmap 없는 기본 묶음도 문제 없음 (test_lint_ok_and_required)
@@ -176,7 +213,7 @@ class LintTest(Base):
         self.assertEqual(self.lint_ref(lambda r: None, stats=st), [])
         self.assertEqual(st["unverified"], 3)  # 부품 1, 핀 1, 지침 1
         st = {}
-        ds_ref.lint(self.d, pdfs=pdfs, stats=st)
+        self.has(ds_ref.lint(self.d, pdfs=pdfs, stats=st), "sha256")
         self.assertEqual(st["unverified"], 0)
 
     def test_lint_normalize_and_sign(self):
@@ -541,6 +578,102 @@ class DiffTest(Base):  # Codex 독립 대조 (codex.parts_ref)
                            capture_output=True, text=True, encoding="utf-8")
         self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
         self.assertIn("불일치 rows.vdo.max: 묶음 238.0, Codex 1", r.stdout)
+
+
+class ConstraintTest(Base):
+    def bundle(self, mpn, guidelines):
+        (self.root / mpn).mkdir(exist_ok=True)
+        write(self.root / mpn, "ref.yaml", {"mpn": mpn, "guidelines": guidelines})
+        return self.root
+
+    def guideline(self, ds, mpn, gid):
+        return next(g for g in yaml.safe_load((ds / mpn / "ref.yaml").read_text(encoding="utf-8"))["guidelines"]
+                    if g["id"] == gid)
+
+    def test_constraint_problems(self):
+        ds = self.bundle("X1", [{"id": "cap_close", "stage": ["place"], "check": {"kind": "near", "part_role": ["CIN"], "pin": ["IN"]}},
+                                {"id": "vin", "stage": ["sch"]}])
+        h = ds_ref.gl_hash(self.guideline(ds, "X1", "cap_close"))
+        fp = [{"ref": "U1", "mpn": "X1"}, {"ref": "U2", "mpn": "X1"}, {"ref": "U3", "mpn": "NOBUNDLE"}]
+        c = lambda ref, **k: {"guideline": "X1/cap_close", "for": ref, "kind": "near", "part": "C1", "near": f"{ref}.1", "max_mm": 2.0, "hash": h, **k}
+        r = ds_ref.constraint_problems([{"id": "b", "constraints": [c("U1")]}], fp, ds)
+        self.assertEqual(r["missing"], ["U2 X1/cap_close"])            # 같은 품번 둘 중 하나만 묶음
+        self.assertEqual(r["no_bundle"], ["NOBUNDLE"])
+        self.assertEqual(r["hashes"], {"X1/cap_close": h})             # sch만인 지침은 없음
+        r = ds_ref.constraint_problems([{"id": "b", "constraints": [c("U1"), c("U2", hash="00000000")]}], fp, ds)
+        self.assertEqual((r["missing"], r["stale"]), ([], ["U2 X1/cap_close"]))
+        r = ds_ref.constraint_problems([{"id": "b", "constraints": [c("U1")], "constraints_skip": [{"guideline": "X1/cap_close", "for": "U2", "why": ""}]}], fp, ds)
+        self.assertEqual(r["missing"], ["U2 X1/cap_close"])            # 빈 사유는 건너뛰기로 치지 않음
+        r = ds_ref.constraint_problems([{"id": "b", "constraints": [c("U1"), c("U2"), {**c("U1"), "guideline": "X1/none"}]}], fp, ds)
+        self.assertEqual(r["unknown"], ["U1 X1/none"])
+        with mock.patch.object(ds_ref, "gl_hash", return_value="12345678"):  # 따옴표 없는 hash는 숫자로 읽힌다
+            r = ds_ref.constraint_problems([{"id": "b", "constraints": [c("U1", hash=12345678)]}], fp, ds)
+        self.assertEqual(r["stale"], [])
+
+    def test_constraint_mismatch(self):
+        """제약의 kind·why·max_mm이 지침과 다르면 mismatch"""
+        near = {"kind": "near", "part_role": ["CIN"], "pin": ["IN"]}
+        ds = self.bundle("X1", [{"id": "cap", "stage": ["place"], "check": near},
+                                {"id": "cap3", "stage": ["place"], "check": {**near, "max": 3, "why": "RTN까지 짧게"}},
+                                {"id": "gnd", "stage": ["route"], "check": {"kind": "plane", "pin": ["GND"]}}])
+        def run(gid, **k):
+            c = {"guideline": f"X1/{gid}", "for": "U1", "kind": "near", "part": "C1", "near": "U1.1", "max_mm": 2.0,
+                 "hash": ds_ref.gl_hash(self.guideline(ds, "X1", gid)), **k}
+            return ds_ref.constraint_problems([{"id": "b", "constraints": [c]}], [], ds)["mismatch"]
+        why = {"why": "RTN까지 짧게"}
+        for ok in (run("cap"), run("cap", max_mm=20, basis="PCB-G01c"), run("cap3", max_mm=3.0, **why),
+                   run("gnd", kind="plane", part=None, near=None, max_mm=None)):
+            self.assertEqual(ok, [])
+        for bad, word in ((run("cap", kind="same_side"), "kind"), (run("cap", max_mm=20), "max_mm"), (run("cap", max_mm=None), "max_mm"),
+                          (run("cap", max_mm=20, basis="PCB-G01a"), "max_mm"), (run("cap", max_mm=15, basis="PCB-G01c"), "max_mm"),
+                          (run("cap3", max_mm=2.0, **why), "max_mm"), (run("cap3", max_mm=20, basis="PCB-G01c", **why), "max_mm"),
+                          (run("cap3", max_mm=3), "why"), (run("cap3", max_mm=3, why="다른 글"), "why"),
+                          (run("gnd", kind="manual", max_mm=None), "kind")):
+            self.assertEqual(len(bad), 1, bad)
+            self.assertIn(word, bad[0])
+            self.assertTrue(bad[0].startswith("U1 X1/"), bad)
+
+    def test_constraint_stage_string(self):  # stage를 목록이 아니라 글자로 적은 지침도 빠뜨리지 않는다
+        ds = self.bundle("X1", [{"id": "cap_close", "stage": "place"}, {"id": "vin", "stage": "sch"}])
+        r = ds_ref.constraint_problems([], [{"ref": "U1", "mpn": "X1"}], ds)
+        self.assertEqual(r["missing"], ["U1 X1/cap_close"])
+
+    def test_cli_constraints(self):
+        """footprints.json의 묶음(refs 목록)을 그대로 받고, 문제가 있으면 종료 1."""
+        self.bundle("X1", [{"id": "cap_close", "stage": ["place"]}])
+        blocks, fp = self.tmp / "blocks.yaml", self.tmp / "footprints.json"
+        fp.write_text(json.dumps({"groups": [{"mpn": "X1", "footprint": "a:b", "refs": ["U1", "U2"]}]}), encoding="utf-8")
+        run = lambda *a: subprocess.run([sys.executable, str(SCRIPT), "constraints", "--blocks", str(blocks), "--fp", str(fp),
+                                         "--ds", str(self.root), *a], capture_output=True, text=True, encoding="utf-8")
+        write(self.tmp, "blocks.yaml", {"blocks": [{"id": "b"}]})
+        r = run("--json")
+        self.assertEqual(r.returncode, 1, r.stderr)
+        self.assertEqual(json.loads(r.stdout)["missing"], ["U1 X1/cap_close", "U2 X1/cap_close"])
+        h = ds_ref.gl_hash(self.guideline(self.root, "X1", "cap_close"))
+        self.assertEqual(json.loads(r.stdout)["hashes"], {"X1/cap_close": h})
+        write(self.tmp, "blocks.yaml", {"blocks": [{"id": "b", "constraints": [
+            {"guideline": "X1/cap_close", "for": "U1", "hash": "00000000"}]}]})
+        out = run().stdout
+        self.assertIn(f"빠진 제약: U2 X1/cap_close (hash {h})", out)
+        self.assertIn(f"낡은 제약: U1 X1/cap_close (hash {h})", out)
+        write(self.tmp, "blocks.yaml", {"blocks": [{"id": "b", "constraints": [
+            {"guideline": "X1/cap_close", "for": "U1 U2", "hash": "00000000"}]}]})  # for에 빈칸
+        self.assertIn(f"낡은 제약: U1 U2 X1/cap_close (hash {h})", run().stdout)
+        write(self.tmp, "blocks.yaml", {"blocks": [{"id": "b"}]})
+        self.assertEqual(run("--stage", "route").returncode, 0)
+        self.bundle("X2", [{"id": "cap", "stage": ["place"], "check": {"kind": "near", "part_role": ["CIN"], "pin": ["IN"]}}])
+        write(self.tmp, "blocks.yaml", {"blocks": [{"id": "b", "constraints": [   # 어긋난 제약만 있어도 종료 1
+            {"guideline": "X2/cap", "for": "U3", "kind": "near", "part": "C1", "near": "U3.1", "max_mm": 5,
+             "hash": ds_ref.gl_hash(self.guideline(self.root, "X2", "cap"))}]}]})
+        r = run("--stage", "route")
+        self.assertEqual(r.returncode, 1, r.stdout)
+        self.assertIn("어긋난 제약: U3 X2/cap C1→U3.1: max_mm 5", r.stdout)
+        self.assertEqual(len(json.loads(run("--stage", "route", "--json").stdout)["mismatch"]), 1)
+        write(self.tmp, "blocks.yaml", {"blocks": [{"id": "b", "constraints_skip": [
+            {"guideline": "X1/cap_close", "for": u, "why": "사유"} for u in ("U1", "U2")]}]})
+        self.assertEqual(run().returncode, 0)
+        blocks.unlink()
+        self.assertEqual(run().returncode, 2)
 
 
 class CliTest(Base):

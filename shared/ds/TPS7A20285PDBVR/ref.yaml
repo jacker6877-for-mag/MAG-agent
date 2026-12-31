@@ -116,6 +116,8 @@ guidelines:
     class: rail
     text: "크고 빠른 부하·라인 과도가 예상되거나 전원에서 몇 cm 넘게 떨어지면 최소보다 큰 입력 캐패시터"
     source: {doc: ds, page: 27, quote: "located more than a few centimeters from the input power source."}
+    stage: [sch, place]
+    check: {kind: manual, part_role: [CIN], pin: [IN], why: "입력 전원에서 먼 정도에 따라 캐패시터 값이 달라지는 지침이라 부품-핀 거리로 잴 수 없음. 전원까지 거리와 고른 값을 배치에서 확인"}
   - id: cout_in_roc
     class: rail
     text: "출력 캐패시터는 권장 동작 조건 표의 범위 안에서 사용"
@@ -164,18 +166,26 @@ guidelines:
     class: power
     text: "레귤레이터 둘레 PCB 영역에 다른 발열 소자를 두지 않는다"
     source: {doc: ds, page: 28, quote: "must be as free as possible of other heat-generating devices"}
+    stage: [mech, place]
+    check: {kind: keepout, why: "문서에 거리 수치가 없음. 레귤레이터 둘레의 다른 발열 소자를 캡처로 확인"}
   - id: layout_caps_close
     class: rail
     text: "입력·출력 캐패시터를 소자에 최대한 가깝게 (IN·GND, OUT·GND 핀 가까이)"
     source: {doc: ds, page: 31, quote: "Place input and output capacitors as close to the device as possible."}
+    stage: [place]
+    check: {kind: near, part_role: [CIN, COUT], pin: [IN, OUT, GND]}
   - id: layout_copper_planes
     class: power
     text: "열 성능을 위해 소자 연결에 구리 면 사용"
     source: {doc: ds, page: 31, quote: "Use copper planes for device connections to optimize thermal performance."}
+    stage: [route]
+    check: {kind: plane, pin: [IN, OUT, GND], why: "소자 핀에 이어진 구리 면을 캡처로 확인 (면적 수치 없음)"}
   - id: layout_thermal_vias
     class: power
     text: "소자 둘레에 열 비아를 두어 열을 분산"
     source: {doc: ds, page: 31, quote: "Place thermal vias around the device to distribute the heat."}
+    stage: [route]
+    check: {kind: via, why: "문서에 비아 수·간격이 없음. 소자 둘레 열 비아를 캡처로 확인"}
 # 핀 표(DBV 5핀 SOT-23). SBVS338H p4 Pin Functions: X2SON, SOT-23의 SOT-23 열(IN 1, GND 2, EN 3, N/C 4, OUT 5)과 Figure 4-4 DBV 상면도.
 pinmap:
   - {num: "1", name: IN, page: 4}

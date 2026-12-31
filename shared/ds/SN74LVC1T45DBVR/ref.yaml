@@ -132,18 +132,26 @@ guidelines:
     class: setting
     text: "강한 구동으로 가벼운 부하에서 빠른 에지 — 링잉 방지를 위해 임피던스 정합·부하 조건 고려"
     source: {doc: ds, page: 13, quote: "impedance matching and load conditions should be considered to prevent"}
+    stage: [sch, route]
+    check: {kind: manual, pin: [A, B], why: "임피던스 정합을 고려하라고만 하고 임피던스·길이 수치가 없음. 직렬 저항이나 배선으로 다뤘는지 확인"}
   - id: layout_bypass
     class: rail
     text: "전원에 바이패스 캐패시터 사용 (VCCA·VCCB 각각)"
     source: {doc: ds, page: 17, quote: "Bypass capacitors should be used on power supplies."}
+    stage: [sch, place]
+    check: {kind: manual, pin: [VCCA, VCCB], why: "문서에 위치·거리가 없고 캐패시터가 전형 회로 parts에 없음. VCCA·VCCB 바이패스 배치를 캡처로 확인"}
   - id: layout_short
     class: setting
     text: "과도한 부하를 피하려고 배선을 짧게"
     source: {doc: ds, page: 17, quote: "Short trace lengths should be used to avoid excessive loading."}
+    stage: [place, route]
+    check: {kind: manual, pin: [A, B], why: "배선 길이를 재는 종류가 없고 문서에 길이 수치가 없음"}
   - id: layout_rc_pads
     class: setting
     text: "시스템 요구에 따라 신호 경로에 부하 캐패시터·풀업 저항 패드를 두어 상승·하강 시간 조정"
     source: {doc: ds, page: 17, quote: "Placing pads on the signal paths for loading capacitors or pullup resistors"}
+    stage: [sch, place, route]
+    check: {kind: manual, part_role: [PU_PD_1, PU_PD_2], pin: [A, B], why: "거리 요구가 아니고 부하 캐패시터는 전형 회로 parts에 없음. 신호 경로 위에 패드 자리가 있는지 확인"}
 # 핀 표(DBV SOT-23-6). SCES515N p2 Table 4-1 Pin Functions의 'DBV, DCK, DRL, DPK' 열.
 pinmap:
   - {num: "1", name: VCCA, page: 2}

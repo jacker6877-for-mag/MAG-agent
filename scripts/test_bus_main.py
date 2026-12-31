@@ -408,6 +408,11 @@ class CostTest(unittest.TestCase):
             self.assertEqual((out["spent_usd"], out["since"]), (15.5, None), budget)
             self.assertIn("budget", out["error"])
 
+    def test_constraints_stage_cost(self):
+        self.req(self.c, "R5", "sch.constraints", "done")
+        self.events(self.c, [("R5", "R5", "2026-12-24T10:00:00+09:00", 1.25)])
+        self.assertEqual(bus_main.stage_costs(self.root, self.reg)["constraints"], [1.25])
+
     def test_open_root_not_counted(self):
         self.assertNotIn(9.0, [x for v in bus_main.stage_costs(self.root, self.reg).values() for x in v])
 
@@ -451,6 +456,10 @@ class RegistryMainTest(unittest.TestCase):
         for needle in ("bus.py inbox", "bus.py cost", "bus.py start", "--from main", "check_spec_contract.py",
                        "events_done", "watch.diagnose", "watch.review", "최대 2번", "계속"):
             self.assertIn(needle, text)
+        stages = next(l for l in text.splitlines() if "기능의 `stages`는" in l)   # 파이프라인 단계가 빠짐없이 적혔나
+        for name, s in bus_core.load_registry()["stages"].items():
+            if "gate" not in s:
+                self.assertIn(f"`{name}`", stages)
 
 
 class PlanErrorTest(unittest.TestCase):

@@ -9,7 +9,7 @@
    2. **원본 랜드 패턴**: `python scripts/footprint.py find <제조사 품번 일부>` → 있으면 `python scripts/footprint.py kicad <라이브러리:이름> <mpn>.dims.yaml`. 없으면 제조사 웹에서 랜드 패턴·STEP을 찾는다(내려받기는 사용자 승인 `approvals[]`). 원본 값은 손으로 고치지 않는다.
    3. **body**: 데이터시트 외형 도면(`python scripts/ds_figure.py` page·crop)에서 `body[]`(쪽 번호 `p`)를 쓴다. 원본이 없을 때만 패드·구멍도 도면에서 읽는다 — 도면 치수가 패드 **중심 간격**인지 **바깥 끝**인지 치수선을 확인한다(2026-12-08 MINI 패드 열 ±6.6 오판 원인). 그 뒤 게시판 `codex.footprint`(needs: dims)를 요청한다. 불일치·미추출마다 도면을 다시 보고, Codex가 맞으면 dims를 고쳐 다시 요청하고, 우리 값이 맞으면 `fp_diff.json` `resolved[]`에 계산식 근거(why)를 적는다. 승인 카드에 판정 목록을 붙인다. 안테나 영역은 모듈 데이터시트 keepout을 `interface.yaml` `keepouts`로 옮긴다.
    4. DXF: `python scripts/mech_dxf.py part <mpn>.dims.yaml <mpn>.dxf` (패드 실제 모양·드릴·실크·1번 핀).
-   5. STEP: `python scripts/fusion/make_part.py <mpn>.dims.yaml <mpn>.step` (원본 STEP이 있으면 그것을 옮겨 쓰고, PCB 접촉면에 랜드 패턴 스케치). 종료 코드 0 정상 / 1 bbox 불일치(dims 확인) / 2 Fusion 실패(원인 보고) / 3 사용자 문서 열림(blocked, 사용자에게 묻기).
+   5. STEP: `python scripts/cad.py part <mpn>.dims.yaml <mpn>.step` (원본 STEP이 있으면 그것을 옮겨 쓰고, PCB 접촉면에 랜드 패턴 스케치). 종료 코드 0 정상 / 1 bbox 불일치(dims 확인) / 2 도구 실패(원인 보고) / 3 사용자 문서 열림(Fusion만, blocked, 사용자에게 묻기). 도구별 차이는 `shared/mech/detail.md` "기구 도구별 차이" 표.
    6. 검사: `python scripts/check_pcb_part.py <mpn>.dims.yaml <mpn>.dxf` — exit 1이면 고친다.
    7. 확인 그림: `python scripts/mech_dxf.py svg <_temp/<task_id>/<mpn>.svg> <mpn>.dxf`와 데이터시트 랜드 패턴 crop 이미지를 `<P>/01-Case/_temp/<task_id>/`에 만들어 `artifacts[]`에 첨부한다.
    8. **라이브러리 등록은 사용자가 승인 카드에서 부품 모델을 승인한 뒤에만** 한다. 카드(`id: part-model-approval`, 선택지 `승인`/`수정 요청`)에 SVG·crop 이미지와 6번 검사 결과, 출처(source.kind)를 붙이고 `needs_approval`로 끝낸다. `승인`이면 `python scripts/check_pcb_part.py register <mpn> <P>/01-Case/03-PCB/parts`(fp_diff도 함께 복사, 옛 것은 라이브러리 `_trash/`), `수정 요청`이면 2번부터.

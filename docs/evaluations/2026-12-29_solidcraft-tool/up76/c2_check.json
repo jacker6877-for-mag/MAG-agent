@@ -1,0 +1,224 @@
+{
+ "items": [
+  {
+   "rule": "MECH-S07",
+   "status": "L2",
+   "value": 0.0,
+   "limit": 0.2,
+   "where": "PART_BUMPON ↔ CASE_TRAY (수평)"
+  },
+  {
+   "rule": "MECH-S07",
+   "status": "L2",
+   "value": 0.0,
+   "limit": 0.2,
+   "where": "PART_BUMPON ↔ CASE_TRAY (수평)"
+  },
+  {
+   "rule": "MECH-S07",
+   "status": "L2",
+   "value": 0.0,
+   "limit": 0.2,
+   "where": "PART_BUMPON ↔ CASE_TRAY (수평)"
+  },
+  {
+   "rule": "MECH-S07",
+   "status": "L2",
+   "value": 0.0,
+   "limit": 0.2,
+   "where": "PART_BATTERY ↔ CASE_TRAY (수평)"
+  },
+  {
+   "rule": "MECH-S07",
+   "status": "L2",
+   "value": 0.0,
+   "limit": 0.2,
+   "where": "PART_MAGNET ↔ CASE_TRAY (수평)"
+  },
+  {
+   "rule": "MECH-S07",
+   "status": "L2",
+   "value": 0.0,
+   "limit": 0.2,
+   "where": "PART_MAGNET ↔ CASE_TRAY (수평)"
+  },
+  {
+   "rule": "MECH-S07",
+   "status": "L2",
+   "value": 0.0,
+   "limit": 0.2,
+   "where": "PART_LEDRING ↔ CASE_TOPCAP (수평)"
+  },
+  {
+   "rule": "MECH-S07",
+   "status": "L2",
+   "value": 0.0,
+   "limit": 0.2,
+   "where": "PCB_POGO ↔ CASE_TRAY (수평)"
+  },
+  {
+   "rule": "MECH-S07",
+   "status": "L2",
+   "value": 0.0,
+   "limit": 0.2,
+   "where": "PCB_POGO ↔ CASE_TRAY (수평)"
+  },
+  {
+   "rule": "MECH-S07",
+   "status": "L2",
+   "value": 0.0,
+   "limit": 0.2,
+   "where": "PCB_POGO ↔ CASE_TRAY (수평)"
+  },
+  {
+   "rule": "MECH-S07",
+   "status": "L2",
+   "value": 0.0,
+   "limit": 0.2,
+   "where": "PCB_MAIN ↔ CASE_TOPCAP (수평)"
+  },
+  {
+   "rule": "MECH-S07",
+   "status": "L2",
+   "value": 0.0,
+   "limit": 0.2,
+   "where": "PCB_MAIN ↔ CASE_TRAY (수평)"
+  },
+  {
+   "rule": "MECH-S07",
+   "status": "L2",
+   "value": 0.0,
+   "limit": 0.2,
+   "where": "CASE_TOPCAP ↔ CASE_TRAY (수평)"
+  },
+  {
+   "rule": "MECH-S07",
+   "status": "ok",
+   "value": 0.1,
+   "limit": 0.1,
+   "where": "PCB_MAIN ↔ CASE_TOPCAP (수직)"
+  },
+  {
+   "rule": "MECH-S07",
+   "status": "L2",
+   "value": 0.1,
+   "limit": 0.2,
+   "where": "MOVE_DIAL ↔ PCB_MAIN (수직)"
+  },
+  {
+   "rule": "MECH-S07",
+   "status": "ok",
+   "value": 0.1,
+   "limit": 0.1,
+   "where": "PCB_MAIN ↔ CASE_TOPCAP (수직)"
+  },
+  {
+   "rule": "MECH-S07",
+   "status": "L2",
+   "value": 0.19,
+   "limit": 0.2,
+   "where": "PART_WIRE ↔ CASE_TRAY (수평)"
+  },
+  {
+   "rule": "MECH-S07",
+   "status": "L2",
+   "value": 0.19,
+   "limit": 0.2,
+   "where": "PART_WIRE ↔ CASE_TRAY (수평)"
+  },
+  {
+   "rule": "MECH-S07",
+   "status": "ok",
+   "value": 0.2,
+   "limit": 0.2,
+   "where": "PCB_MAIN ↔ CASE_TRAY (수평)"
+  },
+  {
+   "rule": "MECH-S07",
+   "status": "ok",
+   "value": 0.2,
+   "limit": 0.2,
+   "where": "PCB_MAIN ↔ CASE_TRAY (수평)"
+  },
+  {
+   "rule": "MECH-S07",
+   "status": "ok",
+   "value": 0.2,
+   "limit": 0.2,
+   "where": "MOVE_BUTTON ↔ MOVE_DIAL (수평)"
+  },
+  {
+   "rule": "MECH-S07",
+   "status": "ok",
+   "value": 0.2,
+   "limit": 0.2,
+   "where": "MOVE_BUTTON ↔ PCB_MAIN (수직)"
+  },
+  {
+   "rule": "MECH-S07",
+   "status": "ok",
+   "value": 0.2,
+   "limit": 0.2,
+   "where": "PART_SPEAKER ↔ CASE_TOPCAP (수평)"
+  },
+  {
+   "rule": "MECH-S07",
+   "status": "ok",
+   "value": 0.2,
+   "limit": 0.2,
+   "where": "PCB_POGO ↔ CASE_TRAY (수평)"
+  },
+  {
+   "rule": "MECH-S07",
+   "status": "ok",
+   "value": 0.2,
+   "limit": 0.2,
+   "where": "MOVE_DIAL ↔ CASE_TOPCAP (수평)"
+  },
+  {
+   "rule": "MECH-S07",
+   "status": "ok",
+   "value": 0.7,
+   "limit": 0.2,
+   "where": "PART_ANT_RESERVE ↔ CASE_TOPCAP (수직)"
+  },
+  {
+   "rule": "MECH-S07",
+   "status": "ok",
+   "value": 0.8,
+   "limit": 0.2,
+   "where": "MOVE_DIAL ↔ PART_LEDRING (수평)"
+  },
+  {
+   "rule": "MECH-S04",
+   "status": "ok",
+   "value": 1.0,
+   "limit": 1.0,
+   "where": "CASE_TRAY at [-6.8102, -31.9319, 16.7167]"
+  },
+  {
+   "rule": "MECH-S04",
+   "status": "ok",
+   "value": 1.0,
+   "limit": 1.0,
+   "where": "CASE_TOPCAP at [-7.7, -26.5115, 22.1377]"
+  },
+  {
+   "rule": "MECH-S09",
+   "status": "ok",
+   "value": "ISO10642",
+   "limit": "ISO10642",
+   "where": "BOLT_M2x12_ISO10642"
+  },
+  {
+   "rule": "MECH-S08",
+   "status": "ok",
+   "value": [
+    2.0
+   ],
+   "limit": "직경 1종",
+   "where": "BOLT_M2x12_ISO10642"
+  }
+ ],
+ "pass": true
+}

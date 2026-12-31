@@ -13,6 +13,10 @@
 ![Python 3.13](https://img.shields.io/badge/Python-3.13-3776ab)
 ![Platform: Windows](https://img.shields.io/badge/platform-Windows-0078d6)
 
+<img src="docs/images/hero.png" alt="Exploded case, routed PCB and part of the power schematic of a test product" width="900">
+
+<sub>A test product made with it: the case, the routed board and part of the power schematic.</sub>
+
 </div>
 
 You describe a product. A requirements agent interviews you and writes a spec. A supervisor splits the work, and specialist agents pick parts, design the case, draw the schematic and lay out the board. Separate verifier agents then check the schematic and the PCB against the datasheets, and a script refuses any result that has a value without a source.
@@ -36,7 +40,7 @@ flowchart LR
 
 - **Requirements to spec.** `/requirements-interview` asks about the product and writes `spec.yaml`. A contract checker (`scripts/check_spec_contract.py`) rejects a spec with missing fields before any design starts.
 - **Part selection with evidence.** The `parts` agent searches for candidates, reads the datasheets and gives each part a verdict. Claude and Codex search separately and the results are compared. You approve key parts from a comparison page where each value links to its datasheet page.
-- **Enclosure.** The `mech` agent builds the case in Fusion 360 from the designer's own rules (wall thickness, screw bosses, USB opening, assembly order), measures it, and checks it against the real PCB for interference.
+- **Enclosure.** The `mech` agent builds the case in Fusion 360 or SolidCraft (chosen per project in the spec, `mechanical.cad_tool`) from the designer's own rules (wall thickness, screw bosses, USB opening, assembly order), measures it, and checks it against the real PCB for interference.
 - **Schematic.** The `sch` agent places reusable, already-reviewed circuit blocks (13 so far: charger, LDO rail, ESP32-S3, audio codec and others) into KiCad, then runs ERC, rule checks and ngspice.
 - **PCB.** The `pcb` agent places parts, routes power and critical nets first, autoroutes the rest and adds ground vias and pours.
 - **Independent verification.** `sch-verify` and `pcb-verify` can only read the KiCad files. They compare pins, ratings, land patterns and manufacturing limits with the datasheets and write a verdict file.
@@ -66,7 +70,7 @@ flowchart LR
 | requirements | Interview, then `spec.yaml` | Done |
 | main | Checks the spec, plans stages, opens approval cards, diagnoses delays | Works alone. A full run with all sub-agents is not verified yet |
 | parts | Finds and judges parts, builds the comparison page and per-part evidence | Done, measured over five runs |
-| mech | Case design in Fusion 360, measurement, interference check | Done, used on a test product |
+| mech | Case design in Fusion 360 or SolidCraft, measurement, interference check | Done, used on a test product |
 | sch | Schematic from circuit blocks, ERC, ngspice | Done, used on a test board |
 | sch-verify | Checks the schematic against datasheets | Done |
 | pcb | Placement and routing in KiCad | Used on a test board. Unattended routing through the bus is not verified yet |
@@ -95,7 +99,7 @@ The agents have been run on one test product so far: an ESP32-S3 board with a Li
 | Node.js | One hook and the KiCad MCP server |
 | KiCad 10 | `sch`, `sch-verify`, `pcb`, `pcb-verify` |
 | [KiCAD-MCP-Server](https://github.com/mixelpixx/KiCAD-MCP-Server) | `sch` only |
-| Fusion 360 | `mech` only |
+| Fusion 360 or SolidCraft | `mech` only, through `scripts/cad.py` |
 | ngspice, Codex CLI | Optional: simulation and cross-checking |
 
 You can try the bus, the watcher and the `parts` agent with only the first four.
@@ -193,7 +197,7 @@ python scripts/watch.py run
 |---|---|
 | `.claude/agents/` | Agent definitions |
 | `.claude/skills/` | `/requirements-interview`, `/mech-design-rules` |
-| `scripts/` | Bus, watcher, checkers, KiCad and Fusion tools, tests |
+| `scripts/` | Bus, watcher, checkers, KiCad, Fusion and SolidCraft tools, tests |
 | `shared/` | Bus registry, contracts, circuit blocks, footprints, part models, datasheet evidence |
 | `rules/` | L2 rules |
 | `dashboard/` | Read-only web dashboard |
@@ -201,7 +205,7 @@ python scripts/watch.py run
 
 ## Contributing
 
-Issues and pull requests are welcome, in English or Korean. Good first contributions are reports from running it on another PC, new circuit blocks with their datasheet evidence, and process limits for other board houses. Please run the tests in `scripts/` before you open a pull request.
+Issues and pull requests are welcome, in English or Korean. Good first contributions are reports from running it on another PC, new circuit blocks with their datasheet evidence, and process limits for other board houses. Please run the tests in `scripts/` before you open a pull request. Details are in [`CONTRIBUTING.md`](CONTRIBUTING.md). To report a vulnerability, see [`SECURITY.md`](SECURITY.md).
 
 ## License
 

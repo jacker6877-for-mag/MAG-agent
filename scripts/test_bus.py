@@ -76,7 +76,7 @@ class RegistryTest(unittest.TestCase):
         self.assertEqual(st["gate_pinmap"]["needs"], ["pinmap", "fit_report"])
         self.assertEqual(self.reg["artifacts"]["placement.dxf"], {"writer": "mech"})
         self.assertEqual(self.reg["artifacts"]["fit_report.json"], {"writer": "mech"})
-        want = ["Bash(python scripts/bus.py stage:*)", "Bash(python scripts/fusion/run_fusion.py:*)", "Bash(python scripts/fusion/make_part.py:*)",
+        want = ["Bash(python scripts/bus.py stage:*)", "Bash(python scripts/cad.py:*)", "Bash(solidcraft-cli commands:*)", "Bash(python scripts/fusion/run_fusion.py:*)", "Bash(python scripts/fusion/make_part.py:*)",
                 "Bash(python scripts/fusion/measure.py:*)", "Bash(python scripts/check_interface.py:*)",
                 "Bash(python scripts/check_pcb_part.py:*)", "Bash(python scripts/footprint.py:*)", "Bash(python scripts/fusion/section.py:*)", "Bash(python scripts/backup.py:*)", "Bash(python scripts/mech_check.py:*)",
                 "Bash(python scripts/ds_figure.py:*)", "Bash(python scripts/mech_dxf.py:*)",
@@ -99,6 +99,8 @@ class RegistryTest(unittest.TestCase):
         self.assertEqual(t["sch.netlist"], {"owner": "sch", "needs": ["spec", "interface"]})
         self.assertEqual(t["sch.revise"], {"owner": "sch", "needs": ["netlist"]})
         self.assertEqual(t["sch.sheet"], {"owner": "sch", "needs": ["sch_plan"]})
+        self.assertEqual(t["sch.constraints"], {"owner": "sch", "needs": ["netlist"], "returns": "constraints"})
+        self.assertIn("verify", [s["id"] for s in self.reg["topic_stages"]["sch.constraints"]])   # 묶은 뒤 sch.verify를 기다린다
         for tool in ("sch_plan", "sch_text_overlap", "sch_pin_check"):
             self.assertIn(f"Bash(python scripts/{tool}.py:*)", ag["allowed_tools"])
         st = self.reg["stages"]
@@ -108,6 +110,13 @@ class RegistryTest(unittest.TestCase):
         self.assertEqual(t["parts.ref"], {"owner": "parts", "needs": [], "returns": "parts_ref"})
         self.assertEqual(t["codex.parts_ref"], {"owner": "codex", "needs": ["ds_ref"], "returns": "ref_diff_json"})
         self.assertIn("Bash(python scripts/ds_ref.py:*)", self.reg["agents"]["parts"]["allowed_tools"])
+
+    def test_constraints_tool_allowed(self):  # 지침 제약 확인: sch-verify는 ds_ref.py 전체가 이미 허용돼 있다
+        repo, pat = Path(__file__).resolve().parent.parent, "Bash(python scripts/ds_ref.py constraints:*)"
+        for name in ("sch", "pcb", "pcb-verify"):
+            self.assertIn(pat, self.reg["agents"][name]["allowed_tools"], name)
+        for name in ("pcb", "pcb-verify"):  # 정의 frontmatter의 도구 목록도 같아야 한다
+            self.assertIn(pat, (repo / f".claude/agents/{name}.md").read_text(encoding="utf-8").split("---")[1], name)
 
     def test_pcb_registered(self):
         t, ag = self.reg["topics"]["pcb.place"], self.reg["agents"]["pcb"]
@@ -452,6 +461,13 @@ class PostTest(unittest.TestCase):
         self.assertEqual(req["status"], "blocked")
         self.assertEqual(req["missing"], [{"kind": "file", "path": "a\x00b.txt", "why": "경로 오류"}])
         self.assertEqual(req["detail"], "a\x00b.txt: 경로 오류")
+
+    def test_post_constraints(self):
+        net = {"kind": "netlist", "path": self.SPEC["path"]}
+        req, err = self.post("sch.constraints", [net])
+        self.assertIsNone(err)
+        self.assertEqual(req["status"], "open")
+        self.assertEqual(self.post("sch.constraints", [])[0]["missing"], [{"kind": "netlist", "why": "필수 입력 없음"}])
 
     def test_detail_lists_whys(self):
         req, _ = self.post("sch.netlist", [{"kind": "spec", "path": "없음.yaml"}])
@@ -1450,6 +1466,17 @@ class PipelineTest(unittest.TestCase):
         self.provide("parts_ref")
         self.assertIn("schematic", self.ready())
 
+    def test_constraints_between_netlist_and_pcb(self):
+        for k in ("parts_verified", "interface"):
+            self.provide(k)
+        self.assertNotIn("constraints", self.ready())
+        self.provide("netlist")
+        self.assertIn("constraints", self.ready())
+        self.assertNotIn("pcb", self.ready())  # 지침을 부품에 묶은 뒤에 배치한다
+        self.provide("constraints")
+        self.assertNotIn("constraints", self.ready())
+        self.assertIn("pcb", self.ready())
+
     def test_start_unready_raises(self):
         with self.assertRaises(ValueError) as cm:
             self.start("pcb")
@@ -1511,7 +1538,7 @@ class PipelineTest(unittest.TestCase):
                 {"type": "pcb_step", "path": "01-Case/pcb_step.yaml"}]
 
     def _pcb_in_review(self, arts, extra=None):
-        for k in ("parts_verified", "interface", "kicad_pcb", "pinmap", "pcb_step"):
+        for k in ("parts_verified", "interface", "constraints", "kicad_pcb", "pinmap", "pcb_step"):
             self.provide(k)
         self.assertNotIn("pcb", self.ready())  # gives가 모두 있다
         self.provide("parts_verified", "v2\n")
@@ -2156,6 +2183,51 @@ class SchVerdictResultTest(BusTestBase):
         self.put_verdict(self.verdict)
         got = self.run_one([{"status": "done", "artifacts": [self.NET, {"type": "sch_verdict_yaml", "path": self.V}]}])
         self.assertEqual(got["status"], "done")
+
+    def test_constraints_need_passing_verdict(self):
+        """sch.constraints도 묶은 뒤 sch.verify 판정을 받아야 끝난다 (사용자 결정 2026-12-29)"""
+        con, art = {"type": "constraints", "path": "02-PCB/_temp/R-0/blocks.yaml"}, {"type": "sch_verdict_yaml", "path": self.V}
+        (self.p / con["path"]).write_text("blocks: []", encoding="utf-8")
+        self.assertIn("sch_verdict_yaml", self.rejected([con], "sch.constraints"))
+        self.put_verdict({**self.verdict, "verdict": "fail"})
+        self.rejected([con, art], "sch.constraints")
+        self.assertIn("returns", self.rejected([], "sch.constraints"))   # 빈 산출물로 끝낼 수 없다
+
+    def test_constraints_verdict_from_own_child(self):
+        """묶기 전(sch.netlist)의 통과 판정을 다시 쓸 수 없다: 이 요청이 마지막으로 올린 sch.verify의 판정이어야 한다"""
+        (self.agents_dir / "sch-verify.md").write_text("시험", encoding="utf-8")
+        self.put_verdict(self.verdict)
+        art, net = {"type": "sch_verdict_yaml", "path": self.V}, {"kind": "netlist", "path": self.NET["path"]}
+        done = {"status": "done", "artifacts": [{"type": "constraints", "path": "02-PCB/_temp/R-0/blocks.yaml"}, art]}
+        self.assertIn("sch.verify", self.rejected(done["artifacts"], "sch.constraints"))   # 하위 요청 없음
+        other = {"type": "sch_verdict_yaml", "path": "02-PCB/_temp/R-2/sch_verdict.yaml"}
+        (self.p / other["path"]).parent.mkdir(parents=True)
+        (self.p / other["path"]).write_text((self.p / self.V).read_text(encoding="utf-8"), encoding="utf-8")
+        ask = self.waiting_on("sch.verify", [net])
+        self.script({"sch.verify": [{"status": "done", "artifacts": [a]} for a in (art, other)]})
+        got = self.run_one([ask, ask] + [done] * 3, "sch.constraints")   # 첫 검증의 판정을 싣는다
+        self.assertEqual(got["status"], "failed")
+        self.assertIn("sch.verify", got["detail"])
+
+    def test_constraints_verify_failure_returns_to_sch(self):
+        """판정이 fail이면 sch가 재개되어 고치고 다시 요청한다. pcb.route 아래에서 불려도 깊이 한도 안이다"""
+        (self.agents_dir / "sch-verify.md").write_text("시험", encoding="utf-8")
+        (self.agents_dir / "pcb.md").write_text("시험", encoding="utf-8")
+        self.put_verdict(self.verdict)
+        net = {"kind": "netlist", "path": self.NET["path"]}
+        art = {"type": "sch_verdict_yaml", "path": self.V}
+        con = {"type": "constraints", "path": "02-PCB/_temp/R-0/blocks.yaml"}
+        self.script({"pcb.place": [self.waiting_on("pcb.route", [net, self.IFACE]), {"status": "done"}],
+                     "pcb.route": [self.waiting_on("sch.constraints", [net]), {"status": "done"}],
+                     "sch.constraints": [self.waiting_on("sch.verify", [net]), self.waiting_on("sch.verify", [net]),
+                                         {"status": "done", "artifacts": [con, art]}],
+                     "sch.verify": [{"status": "done", "artifacts": [art]}] * 2})
+        top = self.post("pcb.place", [net, self.IFACE])
+        self.run_idle()
+        self.assertEqual(self.get(top)["status"], "done")
+        got = {r["topic"]: r for r in bus_core.list_requests(self.p)}
+        self.assertEqual((got["sch.constraints"]["status"], got["sch.constraints"]["resumes"], got["sch.constraints"]["depth"]), ("done", 2, 2))
+        self.assertEqual([r["status"] for r in self.children(got["sch.constraints"])], ["done", "done"])
 
     def test_other_statuses_unaffected(self):
         got = self.run_one([{"status": "done", "artifacts": []}], "sch.revise")  # netlist 없는 done

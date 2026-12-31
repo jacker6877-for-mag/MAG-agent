@@ -1,0 +1,33 @@
+{
+ "items": [
+  {
+   "rule": "MECH-S07",
+   "status": "L2",
+   "value": 0.0,
+   "limit": 0.2,
+   "where": "CASE_TRAY ↔ CASE_TOPCAP (수평)"
+  },
+  {
+   "rule": "MECH-S07",
+   "status": "L2",
+   "value": 0.0,
+   "limit": 0.2,
+   "where": "CASE_TRAY ↔ PART_BATTERY (수평)"
+  },
+  {
+   "rule": "MECH-S04",
+   "status": "ok",
+   "value": 1.0,
+   "limit": 1.0,
+   "where": "CASE_TRAY at [-18.2076, -25.1314, 5.35]"
+  },
+  {
+   "rule": "MECH-S04",
+   "status": "ok",
+   "value": 1.0,
+   "limit": 1.0,
+   "where": "CASE_TOPCAP at [-8.7, -26.0, 21.2801]"
+  }
+ ],
+ "pass": true
+}

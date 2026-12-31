@@ -13,6 +13,10 @@
 ![Python 3.13](https://img.shields.io/badge/Python-3.13-3776ab)
 ![Platform: Windows](https://img.shields.io/badge/platform-Windows-0078d6)
 
+<img src="docs/images/hero.png" alt="시험 제품의 케이스 분해도, 배선을 마친 PCB, 전원 회로도 일부" width="900">
+
+<sub>이 하네스로 만든 시험 제품: 케이스 분해도, 배선을 마친 PCB, 전원 회로도 일부.</sub>
+
 </div>
 
 제품을 설명하면 요구사항 에이전트가 인터뷰해서 명세서를 씁니다. 감독 에이전트가 일을 나누고, 담당 에이전트들이 부품을 고르고 케이스를 설계하고 회로도를 그리고 보드를 배치·배선합니다. 그 뒤 별도의 검증 에이전트가 회로도와 PCB를 데이터시트와 대조하고, 출처 없는 값이 든 결과는 스크립트가 받지 않습니다.
@@ -36,7 +40,7 @@ flowchart LR
 
 - **요구사항 → 명세서.** `/requirements-interview`가 제품에 대해 묻고 `spec.yaml`을 씁니다. 계약 검사기(`scripts/check_spec_contract.py`)가 빠진 항목이 있는 명세서를 설계 전에 돌려보냅니다.
 - **근거가 붙은 부품 선정.** `parts` 에이전트가 후보를 찾고 데이터시트를 읽어 부품마다 판정을 냅니다. Claude와 Codex가 따로 찾고 결과를 비교합니다. 핵심 부품은 사용자가 비교표에서 승인하며, 표의 값마다 데이터시트의 해당 쪽으로 가는 링크가 있습니다.
-- **케이스.** `mech` 에이전트가 설계자의 규칙(벽 두께, 나사 보스, USB 구멍, 조립 순서)으로 Fusion 360에서 케이스를 만들고, 치수를 재고, 실제 PCB와 간섭을 검사합니다.
+- **케이스.** `mech` 에이전트가 설계자의 규칙(벽 두께, 나사 보스, USB 구멍, 조립 순서)으로 Fusion 360 또는 SolidCraft(프로젝트 spec의 `mechanical.cad_tool`로 선택)에서 케이스를 만들고, 치수를 재고, 실제 PCB와 간섭을 검사합니다.
 - **회로도.** `sch` 에이전트가 검토를 마친 회로 블록(지금 13개: 충전기, LDO 전원, ESP32-S3, 오디오 코덱 등)을 KiCad에 배치하고 ERC, 규칙 검사, ngspice를 돌립니다.
 - **PCB.** `pcb` 에이전트가 부품을 배치하고, 전원과 중요 넷을 먼저 배선하고, 나머지를 자동 배선한 뒤 GND 비아와 Pour를 넣습니다.
 - **독립 검증.** `sch-verify`와 `pcb-verify`는 KiCad 파일을 읽기만 합니다. 핀, 정격, 랜드 패턴, 제조 한계를 데이터시트와 대조해 판정 파일을 씁니다.
@@ -66,7 +70,7 @@ flowchart LR
 | requirements | 인터뷰 → `spec.yaml` | 완료 |
 | main | 명세서 검사, 단계 계획, 승인 카드, 지연 진단 | 단독 실행 확인. 하위 에이전트를 모두 넣은 실행은 확인 전 |
 | parts | 부품 탐색·판정, 비교표, 부품별 근거 묶음 | 완료, 실측 5차 |
-| mech | Fusion 360 케이스 설계, 측정, 간섭 검사 | 완료, 시험 제품에 사용 |
+| mech | Fusion 360 또는 SolidCraft 케이스 설계, 측정, 간섭 검사 | 완료, 시험 제품에 사용 |
 | sch | 회로 블록으로 회로도 작성, ERC, ngspice | 완료, 시험 보드에 사용 |
 | sch-verify | 회로도를 데이터시트와 대조 | 완료 |
 | pcb | KiCad 배치·배선 | 시험 보드에 사용. 게시판을 통한 무인 배선은 확인 전 |
@@ -95,7 +99,7 @@ flowchart LR
 | Node.js | 훅 하나와 KiCad MCP 서버 |
 | KiCad 10 | `sch`, `sch-verify`, `pcb`, `pcb-verify` |
 | [KiCAD-MCP-Server](https://github.com/mixelpixx/KiCAD-MCP-Server) | `sch`만 |
-| Fusion 360 | `mech`만 |
+| Fusion 360 또는 SolidCraft | `mech`만, `scripts/cad.py`로 |
 | ngspice, Codex CLI | 선택: 시뮬레이션, 교차 검증 |
 
 게시판, 감시, `parts` 에이전트는 위에서 넷째 줄까지만 있어도 써 볼 수 있습니다.
@@ -193,7 +197,7 @@ python scripts/watch.py run
 |---|---|
 | `.claude/agents/` | 에이전트 정의 |
 | `.claude/skills/` | `/requirements-interview`, `/mech-design-rules` |
-| `scripts/` | 게시판, 감시, 검사기, KiCad·Fusion 도구, 시험 |
+| `scripts/` | 게시판, 감시, 검사기, KiCad·Fusion·SolidCraft 도구, 시험 |
 | `shared/` | 게시판 등록부, 계약, 회로 블록, 풋프린트, 부품 모델, 데이터시트 근거 |
 | `rules/` | L2 규칙 |
 | `dashboard/` | 읽기 전용 웹 대시보드 |
@@ -201,7 +205,7 @@ python scripts/watch.py run
 
 ## 기여
 
-이슈와 풀 리퀘스트를 환영합니다. 한국어, 영어 모두 됩니다. 처음 기여로는 다른 PC에서 돌려 본 결과 보고, 데이터시트 근거가 붙은 새 회로 블록, 다른 PCB 제조사의 공정 한계가 좋습니다. 풀 리퀘스트를 열기 전에 `scripts/`의 시험을 돌려 주세요.
+이슈와 풀 리퀘스트를 환영합니다. 한국어, 영어 모두 됩니다. 처음 기여로는 다른 PC에서 돌려 본 결과 보고, 데이터시트 근거가 붙은 새 회로 블록, 다른 PCB 제조사의 공정 한계가 좋습니다. 풀 리퀘스트를 열기 전에 `scripts/`의 시험을 돌려 주세요. 자세한 내용은 [`CONTRIBUTING.md`](CONTRIBUTING.md)에 있습니다. 취약점 신고는 [`SECURITY.md`](SECURITY.md)를 봐 주세요.
 
 ## 라이선스
 

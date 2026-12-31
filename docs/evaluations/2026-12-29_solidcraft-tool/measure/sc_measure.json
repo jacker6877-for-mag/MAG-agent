@@ -1,0 +1,84 @@
+{
+ "bodies": [
+  {
+   "comp": "CASE_TRAY",
+   "name": "tray"
+  },
+  {
+   "comp": "CASE_TOPCAP",
+   "name": "topcap"
+  },
+  {
+   "comp": "PART_BATTERY",
+   "name": "DZ603030_500mAh"
+  }
+ ],
+ "overlaps": [],
+ "gaps": [
+  {
+   "a": "CASE_TRAY",
+   "b": "CASE_TOPCAP",
+   "d": 0.0,
+   "p1": [
+    -32.65,
+    4.67,
+    15.05
+   ],
+   "p2": [
+    -32.65,
+    4.67,
+    15.05
+   ]
+  },
+  {
+   "a": "CASE_TRAY",
+   "b": "PART_BATTERY",
+   "d": 0.0,
+   "p1": [
+    -15.0,
+    15.0,
+    0.8
+   ],
+   "p2": [
+    -15.0,
+    15.0,
+    0.8
+   ]
+  }
+ ],
+ "walls": [
+  {
+   "comp": "CASE_TRAY",
+   "min_mm": 1.0,
+   "at": [
+    31.0316,
+    6.2259,
+    15.3445
+   ]
+  },
+  {
+   "comp": "CASE_TOPCAP",
+   "min_mm": 1.0,
+   "at": [
+    -7.7,
+    -26.0,
+    21.4365
+   ]
+  }
+ ],
+ "std_parts": [],
+ "wall_samples": {
+  "CASE_TRAY": {
+   "rays": 6522,
+   "skipped": 13,
+   "edge_mm": 5,
+   "mesh_tol": 0.2
+  },
+  "CASE_TOPCAP": {
+   "rays": 5416,
+   "skipped": 0,
+   "edge_mm": 4,
+   "mesh_tol": 0.2
+  }
+ }
+}

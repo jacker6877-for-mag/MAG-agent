@@ -124,10 +124,14 @@ guidelines:
     class: rail
     text: "최상 성능을 위해 디커플링·필터 캐패시터를 패키지에 최대한 가깝게"
     source: {doc: ds, page: 4, quote: "decoupling and filtering capacitors should be located as close to the device"}
+    stage: [place]
+    check: {kind: near, part_role: [C_DVDD, C_PVDD, C_AVDD, C_DACVREF, C_ADCVREF, C_VMID], pin: [DVDD, PVDD, AVDD, DACVREF, ADCVREF, VMID]}
   - id: analog_device_layout
     class: rail
     text: "레이아웃에서 칩은 아날로그 소자로 다룸 — 칩 접지는 AGND, 시스템 GND와는 0Ω 한 점으로 연결(그림)"
     source: {doc: ds, page: 4, quote: "In the layout, chip is treated as a analog device"}
+    stage: [sch, place, route]
+    check: {kind: manual, part_role: [R_GND], pin: [AGND], why: "문서에 재는 기준이 없음. 칩 접지(AGND)와 시스템 GND가 R_GND 한 점으로만 이어지는지, 칩이 아날로그 쪽에 놓였는지 확인"}
   - id: i2c_address
     class: setting
     text: "I2C 7비트 주소는 0011 00x, x = CE 핀 레벨 (CE Low → 0x18, High → 0x19)"

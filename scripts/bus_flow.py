@@ -343,18 +343,35 @@ def _check_result(project, reg, req, owner):
             err = _check_parts_artifact(project, a["path"], st, req["req_id"], req)
             if err:
                 return None, f"parts_verified 오류: {err}"
-    if owner == "sch" and st == "done" and any(a.get("type") == "netlist" for a in arts):  # 검증을 통과한 넷리스트만 sch를 떠난다 (설계 9장)
+    if owner == "sch" and st == "done" and any(a.get("type") in ("netlist", "constraints") for a in arts):  # 검증을 통과한 넷리스트·지침 제약만 sch를 떠난다 (설계 9장)
         err = _check_sch_verdict(project, arts)
+        if not err and any(a.get("type") == "constraints" for a in arts):
+            err = _check_own_verify(project, arts, req["req_id"])
         if err:
             return None, f"결과 JSON 오류: {err}"
     return res, None
 
 
+def _check_own_verify(project, arts, rid):
+    """constraints의 판정 파일은 이 요청이 마지막으로 올린 sch.verify의 산출물이어야 한다(묶기 전 판정 재사용 금지). 오류 문구 또는 None."""
+    rel = next(a["path"] for a in arts if a.get("type") == "sch_verdict_yaml")
+    kids = [r for r in bus_core.list_requests(project) if r.get("parent") == rid and r["topic"] == "sch.verify" and r["status"] == "done"]
+    if not kids:
+        return "constraints를 싣는데 이 요청이 올린 sch.verify의 done 결과가 없음 (묶은 뒤 검증 요청 필요)"
+    try:
+        res = json.loads(bus_core._retry(lambda: (Path(project) / "99-Agent" / f"{kids[-1]['task_id']}.json").read_text(encoding="utf-8")))
+    except (OSError, ValueError) as e:
+        return f"하위 sch.verify {kids[-1]['req_id']} 결과 읽기 실패: {e}"
+    if not any(a.get("type") == "sch_verdict_yaml" and _inside(project, a["path"]) == _inside(project, rel) for a in res.get("artifacts", [])):
+        return f"sch_verdict_yaml이 이 요청의 마지막 sch.verify({kids[-1]['req_id']}) 산출물이 아님: {rel}"
+    return None
+
+
 def _check_sch_verdict(project, arts):
-    """netlist를 싣는 sch done의 sch_verdict_yaml 검사. 오류 문구 또는 None."""
+    """netlist·constraints를 싣는 sch done의 sch_verdict_yaml 검사. 오류 문구 또는 None."""
     art = next((a for a in arts if a.get("type") == "sch_verdict_yaml"), None)
     if art is None:
-        return "netlist를 싣는데 sch_verdict_yaml 없음"
+        return "netlist·constraints를 싣는데 sch_verdict_yaml 없음"
     rel = art["path"]
     f = _inside(project, rel)
     if f is None:

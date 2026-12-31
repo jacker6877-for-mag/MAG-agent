@@ -64,6 +64,7 @@
 ```
 python scripts/ds_ref.py lint shared/ds/<mpn> [--pdf <문서id>=<pdf>]... [--strict] [--library]
 python scripts/ds_ref.py calc <calc.yaml> --ds shared/ds [--json]
+python scripts/ds_ref.py calc <calc.yaml> --ds shared/ds --merge <직전 calc.yaml> <calc_delta.yaml>   # 재검증: 직전 판정에 다시 판정한 근거를 얹어 calc.yaml을 쓰고 검사
 python scripts/ds_ref.py constraints --blocks <blocks.yaml> --fp <footprints.json> [--ds shared/ds] [--stage place,route] [--json]
 python scripts/ds_ref.py diff shared/ds/<mpn> <mpn>.codex_ref.yaml
 python scripts/ds_guide.py lint shared/ds/<mpn> [--pdf <문서id>=<pdf>]... [--strict]

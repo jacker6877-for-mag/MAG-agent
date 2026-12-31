@@ -333,6 +333,28 @@ class CalcTest(Base):
         self.has(self.calc(d)["problems"], "source")
         self.has(self.calc(calc_doc(expr="__import__('os')"))["problems"], "식")
 
+    def test_calc_merge(self):  # 재검증: 직전 판정을 이어 받고 다시 판정한 것만 바꾼다
+        base = calc_doc()
+        base["checks"] += [dict(base["checks"][0], id="old"), dict(base["checks"][0], id="gone")]
+        base["skip"] = [{"mpn": MPN, "ids": ["rows.vdo", "rows.fen_roc"], "why": "w"}]
+        delta = {"checks": [dict(base["checks"][0], id="old", what="다시"), dict(base["checks"][0], id="new")],
+                 "skip": [{"mpn": MPN, "ids": ["rows.x"], "why": "v"}], "drop": ["gone"]}
+        write(self.tmp, "base.yaml", base)
+        write(self.tmp, "delta.yaml", delta)
+        out = self.tmp / "calc.yaml"
+        self.assertEqual(ds_ref.merge_calc(self.tmp / "base.yaml", self.tmp / "delta.yaml", out), (1, 1, 1, 1))
+        d = yaml.safe_load(out.read_text(encoding="utf-8"))
+        self.assertEqual([c["id"] for c in d["checks"]], ["dro", "old", "new"])
+        self.assertEqual(d["checks"][1]["what"], "다시")
+        self.assertEqual([e["why"] for e in d["skip"]], ["w", "v"])
+        delta["drop"] = ["nope"]
+        write(self.tmp, "delta.yaml", delta)
+        with self.assertRaises(ValueError):
+            ds_ref.merge_calc(self.tmp / "base.yaml", self.tmp / "delta.yaml", out)
+        run = lambda *x: subprocess.run([sys.executable, str(SCRIPT), "calc", *map(str, x), "--ds", str(self.root)],
+                                        capture_output=True, text=True, encoding="utf-8").returncode
+        self.assertEqual(run(self.tmp / "base.yaml", "--merge", self.tmp / "base.yaml", self.tmp / "delta.yaml"), 2)
+
     def test_calc_typ_flag(self):
         self.assertEqual(self.calc(calc_doc())["summary"]["typ"], 1)
         d = calc_doc()

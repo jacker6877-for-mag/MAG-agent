@@ -412,6 +412,32 @@ def _close(a, b):
     return abs(a - b) <= 1e-9 if a == 0 or b == 0 else abs(a - b) <= 1e-3 * abs(b)
 
 
+def merge_calc(base_path, delta_path, out_path):
+    """직전 calc.yaml(base)에 이번에 다시 판정한 근거(delta)를 얹어 out에 쓴다 (재검증용).
+
+    delta의 checks는 id가 같으면 base 것을 바꾸고 새 id면 뒤에 붙는다. delta의 drop(id 목록)은 base에서 뺀다(없어진 부품의 근거).
+    skip은 base 뒤에 delta 것을 붙인다. 돌려주는 값: (이어 받은 수, 바꾼 수, 더한 수, 뺀 수).
+    """
+    base, delta = _load(base_path), _load(delta_path)
+    for name, d in (("base", base), ("delta", delta)):
+        if not isinstance(d, dict) or not isinstance(d.get("checks"), list):
+            raise ValueError(f"{name}: checks가 목록이 아님")
+    new = {c.get("id"): c for c in _dicts(delta["checks"])}
+    drop = set(delta.get("drop") or [])
+    unknown = sorted(drop - {c.get("id") for c in _dicts(base["checks"])})
+    if unknown:
+        raise ValueError(f"delta: drop에 base에 없는 id: {', '.join(map(str, unknown))}")
+    kept = [c for c in base["checks"] if not (isinstance(c, dict) and (c.get("id") in drop or c.get("id") in new))]
+    replaced = sum(1 for c in _dicts(base["checks"]) if c.get("id") in new and c.get("id") not in drop)
+    checks = kept + list(delta["checks"])
+    skip = list(base.get("skip") or []) + list(delta.get("skip") or [])
+    dump = lambda o: yaml.safe_dump(o, allow_unicode=True, default_flow_style=True, sort_keys=False, width=10 ** 9).strip()
+    lines = [f"# 이어 받음: base {Path(base_path).as_posix()} + delta {Path(delta_path).as_posix()} (ds_ref.py calc --merge). 이 파일은 손으로 고치지 않는다.",
+             "checks:", *(f"  - {dump(c)}" for c in checks), "skip:" if skip else "skip: []", *(f"  - {dump(e)}" for e in skip)]
+    Path(out_path).write_text("\n".join(lines) + "\n", encoding="utf-8")
+    return len(kept), replaced, len(delta["checks"]) - replaced, len(drop)
+
+
 def calc(calc_path, ds_root):
     """{"problems": [...], "items": [...], "summary": {...}}"""
     root = Path(ds_root)
@@ -1003,6 +1029,8 @@ def main(argv=None):
     s = sub.add_parser("calc", help="계산 검사 파일 대조")
     s.add_argument("calc_yaml", type=Path)
     s.add_argument("--ds", type=Path, required=True)
+    s.add_argument("--merge", nargs=2, type=Path, metavar=("BASE", "DELTA"),
+                   help="재검증: 직전 calc.yaml(BASE)에 다시 판정한 근거(DELTA)를 얹어 calc_yaml을 새로 쓴 뒤 검사")
     s.add_argument("--json", action="store_true")
     s = sub.add_parser("diff", help="Codex가 따로 읽은 값(<mpn>.codex_ref.yaml)과 묶음 대조")
     s.add_argument("ds_dir", type=Path)
@@ -1065,6 +1093,18 @@ def main(argv=None):
         print("\n".join(pr) if pr else "문제 없음")
         print(f"미확인 quote {st.get('unverified', 0)}개")  # 파일을 못 읽으면 값이 없다
         return 1 if pr else 0
+    if a.merge:
+        base, delta = a.merge
+        if a.calc_yaml.resolve() in (base.resolve(), delta.resolve()):
+            print("--merge: calc_yaml이 BASE·DELTA와 같은 파일이면 안 됨")
+            return 2
+        try:
+            n = merge_calc(base, delta, a.calc_yaml)
+        except (OSError, yaml.YAMLError, UnicodeDecodeError, ValueError) as e:
+            print(f"--merge 실패: {e}")
+            return 2
+        if not a.json:
+            print(f"이어 받음 {n[0]}, 바꿈 {n[1]}, 더함 {n[2]}, 뺌 {n[3]}")
     if not a.calc_yaml.is_file() or not a.ds.is_dir():
         print(f"파일·폴더가 없음: {a.calc_yaml if not a.calc_yaml.is_file() else a.ds}")
         return 2

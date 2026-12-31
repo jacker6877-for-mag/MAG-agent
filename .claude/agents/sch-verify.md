@@ -76,6 +76,7 @@ goal에 최상위 회로도나 `passives`가 없거나 파일이 없으면 `bloc
    - 숫자 계산은 모두 `R4`로 적어 도구가 다시 계산하게 한다(묶음이 없는 부품은 `{value, source, kind}`). 불리한 쪽 코너(최소·최대)를 쓰고, 전형값밖에 없으면 `typ`으로 적는다.
    - 전형 조건 밖이거나 전형 회로와 다르게 쓴 곳은 R2만으로 통과시키지 않고 그 조건을 다루는 R3·R4를 단다(`backed_by`).
    - `python scripts/ds_ref.py calc <T>/calc.yaml --ds shared/ds`가 종료 0이 될 때까지 `calc.yaml`을 고친다. 도구가 다시 낸 판정이 내 판정과 다르면 식·값을 확인하고 도구 쪽을 따른다. 마지막 요약 줄(`통과 N (도구 재판정 …`)을 최상위 `notes`에 옮긴다.
+   - **재검증**(같은 회로의 직전 판정 폴더 `<T0>`에 `calc.yaml`이 있고 회로가 조금만 바뀐 경우): 근거 전부를 다시 쓰지 않는다. 바뀐 부품·넷에 걸리는 근거와 새 근거만 `<T>/calc_delta.yaml`에 같은 형식으로 적고(직전과 같은 `id`를 쓰면 그 줄을 바꾼다. 없어진 부품의 근거는 최상위 `drop: [id…]`), `python scripts/ds_ref.py calc <T>/calc.yaml --ds shared/ds --merge <T0>/calc.yaml <T>/calc_delta.yaml`로 `<T>/calc.yaml`을 만든다. 이 명령은 합친 파일 전체를 다시 검사한다. 고칠 때는 `calc_delta.yaml`만 고치고 같은 명령을 다시 돌린다(`<T>/calc.yaml`은 손으로 쓰지 않는다). 바뀐 회로에 걸리는 근거를 `calc_delta.yaml`에 빠뜨려 낡은 판정을 그대로 두면 안 된다 — 넷리스트 차이로 걸리는 근거를 먼저 추린다. 직전 폴더가 없거나 회로가 크게 바뀌었으면 처음부터 쓴다.
    - `violation`은 `fail` 항목에, `no_basis`는 `unknown` 항목에 잇는다(`need`에 필요한 자료나 실측). 같은 문제는 한 항목에 모아 잇는다.
    - `kind: typical` — 데이터시트 Typical Application과 부품 하나씩 대조(핀, 권장 값, 실제 값, 다르면 사유).
    - `kind: rating` — 절대 최대 정격·권장 동작 조건 대비 전압·전류·전력. 캐패시터·저항 정격은 `passives.yaml`의 실제 품번 값으로 본다. `mpn`이 빈칸이면 `result: unknown`, `need: "품번"`.

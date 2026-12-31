@@ -77,7 +77,7 @@
 - 12-31 대시보드 로그인 화면: 아래쪽 에이전트 목록(요구사항 + 부품 + …)을 지웠다(사용자 요청). `dashboard-core`, push 안 함.
 - 12-31 대시보드 git 화면: 가지마다 색을 달리했다(이름순 번호 × 황금각 색상, `master`는 글자색, 고르지 않은 가지는 회색). `app.js` `renderGit`, `style.css` `.hue`. `밝게 보기`는 눈으로 확인 안 함. `dashboard-core`, push 안 함.
 - 12-31 대시보드: PR #19는 병합돼 있어, `master`를 `dashboard-core`에 병합(충돌 없음)한 뒤 J안 반영·손질·로그인 목록 삭제·git 가지 색 4건을 새 PR로 올렸다. `master` 병합은 사용자 확인 뒤.
-- 01-01 `dashboard-core`를 `master`에 병합했다(로컬, 충돌 없음, 대시보드 시험 통과). 주 체크아웃은 `master`. `master`는 push하지 않았고, push하면 PR #20이 병합으로 닫힌다.
+- 01-01 `dashboard-core`를 `master`에 병합했다(로컬, 충돌 없음, 대시보드 시험 통과). 주 체크아웃은 `master`. 01-01 `master` push(`548f18b`, 위쪽 줄들의 "push 안 함"은 이것으로 모두 올라감), PR #20은 병합으로 닫혔다.
 
 - 12-29 공개용 README 두 판·MIT 라이선스·개인정보 치환(23개 파일), 관련 시험 통과
 - 12-29 Codex 라이선스 교차 검증(MIT 일치, `NOTICE.md` 4곳 보완), PC 전용 설정 정리(`GRAPHIFY_OUT`은 `.claude/settings.local.json`+`.worktreeinclude`, `sch.json`은 `${USERPROFILE}`), Autodesk 문서 ID 140곳·사진 EXIF 3장 제거
@@ -87,7 +87,7 @@
 - 12-30 GitHub 설명·주제 20개 설정, `CONTRIBUTING.md`·`SECURITY.md` 추가(한 파일에 영어·한국어), README 두 판 기여 절에 연결. push 완료, GitHub 비공개 취약점 신고 켬
 
 - 12-30 README 두 판 첫 화면에 실제 결과 그림 `docs/images/hero.png`(interview-test의 케이스 분해도·PCB 렌더·전원 회로도 일부, 만드는 법 `docs/images/make_hero.py`). `projects/`는 계속 비공개이고 이 그림 한 장만 공개
-- 12-31 README 두 판을 MAG 브랜드 규칙으로 다시 디자인(사용자 선택: 문구·구조 도해는 시안 A2, 좁은 화면 도해는 시안 D2). 로고 `docs/brand/mag-logo-on-{dark,light}.svg`, 결합식 첫 문장, 배지 3개(라벨 `%231E2023`; `#` 없이 쓰면 shields.io가 회색으로 그림), mermaid 대신 선 그림 `docs/images/flow-*.svg`(넓은 화면)·`route-phone-*.png`(600px 이하), 한국어판은 `-ko-` 그림. 그림을 고치려면 글자만 바꾸는 SVG는 직접 편집, `route-phone-*`는 다시 그려야 함(생성 스크립트는 저장소에 없고 이 PC의 `_trash/261231_readme_design/readme_design/`에 시안 12개·캡처와 함께 있음: `cand/D/_build/pics.py`, `tools/ko_pics.py`). push 전. 브랜드 로고·색은 브랜드 문서상 아직 "제안" 단계
+- 12-31 README 두 판을 MAG 브랜드 규칙으로 다시 디자인(사용자 선택: 문구·구조 도해는 시안 A2, 좁은 화면 도해는 시안 D2). 로고 `docs/brand/mag-logo-on-{dark,light}.svg`, 결합식 첫 문장, 배지 3개(라벨 `%231E2023`; `#` 없이 쓰면 shields.io가 회색으로 그림), mermaid 대신 선 그림 `docs/images/flow-*.svg`(넓은 화면)·`route-phone-*.png`(600px 이하), 한국어판은 `-ko-` 그림. 그림을 고치려면 글자만 바꾸는 SVG는 직접 편집, `route-phone-*`는 다시 그려야 함(생성 스크립트는 저장소에 없고 이 PC의 `_trash/261231_readme_design/readme_design/`에 시안 12개·캡처와 함께 있음: `cand/D/_build/pics.py`, `tools/ko_pics.py`). 01-01 push, github.com에서 확인: 넓은 화면은 `flow-dark.svg`, 390px 폭은 `route-phone[-ko]-dark.png`로 바뀜, 가로 넘침 없음(밝은 화면은 확인 안 함). 브랜드 로고·색은 브랜드 문서상 아직 "제안" 단계
 
 ## 6. 참고: 사용자 환경
 - Windows PC, KiCad 10.0, Fusion 360, ESP-IDF, VS Code, GitHub, Notion, Synology NAS(Git 활용 검토), DDNS 보유

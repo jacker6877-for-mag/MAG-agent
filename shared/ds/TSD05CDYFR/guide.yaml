@@ -1,0 +1,154 @@
+# TSD05CDYFR 설계 지침 판독 기록 (guide.extract R-20261231-0018, 2026-12-31).
+# 지침 본문은 ref.yaml의 guidelines. 쪽 번호는 PDF 쪽(1부터).
+# 데이터시트는 TSDxxC 공용(TSD05C~TSD36C). 이 품번은 TSD05C, DYF(SOD-323) 하나. 5.7~5.11절은 다른 품번 전기 특성.
+# SLVAEX9 3절은 패키지별 소자 목록(DPL·DPY·DYA·DRT·DCK·DBZ·DPW·DRL·DBV·DRY·DQD·DQA) — DYF 절은 없음.
+mpn: TSD05CDYFR
+date: "2026-12-31"
+documents:
+  - id: ds
+    title: "TSDxxC Bidirectional TVS Diodes in SOD-323 Package datasheet (SLVSH42C, Rev. C, 2024-10)"
+    url: https://www.ti.com/lit/gpn/TSD05C
+    kind: datasheet
+    status: used
+    why: "제품 페이지 기술 문서의 데이터시트(Rev. C). 받아 둔 PDF가 ref.yaml의 sha256과 같음"
+    sha256: 7d21985a28f5a441f3b9e47292837b22e6b58fd1b48e4562ed6fdcc1fa4f32b2
+  - id: slvaex9
+    title: "ESD Packaging and Layout Guide (SLVAEX9B, 2022-08)"
+    url: https://www.ti.com/lit/pdf/SLVAEX9
+    kind: design_guide
+    status: used
+    why: "제품 페이지 응용 노트이고 데이터시트 6.1(p13)이 올바른 사용법을 이 문서로 넘김. 2절 ESD Layout Tips가 배치·배선 지침"
+    sha256: 33b8499a5703908643a26c89a094a1aeb9a465f1b1f3b3dbe89bd319575f9238
+  - id: slva680
+    title: "ESD Protection Layout Guide (SLVA680A, 2022-04)"
+    url: https://www.ti.com/lit/pdf/SLVA680
+    kind: design_guide
+    status: used
+    why: "제품 페이지 목록에는 없으나 SLVAEX9 2.4(p5)가 자세한 설명으로 넘기고 데이터시트 7.1.1(p13)이 'ESD Layout Guide'로 적은 문서. 비아 구조·접지 면 세부가 SLVAEX9보다 많음"
+    sha256: 414236c18903e2489c6564c36718ed3743be9c595f4543098f167259b5ba8635
+  - id: slvaf82
+    title: "ESD and Surge Protection for USB Interfaces (SLVAF82B, 2024-01)"
+    url: https://www.ti.com/lit/pdf/SLVAF82
+    kind: app_note
+    status: not_relevant
+    why: "2026-12-31 받아 절 목록과 p4·p17을 읽음: USB 종류별 TI ESD 소자 추천 표·블록도. TSD05C가 나오지 않고 배치는 '커넥터 가까이'(SLVAEX9 2.1과 같음)뿐, 배치 세부는 SLVAEX9로 넘김"
+  - id: slva954
+    title: "ISO 10605 Road Vehicles Test Methods for Electrical Disturbances from Electrostatic Discharge (SLVA954B, 2022-08)"
+    url: https://www.ti.com/lit/pdf/SLVA954
+    kind: app_note
+    status: not_relevant
+    why: "자동차 ESD 시험 규격 해설 — 부품 설계 요구가 아님"
+  - id: slvae72
+    title: "Protecting I/O modules from surge events (SLVAE72, 2019-02)"
+    url: https://www.ti.com/lit/pdf/SLVAE72
+    kind: app_note
+    status: not_relevant
+    why: "2026-12-31 받아 p2를 읽음: Flat Clamp(TVS0500 등) 소자 소개 응용 요약. TSD05C 내용 없음"
+  - id: slyy152
+    title: "Demystifying surge protection (SLYY152, 2018-11)"
+    url: https://www.ti.com/lit/pdf/SLYY152
+    kind: other
+    status: not_relevant
+    why: "서지 보호 일반 해설 백서 — 부품 설계 요구가 아님"
+  - id: slvae37
+    title: "How to select a Surge Diode (SLVAE37, 2018-08)"
+    url: https://www.ti.com/lit/pdf/SLVAE37
+    kind: app_note
+    status: not_relevant
+    why: "서지 다이오드 고르는 법 — 부품은 이미 정해짐(선택 문서)"
+  - id: models
+    title: "제품 페이지 설계 도구: TSD05C IBIS 모델(SLVME68), PSpice 과도 모델(SLVME70), 범용 ESDEVM"
+    url: https://www.ti.com/product/TSD05C
+    kind: other
+    status: not_relevant
+    why: "시뮬레이션 모델·범용 평가 보드(문서 아님)"
+outline: {ds: bookmarks, slvaex9: bookmarks, slva680: bookmarks}
+sections:
+  # ---- ds (SLVSH42C)
+  - {doc: ds, title: "1 Features", page: 1, end: 1, verdict: none, ids: []}
+  - {doc: ds, title: "2 Applications", page: 1, end: 1, verdict: none, ids: []}
+  - {doc: ds, title: "3 Description", page: 1, end: 1, verdict: none, ids: []}
+  - {doc: ds, title: "Table of Contents", page: 2, end: 2, verdict: none, ids: []}
+  - {doc: ds, title: "4 Pin Configuration and Functions", page: 3, end: 3, verdict: guidelines, ids: [pin_orientation]}
+  - {doc: ds, title: "5 Specifications", page: 3, end: 3, verdict: none, ids: []}
+  - {doc: ds, title: "5.1 Absolute Maximum Ratings", page: 3, end: 3, verdict: none, ids: []}
+  - {doc: ds, title: "5.2 ESD Ratings—JEDEC Specification", page: 4, end: 4, verdict: none, ids: []}
+  - {doc: ds, title: "5.3 ESD Ratings—IEC Specification", page: 4, end: 4, verdict: none, ids: []}
+  - {doc: ds, title: "5.4 Recommended Operating Conditions", page: 4, end: 4, verdict: none, ids: []}
+  - {doc: ds, title: "5.5 Thermal Information", page: 4, end: 4, verdict: none, ids: []}
+  - {doc: ds, title: "5.6 Electrical Characteristics - TSD05C", page: 5, end: 5, verdict: none, ids: []}
+  - {doc: ds, title: "5.7 Electrical Characteristics - TSD12C", page: 6, end: 6, verdict: none, ids: []}
+  - {doc: ds, title: "5.8 Electrical Characteristics - TSD15C", page: 7, end: 7, verdict: none, ids: []}
+  - {doc: ds, title: "5.9 Electrical Characteristics - TSD18C", page: 8, end: 8, verdict: none, ids: []}
+  - {doc: ds, title: "5.10 Electrical Characteristics - TSD24C", page: 9, end: 9, verdict: none, ids: []}
+  - {doc: ds, title: "5.11 Electrical Characteristics - TSD36C", page: 10, end: 10, verdict: none, ids: []}
+  - {doc: ds, title: "5.12 Typical Characteristics", page: 11, end: 12, verdict: none, ids: []}
+  - {doc: ds, title: "6 Application and Implementation", page: 13, end: 13, verdict: guidelines, ids: [parallel_connect, clamp_low_rdyn, layout_guide]}
+  - {doc: ds, title: "6.1 Application Information", page: 13, end: 13, verdict: guidelines, ids: [parallel_connect, clamp_low_rdyn, layout_guide]}
+  - {doc: ds, title: "7 Device and Documentation Support", page: 13, end: 13, verdict: none, ids: []}
+  - {doc: ds, title: "7.1 Documentation Support", page: 13, end: 13, verdict: none, ids: []}
+  - {doc: ds, title: "7.1.1 Related Documentation", page: 13, end: 13, verdict: none, ids: []}
+  - {doc: ds, title: "7.2 Receiving Notification of Documentation Updates", page: 13, end: 13, verdict: none, ids: []}
+  - {doc: ds, title: "7.3 Support Resources", page: 13, end: 13, verdict: none, ids: []}
+  - {doc: ds, title: "7.4 Trademarks", page: 13, end: 13, verdict: none, ids: []}
+  - {doc: ds, title: "7.5 Electrostatic Discharge Caution", page: 13, end: 13, verdict: none, ids: []}
+  - {doc: ds, title: "7.6 Glossary", page: 13, end: 13, verdict: none, ids: []}
+  - {doc: ds, title: "8 Revision History", page: 14, end: 14, verdict: none, ids: []}
+  - {doc: ds, title: "9 Mechanical, Packaging, and Orderable Information", page: 14, end: 22, verdict: guidelines, ids: [msl_level3, land_nsmd, land_pattern_fig, stencil_example]}
+  # ---- slvaex9 (SLVAEX9B)
+  - {doc: slvaex9, title: "Table of Contents", page: 1, end: 1, verdict: none, ids: []}
+  - {doc: slvaex9, title: "Trademarks", page: 1, end: 1, verdict: none, ids: []}
+  - {doc: slvaex9, title: "1 Definitions of ESD Device Specifications", page: 2, end: 2, verdict: guidelines, ids: [vrwm_signal]}
+  - {doc: slvaex9, title: "1.1 Working Voltage (VRWM)", page: 2, end: 2, verdict: guidelines, ids: [vrwm_signal]}
+  - {doc: slvaex9, title: "1.2 Capacitance", page: 2, end: 2, verdict: none, ids: []}
+  - {doc: slvaex9, title: "1.3 IEC 61000-4-2 Rating", page: 2, end: 2, verdict: none, ids: []}
+  - {doc: slvaex9, title: "1.4 Channels", page: 2, end: 2, verdict: none, ids: []}
+  - {doc: slvaex9, title: "1.5 Unidirectional vs. Bidirectional", page: 2, end: 2, verdict: none, ids: []}
+  - {doc: slvaex9, title: "2 ESD Layout Tips", page: 3, end: 3, verdict: guidelines, ids: [an_min_path_l, an_place_near_connector, an_protected_ic_far, an_no_stub, an_gnd_low_l, an_no_unprotected, an_straight, an_corner_45, an_no_via_source, an_via_after_tvs, an_gnd_plane_same_layer, an_gnd_stitch_via, an_multi_gnd_planes, an_chassis_screw, an_via_large]}
+  - {doc: slvaex9, title: "2.1 Optimizing Impedance for Dissipating ESD", page: 3, end: 3, verdict: guidelines, ids: [an_min_path_l, an_place_near_connector, an_protected_ic_far, an_no_stub, an_gnd_low_l]}
+  - {doc: slvaex9, title: "2.2 Limiting EMI From ESD", page: 3, end: 3, verdict: guidelines, ids: [an_no_unprotected, an_place_near_connector, an_straight, an_corner_45]}
+  - {doc: slvaex9, title: "2.3 Routing With VIAs", page: 4, end: 4, verdict: guidelines, ids: [an_no_via_source, an_via_after_tvs]}
+  - {doc: slvaex9, title: "2.4 Optimizing Ground Schemes for ESD", page: 5, end: 5, verdict: guidelines, ids: [an_gnd_plane_same_layer, an_gnd_stitch_via, an_multi_gnd_planes, an_chassis_screw, an_via_large]}
+  - {doc: slvaex9, title: "3 ESD Solutions by Package Types", page: 6, end: 6, verdict: none, ids: []}
+  - {doc: slvaex9, title: "3.1 0201 2-pin SON (TI: DPL) | 0.6 mm x 0.3 mm", page: 6, end: 6, verdict: none, ids: []}
+  - {doc: slvaex9, title: "3.2 0402 2-pin SON (TI: DPY) | 1.0 mm × 0.6 mm", page: 7, end: 7, verdict: none, ids: []}
+  - {doc: slvaex9, title: "3.3 2-pin SOD-523 (TI: DYA) | 1.2 mm x 0.8 mm", page: 8, end: 8, verdict: none, ids: []}
+  - {doc: slvaex9, title: "3.4 3-pin SOT-9X3 (TI: DRT) | 1 mm × 1 mm", page: 9, end: 9, verdict: none, ids: []}
+  - {doc: slvaex9, title: "3.5 3-pin SC70 (TI: DCK) | 2 mm × 1.25 mm", page: 10, end: 10, verdict: none, ids: []}
+  - {doc: slvaex9, title: "3.6 3-pin SOT23 (TI:DBZ) | 3.04 mm × 2.64 mm", page: 11, end: 11, verdict: none, ids: []}
+  - {doc: slvaex9, title: "3.7 4-pin SON (TI: DPW) | 0.8 mm × 0.8 mm", page: 12, end: 12, verdict: none, ids: []}
+  - {doc: slvaex9, title: "3.8 5-pin SOT-5X3 (TI: DRL) | 1.6 mm × 1.2 mm", page: 13, end: 13, verdict: none, ids: []}
+  - {doc: slvaex9, title: "3.9 5-pin SOT-23 (TI: DBV) | 2.9 mm × 1.6 mm", page: 14, end: 14, verdict: none, ids: []}
+  - {doc: slvaex9, title: "3.10 6-pin SON (TI: DRY) | 1.45 mm × 1 mm", page: 15, end: 15, verdict: none, ids: []}
+  - {doc: slvaex9, title: "3.11 6-pin SOT-5X3 (TI: DRL) | 1.6 mm × 1.2 mm", page: 16, end: 16, verdict: none, ids: []}
+  - {doc: slvaex9, title: "3.12 6-pin SOT-23 (TI: DBV) | 1.6 mm × 2.9 mm", page: 17, end: 17, verdict: none, ids: []}
+  - {doc: slvaex9, title: "3.13 6-pin SC70 (TI: DCK) | 2.15 mm × 1.4 mm", page: 18, end: 18, verdict: none, ids: []}
+  - {doc: slvaex9, title: "3.14 8-pin SON (TI: DQD) | 1.35 mm × 1.7 mm", page: 19, end: 19, verdict: none, ids: []}
+  - {doc: slvaex9, title: "3.15 10-pin SON (TI: DQA) | 1 mm × 2.5 mm", page: 20, end: 20, verdict: none, ids: []}
+  - {doc: slvaex9, title: "4 References", page: 21, end: 21, verdict: none, ids: []}
+  - {doc: slvaex9, title: "5 Revision History", page: 22, end: 23, verdict: none, ids: []}
+  # ---- slva680 (SLVA680A)
+  - {doc: slva680, title: "Table of Contents", page: 1, end: 1, verdict: none, ids: []}
+  - {doc: slva680, title: "Trademarks", page: 1, end: 1, verdict: none, ids: []}
+  - {doc: slva680, title: "1 Introduction", page: 2, end: 3, verdict: guidelines, ids: [an_no_unprotected, an_corner_45, an_no_via_source, an_gnd_plane_same_layer, an_chassis_screw, an_multi_gnd_planes]}
+  - {doc: slva680, title: "2 PCB Layout Guidelines for Optimizing Dissipation of ESD", page: 4, end: 4, verdict: guidelines, ids: [an_min_path_l, an_place_near_connector, an_protected_ic_far, an_no_stub, an_gnd_low_l, an_no_unprotected, an_via_unprotected, an_straight, an_corner_45, an_no_via_source, an_via_after_tvs, an_gnd_plane_same_layer, an_gnd_stitch_via, an_via_large, an_plane_unbroken, an_via_fill, an_via_plated, an_via_clearance, an_multi_gnd_planes, an_chassis_screw]}
+  - {doc: slva680, title: "2.1 Optimizing Impedance for Dissipating ESD", page: 4, end: 4, verdict: guidelines, ids: [an_min_path_l, an_place_near_connector, an_protected_ic_far, an_no_stub, an_gnd_low_l]}
+  - {doc: slva680, title: "2.2 Limiting EMI from ESD", page: 5, end: 5, verdict: guidelines, ids: [an_no_unprotected, an_via_unprotected, an_straight, an_corner_45, an_place_near_connector]}
+  - {doc: slva680, title: "2.3 Routing with VIAs", page: 6, end: 6, verdict: guidelines, ids: [an_no_via_source, an_via_after_tvs]}
+  - {doc: slva680, title: "2.4 Optimizing Ground Schemes for ESD", page: 7, end: 8, verdict: guidelines, ids: [an_gnd_plane_same_layer, an_gnd_stitch_via, an_gnd_low_l, an_via_large, an_plane_unbroken, an_via_fill, an_via_plated, an_via_clearance, an_multi_gnd_planes, an_chassis_screw]}
+  - {doc: slva680, title: "3 Conclusion", page: 9, end: 9, verdict: guidelines, ids: [an_min_path_l, an_place_near_connector, an_protected_ic_far, an_no_stub, an_gnd_low_l, an_no_unprotected, an_straight, an_corner_45, an_no_via_source, an_via_after_tvs, an_gnd_plane_same_layer, an_multi_gnd_planes, an_chassis_screw, an_via_large]}
+  - {doc: slva680, title: "4 Revision History", page: 10, end: 11, verdict: none, ids: []}
+figures:
+  - {id: land_pattern_dyf, doc: ds, page: 20, box: [115, 180, 495, 345], guideline: land_pattern_fig}
+changes: []
+codex:
+  status: done
+  req_id: R-20261231-0020
+  date: "2026-12-31"
+  only_guide: 12
+  only_codex: 5
+  multi: 0
+  kept:
+    - {guide: [parallel_connect, pin_orientation, an_place_near_connector, an_protected_ic_far, an_no_stub, an_no_unprotected, an_straight, an_corner_45, an_no_via_source, an_via_after_tvs, an_multi_gnd_planes, an_chassis_screw, an_plane_unbroken, an_via_fill, an_via_clearance, land_nsmd], codex: [c1, c2, c4, c5, c6, c7, c8, c9, c11, c12, c14, c15, c17, c19, c20, c21], note: "ds p3·p13·p20, slvaex9 p3~5, slva680 p8 다시 읽음: 같은 문장. class는 목록 밖 값(place·route·plane·via)·같은 뜻(signal↔protection), 커넥터·섀시 나사는 부품 목록에 없어 near 대신 manual, 배선 모양은 그림이 없어 figure 대신 manual, 비아 금지는 keepout이 아니라 via, 섀시 나사는 기구 위치라 stage mech·place — 내 값 유지"}
+    - {guide: [an_no_via_source, an_gnd_plane_same_layer, an_via_large, an_multi_gnd_planes], codex: [c10, c13, c16, c18], note: "slvaex9 p4 2.3 첫 문장·p5 팁 1, slva680 p8 비아 지름·여러 층 연결 문장 — 내 지침과 같은 요구의 다른 문장이라 새 지침을 만들지 않음"}
+    - {guide: [clamp_low_rdyn, layout_guide, msl_level3, land_pattern_fig, stencil_example, vrwm_signal, an_gnd_low_l, an_gnd_plane_same_layer, an_gnd_stitch_via, an_via_large, an_via_unprotected, an_via_plated], codex: [], note: "Codex가 내지 않음. ds p13·p15·p20·p21, slvaex9 p2~5, slva680 p5·p8 문서의 요구·도면 값이고 인용문 lint 대조 통과로 유지"}

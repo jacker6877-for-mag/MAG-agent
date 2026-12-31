@@ -1,0 +1,164 @@
+# TPS7A8101DRBR 설계 지침 판독 기록 (guide.extract R-20261231-0018, 2026-12-31).
+# 지침 본문은 ref.yaml의 guidelines. 쪽 번호는 PDF 쪽(1부터).
+# 데이터시트 패키지는 DRB(SON-8) 하나. 6.6 Typical Characteristics(p6~10)는 곡선 그림과 캡션뿐(요구 없음).
+# SLVU600 책갈피 제목의 번호 뒤 공백은 PDF에서 U+2002(en space)다. 여기에는 보통 공백으로 적었다(lint는 공백을 접어 대조).
+mpn: TPS7A8101DRBR
+date: "2026-12-31"
+documents:
+  - id: ds
+    title: "TPS7A8101 Low-Noise, Wide-Bandwidth, High PSRR, Low-Dropout 1-A Linear Regulator datasheet (SBVS179B, Rev. B, 2015-08)"
+    url: https://www.ti.com/lit/gpn/TPS7A8101
+    kind: datasheet
+    status: used
+    why: "제품 페이지 기술 문서의 데이터시트(Rev. B). 받아 둔 PDF가 ref.yaml의 sha256과 같음"
+    sha256: f087223cc240f3e448482c25f3ee823e6f67b999d7c252f032e8489e149b558c
+  - id: evm
+    title: "TPS7A8101EVM-093 Evaluation Module User's Guide (SLVU600, 2011-12)"
+    url: https://www.ti.com/lit/pdf/SLVU600
+    kind: evm_guide
+    status: used
+    why: "제품 페이지 사용자 안내서(이 부품 전용 평가 보드). 4절 열 지침·5절 배치 그림·6.2 BOM이 설계 참고 — 전 쪽 판독"
+    sha256: a036520bb3a669b25fa2800edabb3aebe4dc26fef4e5d5c3828fa4e4643335f8
+  - id: sbva026
+    title: "A Topical Index of TI LDO Application Notes (SBVA026F, 2019-06)"
+    url: https://www.ti.com/lit/pdf/SBVA026
+    kind: app_note
+    status: not_relevant
+    why: "LDO 응용 노트 목록(색인) — 설계 요구가 아님"
+  - id: slvt145
+    title: "Power Management Guide 2018 (SLVT145R)"
+    url: https://www.ti.com/lit/pdf/SLVT145
+    kind: other
+    status: not_relevant
+    why: "전원 소자 선택 안내서"
+  - id: slyt228
+    title: "Low Dropout Regulators Quick Reference Guide (SLYT228P, 2018-03)"
+    url: https://www.ti.com/lit/pdf/SLYT228
+    kind: other
+    status: not_relevant
+    why: "LDO 선택 요약표"
+  - id: slyt489
+    title: "LDO noise examined in detail (SLYT489, 2012-09)"
+    url: https://www.ti.com/lit/pdf/SLYT489
+    kind: other
+    status: not_relevant
+    why: "LDO 잡음 일반 해설 기사(Analog Applications Journal) — 이 부품의 잡음 감소 요구는 데이터시트 8.2.2.1(CNR·CBYPASS)이 담음"
+  - id: slyt486
+    title: "4Q 2012 Issue Analog Applications Journal (SLYT486)"
+    url: https://www.ti.com/lit/pdf/SLYT486
+    kind: other
+    status: not_relevant
+    why: "기사 모음 호(SLYT489가 실린 호) — 부품 설계 요구가 아님"
+  - id: sbva029
+    title: "LDO Performance Near Dropout (SBVA029, 2010-10)"
+    url: https://www.ti.com/lit/pdf/SBVA029
+    kind: app_note
+    status: not_relevant
+    why: "드롭아웃 근처 LDO 성능 일반 해설 — 이 부품의 요구는 데이터시트 8.2.1.1(psrr_headroom)이 담음"
+  - id: models
+    title: "제품 페이지 설계 도구: TPS7A8101 PSpice 과도 모델(SBVM110), 다른 부품 평가 보드·참조 설계"
+    url: https://www.ti.com/product/TPS7A8101
+    kind: other
+    status: not_relevant
+    why: "시뮬레이션 모델과 다른 부품의 평가 보드·참조 설계(문서 아님)"
+outline: {ds: bookmarks, evm: bookmarks}
+sections:
+  # ---- ds (SBVS179B)
+  - {doc: ds, title: "1 Features", page: 1, end: 1, verdict: none, ids: []}
+  - {doc: ds, title: "2 Applications", page: 1, end: 1, verdict: none, ids: []}
+  - {doc: ds, title: "3 Description", page: 1, end: 1, verdict: guidelines, ids: [cout_min]}
+  - {doc: ds, title: "Table of Contents", page: 2, end: 2, verdict: none, ids: []}
+  - {doc: ds, title: "4 Revision History", page: 2, end: 2, verdict: none, ids: []}
+  - {doc: ds, title: "5 Pin Configuration and Functions", page: 3, end: 3, verdict: guidelines, ids: [cout_min, en_not_float]}
+  - {doc: ds, title: "6 Specifications", page: 4, end: 4, verdict: guidelines, ids: [en_absmax_formula, vin_range]}
+  - {doc: ds, title: "6.1 Absolute Maximum Ratings", page: 4, end: 4, verdict: guidelines, ids: [en_absmax_formula]}
+  - {doc: ds, title: "6.2 ESD Ratings", page: 4, end: 4, verdict: none, ids: []}
+  - {doc: ds, title: "6.3 Recommended Operating Conditions", page: 4, end: 4, verdict: guidelines, ids: [vin_range]}
+  - {doc: ds, title: "6.4 Thermal Information", page: 4, end: 4, verdict: none, ids: []}
+  - {doc: ds, title: "6.5 Electrical Characteristics", page: 5, end: 5, verdict: guidelines, ids: [vin_min_eq]}
+  - {doc: ds, title: "6.6 Typical Characteristics", page: 6, end: 10, verdict: none, ids: []}
+  - {doc: ds, title: "7 Detailed Description", page: 11, end: 11, verdict: guidelines, ids: [current_limit_duration, reverse_current, en_not_float, cnr_recommended, quickstart_window, tstr_eq, cnr_low_leak, uvlo_deglitch, en_high_low_vin, en_high_high_vin, en_low]}
+  - {doc: ds, title: "7.1 Overview", page: 11, end: 11, verdict: none, ids: []}
+  - {doc: ds, title: "7.2 Functional Block Diagram", page: 11, end: 11, verdict: none, ids: []}
+  - {doc: ds, title: "7.3 Feature Description", page: 11, end: 11, verdict: guidelines, ids: [current_limit_duration, reverse_current, en_not_float, cnr_recommended, quickstart_window, tstr_eq, cnr_low_leak, uvlo_deglitch]}
+  - {doc: ds, title: "7.3.1 Internal Current Limit", page: 11, end: 11, verdict: guidelines, ids: [current_limit_duration, reverse_current]}
+  - {doc: ds, title: "7.3.2 Shutdown", page: 11, end: 11, verdict: guidelines, ids: [en_not_float]}
+  - {doc: ds, title: "7.3.3 Start-Up", page: 12, end: 12, verdict: guidelines, ids: [cnr_recommended, quickstart_window, tstr_eq, cnr_low_leak]}
+  - {doc: ds, title: "7.3.4 Undervoltage Lock-Out (UVLO)", page: 12, end: 12, verdict: guidelines, ids: [uvlo_deglitch]}
+  - {doc: ds, title: "7.4 Device Functional Modes", page: 12, end: 12, verdict: guidelines, ids: [en_high_low_vin, en_high_high_vin, en_low]}
+  - {doc: ds, title: "8 Application and Implementation", page: 13, end: 13, verdict: guidelines, ids: [cin_rec, cout_rec, cnr_cbypass_best, fb_table, fb_r1_3v3, psrr_headroom, no_min_load, cin_good_practice, cin_range_good, cin_transient, cin_source_impedance, cout_ceramic_min, cap_dielectric, esr_max, vout_eq, fb_low_r, transient_caps]}
+  - {doc: ds, title: "8.1 Application Information", page: 13, end: 13, verdict: guidelines, ids: [cin_rec, cout_rec, cnr_cbypass_best, fb_table, fb_r1_3v3]}
+  - {doc: ds, title: "8.1.1 Recommended Component Values", page: 13, end: 13, verdict: guidelines, ids: [cin_rec, cout_rec, cnr_cbypass_best, fb_table, fb_r1_3v3]}
+  - {doc: ds, title: "8.2 Typical Application", page: 13, end: 13, verdict: guidelines, ids: [psrr_headroom, no_min_load, cin_good_practice, cin_range_good, cin_transient, cin_source_impedance, cout_ceramic_min, cap_dielectric, esr_max, vout_eq, fb_low_r, cnr_cbypass_best, transient_caps]}
+  - {doc: ds, title: "8.2.1 Design Requirements", page: 14, end: 14, verdict: guidelines, ids: [psrr_headroom, no_min_load, cin_good_practice, cin_range_good, cin_transient, cin_source_impedance, cout_ceramic_min, cap_dielectric, esr_max]}
+  - {doc: ds, title: "8.2.1.1 Dropout Voltage", page: 14, end: 14, verdict: guidelines, ids: [psrr_headroom]}
+  - {doc: ds, title: "8.2.1.2 Minimum Load", page: 14, end: 14, verdict: guidelines, ids: [no_min_load]}
+  - {doc: ds, title: "8.2.1.3 Input and Output Capacitor Requirements", page: 14, end: 14, verdict: guidelines, ids: [cin_good_practice, cin_range_good, cin_transient, cin_source_impedance, cout_ceramic_min, cap_dielectric, esr_max]}
+  - {doc: ds, title: "8.2.2 Detailed Design Procedure", page: 14, end: 14, verdict: guidelines, ids: [vout_eq, fb_low_r, fb_table, cnr_cbypass_best, transient_caps]}
+  - {doc: ds, title: "8.2.2.1 Output Noise", page: 14, end: 14, verdict: guidelines, ids: [cnr_cbypass_best]}
+  - {doc: ds, title: "8.2.2.2 Transient Response", page: 15, end: 15, verdict: guidelines, ids: [transient_caps]}
+  - {doc: ds, title: "8.2.3 Application Curve", page: 15, end: 15, verdict: none, ids: []}
+  - {doc: ds, title: "9 Power Supply Recommendations", page: 15, end: 15, verdict: guidelines, ids: [vin_range, input_supply_regulated, noisy_input]}
+  - {doc: ds, title: "10 Layout", page: 16, end: 16, verdict: guidelines, ids: [layout_split_gnd, layout_bypass_gnd, layout_example_fig, tj_limit, tsd_margin, tsd_margin_test, tsd_not_normal, pad_copper, pad_gnd_or_float, low_vin, thermal_calc, tj_psi]}
+  - {doc: ds, title: "10.1 Layout Guidelines", page: 16, end: 16, verdict: guidelines, ids: [layout_split_gnd, layout_bypass_gnd]}
+  - {doc: ds, title: "10.1.1 Board Layout Recommendations to Improve PSRR and Noise Performance", page: 16, end: 16, verdict: guidelines, ids: [layout_split_gnd, layout_bypass_gnd]}
+  - {doc: ds, title: "10.2 Layout Example", page: 16, end: 16, verdict: guidelines, ids: [layout_example_fig]}
+  - {doc: ds, title: "10.3 Thermal Protection", page: 16, end: 16, verdict: guidelines, ids: [tj_limit, tsd_margin, tsd_margin_test, tsd_not_normal]}
+  - {doc: ds, title: "10.4 Power Dissipation", page: 17, end: 17, verdict: guidelines, ids: [pad_copper, pad_gnd_or_float, low_vin, thermal_calc, tj_psi]}
+  - {doc: ds, title: "10.5 Estimating Junction Temperature", page: 17, end: 18, verdict: guidelines, ids: [tj_psi]}
+  - {doc: ds, title: "11 Device and Documentation Support", page: 19, end: 19, verdict: guidelines, ids: [esd_handling]}
+  - {doc: ds, title: "11.1 Device Support", page: 19, end: 19, verdict: none, ids: []}
+  - {doc: ds, title: "11.1.1 Device Nomenclature", page: 19, end: 19, verdict: none, ids: []}
+  - {doc: ds, title: "11.2 Documentation Support", page: 19, end: 19, verdict: none, ids: []}
+  - {doc: ds, title: "11.2.1 Related Documentation", page: 19, end: 19, verdict: none, ids: []}
+  - {doc: ds, title: "11.3 Community Resources", page: 19, end: 19, verdict: none, ids: []}
+  - {doc: ds, title: "11.4 Trademarks", page: 19, end: 19, verdict: none, ids: []}
+  - {doc: ds, title: "11.5 Electrostatic Discharge Caution", page: 19, end: 19, verdict: guidelines, ids: [esd_handling]}
+  - {doc: ds, title: "11.6 Glossary", page: 19, end: 19, verdict: none, ids: []}
+  - {doc: ds, title: "12 Mechanical, Packaging, and Orderable Information", page: 19, end: 28, verdict: guidelines, ids: [msl_level1, pad_soldered, pad_via_location, pad_via_fill, land_nsmd, land_pattern_fig, stencil_example, stencil_pad_coverage]}
+  # ---- evm (SLVU600)
+  - {doc: evm, title: "TPS7A8101EVM Evaluation Module", page: 1, end: 1, verdict: none, ids: []}
+  - {doc: evm, title: "1 Introduction", page: 2, end: 2, verdict: none, ids: []}
+  - {doc: evm, title: "2 Setup", page: 2, end: 2, verdict: none, ids: []}
+  - {doc: evm, title: "2.1 Input/Output Connector Descriptions", page: 2, end: 2, verdict: none, ids: []}
+  - {doc: evm, title: "2.1.1 J1 – VIN", page: 2, end: 2, verdict: none, ids: []}
+  - {doc: evm, title: "2.1.2 J2 – VOUT", page: 2, end: 2, verdict: none, ids: []}
+  - {doc: evm, title: "2.1.3 J3 – VIN", page: 2, end: 2, verdict: none, ids: []}
+  - {doc: evm, title: "2.1.4 J4 – VOUT", page: 2, end: 2, verdict: none, ids: []}
+  - {doc: evm, title: "2.1.5 J5 – ENABLE", page: 2, end: 2, verdict: none, ids: []}
+  - {doc: evm, title: "2.1.6 J6 – Output Voltage Select", page: 2, end: 2, verdict: none, ids: []}
+  - {doc: evm, title: "2.1.7 J7 and J8 – GND", page: 3, end: 3, verdict: none, ids: []}
+  - {doc: evm, title: "3 TPS7A8101 Device Operation", page: 3, end: 3, verdict: guidelines, ids: [evm_vin_thermal]}
+  - {doc: evm, title: "3.1 Test Procedure", page: 3, end: 3, verdict: guidelines, ids: [evm_vin_thermal]}
+  - {doc: evm, title: "3.2 Test Data", page: 3, end: 3, verdict: none, ids: []}
+  - {doc: evm, title: "3.2.1 PSRR", page: 3, end: 3, verdict: none, ids: []}
+  - {doc: evm, title: "3.2.2 Start-up", page: 4, end: 4, verdict: none, ids: []}
+  - {doc: evm, title: "3.2.3 Shutdown", page: 5, end: 5, verdict: none, ids: []}
+  - {doc: evm, title: "3.2.4 Transient Performance", page: 5, end: 5, verdict: none, ids: []}
+  - {doc: evm, title: "4 Thermal Guidelines", page: 6, end: 6, verdict: guidelines, ids: [evm_thetaja, evm_vin_thermal]}
+  - {doc: evm, title: "4.1 Thermal Considerations", page: 6, end: 6, verdict: guidelines, ids: [evm_thetaja, evm_vin_thermal]}
+  - {doc: evm, title: "5 Board Layout", page: 7, end: 7, verdict: guidelines, ids: [evm_layout_fig]}
+  - {doc: evm, title: "5.1 Layout", page: 7, end: 8, verdict: guidelines, ids: [evm_layout_fig]}
+  - {doc: evm, title: "6 Schematic and Bill of Materials", page: 9, end: 9, verdict: guidelines, ids: [evm_bom_caps]}
+  - {doc: evm, title: "6.1 Schematic", page: 9, end: 9, verdict: none, ids: []}
+  - {doc: evm, title: "6.2 Bill of Materials", page: 10, end: 10, verdict: guidelines, ids: [evm_bom_caps]}
+  - {doc: evm, title: "Important Notices", page: 11, end: 16, verdict: none, ids: []}
+figures:
+  - {id: layout_example_fig33, doc: ds, page: 16, box: [60, 215, 570, 515], guideline: layout_example_fig}
+  - {id: land_pattern_drb, doc: ds, page: 26, box: [105, 100, 480, 440], guideline: land_pattern_fig}
+  - {id: evm_top_routing_fig7, doc: evm, page: 8, box: [160, 80, 460, 392], guideline: evm_layout_fig}
+changes: []
+codex:
+  status: done
+  req_id: R-20261231-0022
+  date: "2026-12-31"
+  only_guide: 35
+  only_codex: 16
+  multi: 1
+  kept:
+    - {guide: [en_not_float, cout_min, cnr_cbypass_best, cnr_low_leak, cin_source_impedance, cout_ceramic_min, esr_max, fb_low_r, layout_split_gnd, layout_bypass_gnd, low_vin, tj_limit, tsd_not_normal, tj_psi, pad_soldered, pad_via_fill, reverse_current, current_limit_duration, noisy_input, land_pattern_fig], codex: [c3, c7, c9, c10, c13, c14, c15, c16, c18, c19, c20, c22, c23, c25, c27, c29, c32, c33, c35, c39], note: "ds p3·p11·p12·p14~17·p25~26 다시 읽음: 수치(4.7 µF, 0.47 µF, 0.1 µF, 1 Ω, 125°C) 같음. class 목록 밖 값(signal·mech)·같은 뜻, 정격·계산 지침에 stage mech·place는 배치 요구가 아니라 sch, 바이패스 접지는 부품 간 거리가 아니라 연결 경로라 near 대신 manual, p14 '0.1-μF input capacitor may be necessary'는 권장값이라 typ — 내 값 유지"}
+    - {guide: [pad_copper, pad_gnd_or_float], codex: [c21], note: "ds p17 한 문장의 '구리 면적에 붙임'과 'GND 또는 띄움'을 요구마다 나눔"}
+    - {guide: [cin_range_good, input_supply_regulated], codex: [c11, c34], note: "고침(added): p14 0.1~1 µF 범위는 기존 cin_good_practice 인용문에 숫자가 없어 새 지침 cin_range_good(min 0.1·max 1 uF)으로, p15 'This input supply should be well regulated.'는 새 지침 input_supply_regulated로 더함. c11은 위치 못 찾음(인용문이 줄을 건너뜀) — find로 p14에서 찾음"}
+    - {guide: [vin_range, vout_eq, en_high_low_vin, en_low, cin_transient, quickstart_window, cnr_recommended, tj_psi, pad_via_location, stencil_example, evm_vin_thermal, cin_rec, cout_rec], codex: [c1, c2, c4, c5, c12, c17, c24, c26, c28, c30, c31, c36, c40, c8, c6], note: "p3~5·p12~17·p26~27, evm p3 같은 요구의 다른 문장·표 값(VIN 2.2~6.5 V, VOUT 0.8~6 V는 extract vout_range, EN 동작, FB·NR·CBYPASS 연결은 전형 회로 pins, 80 ms·0.47 µF 초과, 열 면 크기는 pad_copper, TB 1 mm, 비아 선택, 스텐실 레이저). c8·c36은 위치 못 찾음(표 칸 이어 붙임, evm 쪽 번호 p6→p3)"}
+    - {guide: [], codex: [c37, c38], note: "evm p2 평가 보드 전원 리드 꼬기·점퍼 변경 절차 — 평가 보드 사용법이라 부품 지침 아님"}
+    - {guide: [fb_table, fb_r1_3v3, cnr_recommended, quickstart_window, uvlo_deglitch, en_high_low_vin, en_high_high_vin, en_low, vin_range, tsd_margin, vout_eq, tstr_eq, cin_good_practice, cin_transient, cap_dielectric, no_min_load, transient_caps, en_absmax_formula, vin_min_eq, cin_rec, cout_rec, psrr_headroom, layout_example_fig, tsd_margin_test, thermal_calc, esd_handling, msl_level1, pad_via_location, land_nsmd, stencil_example, stencil_pad_coverage, evm_vin_thermal, evm_thetaja, evm_bom_caps, evm_layout_fig], codex: [], note: "Codex가 내지 않음(그림 세부를 추론하지 않음). ds p3~27, evm p3~10 문서의 요구·식·표·그림·도면 값이고 인용문 lint 대조 통과로 유지"}

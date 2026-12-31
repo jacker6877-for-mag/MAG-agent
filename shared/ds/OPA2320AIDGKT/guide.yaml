@@ -1,0 +1,149 @@
+# OPA2320AIDGKT 설계 지침 판독 기록 (guide.extract R-20261231-0010, 2026-12-31).
+# 지침 본문은 ref.yaml의 guidelines. 쪽 번호는 PDF 쪽(1부터).
+# 데이터시트는 OPA320·OPA2320·OPA320S·OPA2320S 공용. 이 품번은 OPA2320 VSSOP(DGK) — SHDN(7.3.10)·SON(7.3.11, p4 주석 2)·다른 패키지 도면 쪽은 해당 없음.
+mpn: OPA2320AIDGKT
+date: "2026-12-31"
+documents:
+  - id: ds
+    title: "OPAx320x Precision, 20-MHz, 0.9-pA, Low-Noise, RRIO, CMOS Operational Amplifier With Shutdown datasheet (SBOS513F, Rev. F, 2016-12)"
+    url: https://www.ti.com/lit/gpn/OPA2320
+    kind: datasheet
+    status: used
+    why: "제품 페이지 기술 문서의 데이터시트(Rev. F). 받아 둔 PDF가 ref.yaml의 sha256과 같음"
+    sha256: 61bd11d3bcde0d37dcef41dd814d11f96b9201872671c1b2f3d790ae99bfddfd
+  - id: sboz017
+    title: "OPA320, OPA320S, OPA2320, OPA2320S EMI Immunity Performance (SBOZ017, 2013-05)"
+    url: https://www.ti.com/lit/pdf/SBOZ017
+    kind: app_note
+    status: not_relevant
+    why: "2026-12-31 받아 3쪽 전부 읽음: EMIRR IN+ 시험 결과(그림 1·표 1)와 시험 구성(그림 2)뿐, 사용자에게 주는 회로·배치 권장 없음"
+  - id: sbaa781
+    title: "Why Use an FDA to Drive an ADC? (SBAA781, Application brief, 2026-01-08)"
+    url: https://www.ti.com/lit/pdf/SBAA781
+    kind: app_note
+    status: not_relevant
+    why: "완전 차동 증폭기로 ADC를 구동하는 일반 설명 — OPA2320 전용 요구가 아님"
+  - id: slyt861
+    title: "Analog Design Journal: Issue 3 2024 (SLYT861)"
+    url: https://www.ti.com/lit/pdf/SLYT861
+    kind: other
+    status: not_relevant
+    why: "일반 기술 기사 모음호 — 이 부품의 설계 지침 문서가 아님"
+  - id: slyt854
+    title: "Impact of voltage reference noise on ADC ENOB and noise-free resolution (SLYT854, 2024-06-10)"
+    url: https://www.ti.com/lit/pdf/SLYT854
+    kind: other
+    status: not_relevant
+    why: "기준 전압 잡음과 ADC 해상도 일반 기사 — 이 부품 요구가 아님"
+  - id: slyy209
+    title: "An Engineer's Guide to Designing with Precision Amplifiers (SLYY209, E-book, 2021-04-29)"
+    url: https://www.ti.com/lit/pdf/SLYY209
+    kind: other
+    status: not_relevant
+    why: "정밀 증폭기 일반 설계 전자책 — 이 부품 전용 요구가 아님"
+  - id: sboa356
+    title: "Cascading Precision Op Amp Stages for Optimal AC and DC Performance (SBOA356, 2020-08-17)"
+    url: https://www.ti.com/lit/pdf/SBOA356
+    kind: app_note
+    status: not_relevant
+    why: "정밀 OP 앰프 다단 연결 일반 기법 — 이 부품 전용 요구가 아님"
+  - id: slyt701
+    title: "The Signal e-book: A compendium of blog posts on op amp design topics (SLYT701, 2017-03-28)"
+    url: https://www.ti.com/lit/pdf/SLYT701
+    kind: other
+    status: not_relevant
+    why: "OP 앰프 일반 블로그 글 모음 — 이 부품 전용 요구가 아님"
+  - id: tools
+    title: "제품 페이지 설계 도구: 평가 보드 6종(ADC128S102EVM·ADS8332EVMV2-PDK·AMP-PDK-EVM·BOOSTXL 2종·PLABS-SAR-EVM-PDK), PSpice·TINA 모델, 계산 도구, 참조 설계 3종"
+    url: https://www.ti.com/product/OPA2320
+    kind: other
+    status: not_relevant
+    why: "OPA2320 전용 평가 보드 설명서는 없음(다른 ADC용 보드·범용 앰프 키트). 모델·계산 도구는 문서가 아님"
+outline: {ds: bookmarks}
+sections:
+  - {doc: ds, title: "1 Features", page: 1, end: 1, verdict: none, ids: []}
+  - {doc: ds, title: "2 Applications", page: 1, end: 1, verdict: none, ids: []}
+  - {doc: ds, title: "3 Description", page: 1, end: 1, verdict: none, ids: []}
+  - {doc: ds, title: "Table of Contents", page: 2, end: 2, verdict: none, ids: []}
+  - {doc: ds, title: "4 Revision History", page: 2, end: 3, verdict: none, ids: []}
+  - {doc: ds, title: "5 Pin Configuration and Functions", page: 4, end: 5, verdict: none, ids: []}
+  - {doc: ds, title: "6 Specifications", page: 6, end: 6, verdict: guidelines, ids: [vs_damage, input_pin_voltage, input_current_limit, output_short_one, vs_range, vcm_range]}
+  - {doc: ds, title: "6.1 Absolute Maximum Ratings", page: 6, end: 6, verdict: guidelines, ids: [vs_damage, input_pin_voltage, input_current_limit, output_short_one]}
+  - {doc: ds, title: "6.2 ESD Ratings", page: 6, end: 6, verdict: none, ids: []}
+  - {doc: ds, title: "6.3 Recommended Operating Conditions", page: 6, end: 6, verdict: guidelines, ids: [vs_range]}
+  - {doc: ds, title: "6.4 Thermal Information: OPA320 and OPA320S", page: 6, end: 6, verdict: none, ids: []}
+  - {doc: ds, title: "6.5 Thermal Information: OPA2320", page: 7, end: 7, verdict: none, ids: []}
+  - {doc: ds, title: "6.6 Thermal Information: OPA2320S", page: 7, end: 7, verdict: none, ids: []}
+  - {doc: ds, title: "6.7 Electrical Characteristics", page: 7, end: 9, verdict: guidelines, ids: [vcm_range]}
+  - {doc: ds, title: "6.8 Typical Characteristics", page: 10, end: 15, verdict: none, ids: []}
+  - {doc: ds, title: "7 Detailed Description", page: 16, end: 16, verdict: guidelines, ids: [local_bypass_range, vs_range, input_current_limit, input_series_r, input_rs_min_noise, vcm_range, feedback_cap, feedback_cap_eq, unity_gain_cload, cload_unity, rs_series]}
+  - {doc: ds, title: "7.1 Overview", page: 16, end: 16, verdict: none, ids: []}
+  - {doc: ds, title: "7.2 Functional Block Diagram", page: 16, end: 16, verdict: none, ids: []}
+  - {doc: ds, title: "7.3 Feature Description", page: 16, end: 16, verdict: guidelines, ids: [local_bypass_range, vs_range, input_current_limit, input_series_r, input_rs_min_noise, vcm_range, feedback_cap, feedback_cap_eq, unity_gain_cload, cload_unity, rs_series]}
+  - {doc: ds, title: "7.3.1 Operating Voltage", page: 16, end: 16, verdict: guidelines, ids: [local_bypass_range, vs_range]}
+  - {doc: ds, title: "7.3.2 Input and ESD Protection", page: 17, end: 17, verdict: guidelines, ids: [input_current_limit, input_series_r, input_rs_min_noise]}
+  - {doc: ds, title: "7.3.3 Rail-to-Rail Input", page: 17, end: 17, verdict: guidelines, ids: [vcm_range]}
+  - {doc: ds, title: "7.3.4 Phase Reversal", page: 17, end: 17, verdict: none, ids: []}
+  - {doc: ds, title: "7.3.5 Feedback Capacitor Improves Response", page: 18, end: 18, verdict: guidelines, ids: [feedback_cap, feedback_cap_eq]}
+  - {doc: ds, title: "7.3.6 EMI Susceptibility and Input Filtering", page: 18, end: 18, verdict: none, ids: []}
+  - {doc: ds, title: "7.3.7 Output Impedance", page: 18, end: 18, verdict: none, ids: []}
+  - {doc: ds, title: "7.3.8 Capacitive Load and Stability", page: 19, end: 19, verdict: guidelines, ids: [unity_gain_cload, cload_unity, rs_series]}
+  - {doc: ds, title: "7.3.9 Overload Recovery Time", page: 20, end: 20, verdict: none, ids: []}
+  - {doc: ds, title: "7.3.10 Shutdown Function", page: 20, end: 20, verdict: none, ids: []}
+  - {doc: ds, title: "7.3.11 Leadless SON Package", page: 20, end: 20, verdict: none, ids: []}
+  - {doc: ds, title: "7.4 Device Functional Modes", page: 21, end: 21, verdict: none, ids: []}
+  - {doc: ds, title: "8 Application and Implementation", page: 22, end: 22, verdict: guidelines, ids: [tia_cd_include_cin, tia_cf_eq, tia_cf_stray, tia_single_bias, tia_rf_total_gain, tia_min_summing_cap, tia_limit_bw, tia_rf_cap_bw, board_clean, guard_trace, highz_leakage, mfb_inversion, fig47_gain_peaking, mfb_gain, mfb_fc]}
+  - {doc: ds, title: "8.1 Application Information", page: 22, end: 22, verdict: guidelines, ids: [tia_cd_include_cin, tia_cf_eq, tia_cf_stray, tia_single_bias, tia_rf_total_gain, tia_min_summing_cap, tia_limit_bw, tia_rf_cap_bw, board_clean, guard_trace, highz_leakage, mfb_inversion]}
+  - {doc: ds, title: "8.1.1 Transimpedance Amplifier", page: 22, end: 22, verdict: guidelines, ids: [tia_cd_include_cin, tia_cf_eq, tia_cf_stray, tia_single_bias]}
+  - {doc: ds, title: "8.1.2 Optimizing the Transimpedance Circuit", page: 23, end: 23, verdict: guidelines, ids: [tia_rf_total_gain, tia_min_summing_cap, tia_limit_bw, tia_rf_cap_bw, board_clean, guard_trace, highz_leakage]}
+  - {doc: ds, title: "8.1.3 High-Impedance Sensor Interface", page: 24, end: 24, verdict: none, ids: []}
+  - {doc: ds, title: "8.1.4 Driving ADC'S", page: 24, end: 24, verdict: none, ids: []}
+  - {doc: ds, title: "8.1.5 Active Filter", page: 25, end: 25, verdict: guidelines, ids: [mfb_inversion]}
+  - {doc: ds, title: "8.2 Typical Application", page: 26, end: 26, verdict: guidelines, ids: [fig47_gain_peaking, mfb_gain, mfb_fc, mfb_inversion]}
+  - {doc: ds, title: "8.2.1 Design Requirements", page: 26, end: 26, verdict: guidelines, ids: [fig47_gain_peaking]}
+  - {doc: ds, title: "8.2.2 Detailed Design Procedure", page: 27, end: 27, verdict: guidelines, ids: [mfb_gain, mfb_fc, mfb_inversion]}
+  - {doc: ds, title: "8.2.3 Application Curve", page: 27, end: 27, verdict: none, ids: []}
+  - {doc: ds, title: "9 Power Supply Recommendations", page: 28, end: 28, verdict: guidelines, ids: [vs_range, vs_damage, bypass_cap]}
+  - {doc: ds, title: "10 Layout", page: 28, end: 28, verdict: guidelines, ids: [layout_bypass_close, layout_bypass_inductance, layout_example_fig, layout_bypass_lowesr, layout_input_away, layout_parts_close]}
+  - {doc: ds, title: "10.1 Layout Guidelines", page: 28, end: 28, verdict: guidelines, ids: [layout_bypass_close, layout_bypass_inductance]}
+  - {doc: ds, title: "10.2 Layout Example", page: 28, end: 28, verdict: guidelines, ids: [layout_example_fig, layout_bypass_lowesr, layout_input_away, layout_parts_close]}
+  - {doc: ds, title: "11 Device and Documentation Support", page: 29, end: 29, verdict: guidelines, ids: [esd_handling]}
+  - {doc: ds, title: "11.1 Device Support", page: 29, end: 29, verdict: none, ids: []}
+  - {doc: ds, title: "11.1.1 Development Support", page: 29, end: 29, verdict: none, ids: []}
+  - {doc: ds, title: "11.1.1.1 TINA-TI™ (Free Software Download)", page: 29, end: 29, verdict: none, ids: []}
+  - {doc: ds, title: "11.1.1.2 DIP Adapter EVM", page: 29, end: 29, verdict: none, ids: []}
+  - {doc: ds, title: "11.1.1.3 Universal Op Amp EVM", page: 29, end: 29, verdict: none, ids: []}
+  - {doc: ds, title: "11.1.1.4 TI Precision Designs", page: 29, end: 29, verdict: none, ids: []}
+  - {doc: ds, title: "11.1.1.5 WEBENCH® Filter Designer", page: 29, end: 29, verdict: none, ids: []}
+  - {doc: ds, title: "11.2 Documentation Support", page: 30, end: 30, verdict: none, ids: []}
+  - {doc: ds, title: "11.2.1 Related Documentation", page: 30, end: 30, verdict: none, ids: []}
+  - {doc: ds, title: "11.3 Related Links", page: 30, end: 30, verdict: none, ids: []}
+  - {doc: ds, title: "11.4 Receiving Notification of Documentation Updates", page: 30, end: 30, verdict: none, ids: []}
+  - {doc: ds, title: "11.5 Community Resource", page: 30, end: 30, verdict: none, ids: []}
+  - {doc: ds, title: "11.6 Trademarks", page: 30, end: 30, verdict: none, ids: []}
+  - {doc: ds, title: "11.7 Electrostatic Discharge Caution", page: 30, end: 30, verdict: guidelines, ids: [esd_handling]}
+  - {doc: ds, title: "11.8 Glossary", page: 31, end: 31, verdict: none, ids: []}
+  - {doc: ds, title: "12 Mechanical, Packaging, and Orderable Information", page: 31, end: 58, verdict: guidelines, ids: [msl_level2, land_nsmd, land_pattern_fig, pad_via_fill]}
+figures:
+  - {id: fig49_layout, doc: ds, page: 28, box: [70, 362, 535, 600], guideline: layout_example_fig}
+  - {id: dgk_land_pattern, doc: ds, page: 43, box: [55, 100, 560, 710], guideline: land_pattern_fig}
+changes: []
+codex:
+  status: done
+  req_id: R-20261231-0012
+  date: "2026-12-31"
+  only_guide: 21
+  only_codex: 11
+  multi: 3
+  kept:
+    - {guide: [local_bypass_range, input_current_limit, input_rs_min_noise, feedback_cap, feedback_cap_eq, tia_limit_bw, guard_trace, tia_single_bias, layout_bypass_close, layout_bypass_inductance, layout_parts_close, layout_input_away], codex: [c2, c3, c4, c5, c6, c11, c12, c14, c17, c18, c19, c20], note: "p6·p16~18·p23·p28: class(power·place·route는 목록 밖이거나 같은 뜻), near는 바이패스·RF·RG가 전형 회로 parts(그림 47 필터)에 없어 manual, 가드 배선은 그림이 없어 figure가 아님. c2 typ 0.1은 'typically 0.001 µF to 0.1 µF' 범위의 끝이라 min·max 유지"}
+    - {guide: [vs_range], codex: [c1], note: "p16 같은 범위(1.8 V~5.5 V)를 vs_range(p28 인용)가 담음"}
+    - {guide: [tia_rf_total_gain], codex: [c9], note: "p23 1번 항목의 다음 문장 — 같은 요구"}
+    - {guide: [], codex: [c13], note: "p24 '낮은 입력 바이어스 전류 OP 앰프를 써야 함' — 부품 선정 요구이고 이 부품이 그 조건(200 fA typ)을 만족. 보드 설계 요구가 아님"}
+    - {guide: [], codex: [c22, c23, c25, c26], note: "p21 SON 노출 패드·p46~47 DRG(WSON) 열 패드·비아 — 이 품번은 DGK(VSSOP, 노출 패드 없음)라 해당 없음"}
+    - {guide: [land_pattern_fig], codex: [c27], note: "p43 주석 9 '패드 크기는 연면 거리에 따라 다를 수 있음' — 설명이고 요구가 아님"}
+    - {guide: [mfb_gain, mfb_fc], codex: [], note: "multi: p27 한 문장(식 5)의 DC 이득과 차단 주파수를 식마다 나눔"}
+    - {guide: [bypass_cap], codex: [c15, c16], note: "multi: p28 같은 문장을 Codex가 둘로 냄. c16 max 0.1은 상한이 아니라 권장값이라 typ 유지"}
+    - {guide: [layout_bypass_lowesr], codex: [c21], note: "multi: p28 그림 49에 같은 문구가 두 번 있음 — 지침 하나"}
+    - {guide: [vs_range, vs_damage, cload_unity, rs_series, fig47_gain_peaking, input_pin_voltage, vcm_range, mfb_inversion, unity_gain_cload, highz_leakage, output_short_one, input_series_r, tia_cf_eq, tia_rf_total_gain, tia_rf_cap_bw, board_clean, layout_example_fig, esd_handling, msl_level2, land_nsmd, land_pattern_fig], codex: [], note: "Codex가 내지 않음(Codex note: 패키지 도면 치수는 지침으로 옮기지 않음). p6·p19·p22~30·p32·p43 문서의 요구·한계이고 인용문 lint 대조 통과로 유지"}
+    - {guide: [tia_cf_stray], codex: [c8], note: "p22 그림 40 주석 \"CF is optional ... It includes the stray capacitance of RF\" — 본문 같은 요구를 인용한 tia_cf_stray(새로 더함)가 담음. 인용 구간이 달라 짝이 안 됨"}

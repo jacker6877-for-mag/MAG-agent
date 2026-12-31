@@ -1,0 +1,186 @@
+# ESP32-S3-MINI-1U-N4R2 설계 지침 판독 기록 (guide, 2026-12-31). 지침은 ref.yaml의 guidelines에 있다.
+# 제품 페이지: https://www.espressif.com/en/products/modules/esp32-s3 (MINI-1U 줄의 문서 목록 + 페이지 위 공통 링크 Hardware Design Guidelines).
+# hdg는 칩 기준 문서다. 칩을 보드에 직접 올릴 때의 회로·레이아웃(칩 전원 핀 캐패시터·VDD_SPI·40 MHz 크리스털·RF 정합·flash·칩 열 패드 비아)은
+#   모듈 안에 이미 구현되어 있어 바탕 보드 지침으로 옮기지 않았다(ds 8장 모듈 회로도에 C6 10 µF·R3 499 Ω·Y1 40 MHz 등이 있음).
+#   그런 절은 verdict none이고 줄 위 주석에 이유를 적었다.
+# 2026-12-31 사용자 답(R-20261231-0006): 제목에 Layout·PCB·Board가 든 none 절 5개 모두 '지침 없음 맞음'.
+# 2026-12-31 Codex 독립 판독(codex.guide R-20261231-0008) 대조: 짝 1·다중 1·guide만 111·Codex만 0·위치 못 찾음 47 — 다시 읽고 모두 남김(더함 0·고침 0).
+mpn: ESP32-S3-MINI-1U-N4R2
+date: "2026-12-31"
+documents:
+  - {id: ds, title: "ESP32-S3-MINI-1 & MINI-1U Datasheet v1.7", url: "https://www.espressif.com/sites/default/files/documentation/esp32-s3-mini-1_mini-1u_datasheet_en.pdf", kind: datasheet, status: used, why: "모듈 데이터시트 (게시판이 받아 둔 것)", sha256: 4d4b7f1c17b484c627aaa0f806566c48a6124a8e466c6d21d99210e6eacdef04}
+  - {id: hdg, title: "ESP32-S3 Hardware Design Guidelines, Release master (2026-12-14)", url: "https://docs.espressif.com/projects/esp-hardware-design-guidelines/en/latest/esp32s3/esp-hardware-design-guidelines-en-master-esp32s3.pdf", kind: design_guide, status: used, why: "제품 페이지의 Hardware Design Guidelines(S3판). 스트래핑·전원·USB·ADC·터치·안테나 위치 지침", sha256: 92c7fe15956f7c5e3062ce0a21f31e334c6b3d9bc937557a038326a168529737}
+  - {id: chip_ds, title: "ESP32-S3 Series Datasheet", url: "https://www.espressif.com/sites/default/files/documentation/esp32-s3_datasheet_en.pdf", kind: datasheet, status: not_relevant, why: "칩 데이터시트(ds 50쪽 관련 문서). 모듈 바깥에 필요한 부팅·전원·DC·전류 표는 모듈 데이터시트가 옮겨 두었고, 칩 핀·전원 설계는 모듈 안에 구현됨"}
+  - {id: trm, title: "ESP32-S3 Technical Reference Manual", url: "https://www.espressif.com/sites/default/files/documentation/esp32-s3_technical_reference_manual_en.pdf", kind: other, status: not_relevant, why: "레지스터·주변장치 사용법(소프트웨어 문서). 회로·PCB 요구 없음"}
+  - {id: errata, title: "ESP32-S3 Series SoC Errata v1.4 (2026-12-11)", url: "https://documentation.espressif.com/esp-chip-errata/en/latest/esp32s3/index.html", kind: other, status: not_relevant, why: "HTML 판을 읽음: 오류 9건(ANALOG-160·CACHE-126·LCD-239·USBOTG-4289·RMT-897·RMT-176·RTC-126·ADC-183·TOUCH-100) 모두 소프트웨어 설정·ESP-IDF 우회책. 회로·PCB 요구 없음(ADC-183은 ADC2 DMA 불가 — adc1_prefer와 같은 방향)"}
+  - {id: advisory, title: "ESP32-S3 Advisories (18건)", url: "https://documentation.espressif.com/en/documentList?t=Advisory&s=ESP32-S3&eol=false", kind: other, status: not_relevant, why: "목록을 읽음: 보안(전압 오류 주입 AES 키 복구 등)·ESP-IDF 버그·EOL 공지. 회로·PCB 설계 요구 없음"}
+  - {id: pcn, title: "ESP32-S3 Product/Process Change Notifications", url: "https://documentation.espressif.com/en/documentList?t=PCN&s=ESP32-S3&eol=false", kind: other, status: not_relevant, why: "제조·포장 변경 공지. 설계 요구 없음"}
+  - {id: cert, title: "ESP32-S3 Certificates", url: "https://documentation.espressif.com/en/documentList?t=Certificate&s=ESP32-S3&eol=false", kind: other, status: not_relevant, why: "무선 인증서. 안테나 이득 조건은 ds 10.2(ant_gain_max)에 있음"}
+  - {id: env, title: "Environmental Compliance Declaration for Espressif Products", url: "https://documentation.espressif.com/Environmental%20Compliance%20Declaration%20for%20Espressif%20Products.pdf", kind: other, status: not_relevant, why: "RoHS·REACH 선언. 설계 요구 없음"}
+  - {id: dxf, title: "ESP32-S3-MINI-1U PCB Footprint (DXF)", url: "https://www.espressif.com/sites/default/files/modules-dxf/ESP32-S3-MINI-1U%20PCB%20Footprint.dxf", kind: other, status: not_relevant, why: "풋프린트 CAD 파일(글 지침 없음). 랜드 패턴은 ds 그림 11-2(land_pattern_fig)로 판독"}
+  - {id: step, title: "ESP32-S3-MINI-1U 3D Model (STEP)", url: "https://www.espressif.com/sites/default/files/3dmodel/ESP32-S3-MINI-1U.STEP", kind: other, status: not_relevant, why: "3D 모델. 설계 지침 없음"}
+outline: {ds: bookmarks, hdg: bookmarks}
+sections:
+  # ---- ds (v1.7, 책갈피)
+  - {doc: ds, title: "1 Module Overview", page: 2, end: 2, verdict: guidelines, ids: [flash_clk_80]}
+  - {doc: ds, title: "1.1 Features", page: 2, end: 2, verdict: none, ids: []}
+  - {doc: ds, title: "1.2 Series Comparison", page: 2, end: 2, verdict: guidelines, ids: [flash_clk_80]}
+  - {doc: ds, title: "1.3 Applications", page: 3, end: 8, verdict: none, ids: []}
+  - {doc: ds, title: "2 Block Diagram", page: 9, end: 9, verdict: none, ids: []}
+  - {doc: ds, title: "3 Pin Definitions", page: 10, end: 10, verdict: guidelines, ids: [en_not_floating, io26_psram]}
+  # 핀 배치 그림뿐. 주석은 '-1U는 안테나 금지 영역 없음'(사실)과 hdg 1.4.7 참조 — 바탕 보드 요구 없음
+  - {doc: ds, title: "3.1 Pin Layout", page: 10, end: 10, verdict: none, ids: [], user: "2026-12-31 사용자: 지침 없음 확인"}
+  - {doc: ds, title: "3.2 Pin Description", page: 10, end: 12, verdict: guidelines, ids: [en_not_floating, io26_psram]}
+  - {doc: ds, title: "4 Boot Configurations", page: 13, end: 13, verdict: guidelines, ids: [strap_defaults, strap_change, strap_tsu, strap_th]}
+  - {doc: ds, title: "4.1 Chip Boot Mode Control", page: 14, end: 14, verdict: guidelines, ids: [boot_spi, boot_download]}
+  - {doc: ds, title: "4.2 VDD_SPI Voltage Control", page: 15, end: 15, verdict: guidelines, ids: [vdd_spi_default]}
+  - {doc: ds, title: "4.3 ROM Messages Printing Control", page: 15, end: 15, verdict: none, ids: []}
+  - {doc: ds, title: "4.4 JTAG Signal Source Control", page: 15, end: 15, verdict: guidelines, ids: [gpio3_jtag_strap]}
+  - {doc: ds, title: "4.5 Chip Power-up and Reset", page: 16, end: 16, verdict: guidelines, ids: [t_stbl, t_rst]}
+  - {doc: ds, title: "5 Peripherals", page: 17, end: 17, verdict: guidelines, ids: [sdmmc_80mhz_layout, touch_cs_limit]}
+  - {doc: ds, title: "5.1 Peripheral Overview", page: 17, end: 17, verdict: none, ids: []}
+  - {doc: ds, title: "5.2 Peripheral Description", page: 17, end: 17, verdict: guidelines, ids: [sdmmc_80mhz_layout, touch_cs_limit]}
+  - {doc: ds, title: "5.2.1 Connectivity Interface", page: 17, end: 17, verdict: guidelines, ids: [sdmmc_80mhz_layout]}
+  # 5.2.1.x는 칩 주변장치 기능 설명(속도·모드). 설계 요구 문장이 없는 절은 none
+  - {doc: ds, title: "5.2.1.1 UART Controller", page: 17, end: 17, verdict: none, ids: []}
+  - {doc: ds, title: "5.2.1.2 I2C Interface", page: 18, end: 18, verdict: none, ids: []}
+  - {doc: ds, title: "5.2.1.3 I2S Interface", page: 18, end: 18, verdict: none, ids: []}
+  - {doc: ds, title: "5.2.1.4 LCD and Camera Controller", page: 19, end: 19, verdict: none, ids: []}
+  - {doc: ds, title: "5.2.1.5 Serial Peripheral Interface (SPI)", page: 19, end: 19, verdict: none, ids: []}
+  - {doc: ds, title: "5.2.1.6 Two-Wire Automotive Interface (TWAI®)", page: 20, end: 20, verdict: none, ids: []}
+  - {doc: ds, title: "5.2.1.7 USB 2.0 OTG Full-Speed Interface", page: 21, end: 21, verdict: none, ids: []}
+  - {doc: ds, title: "5.2.1.8 USB Serial/JTAG Controller", page: 22, end: 22, verdict: none, ids: []}
+  - {doc: ds, title: "5.2.1.9 SD/MMC Host Controller", page: 23, end: 23, verdict: guidelines, ids: [sdmmc_80mhz_layout]}
+  - {doc: ds, title: "5.2.1.10 Motor Control PWM (MCPWM)", page: 24, end: 24, verdict: none, ids: []}
+  - {doc: ds, title: "5.2.1.11 Remote Control Peripheral (RMT)", page: 24, end: 24, verdict: none, ids: []}
+  - {doc: ds, title: "5.2.1.12 Pulse Count Controller (PCNT)", page: 24, end: 24, verdict: none, ids: []}
+  - {doc: ds, title: "5.2.2 Analog Signal Processing", page: 25, end: 25, verdict: guidelines, ids: [touch_cs_limit]}
+  - {doc: ds, title: "5.2.2.1 SAR ADC", page: 25, end: 25, verdict: none, ids: []}
+  - {doc: ds, title: "5.2.2.2 Temperature Sensor", page: 25, end: 25, verdict: none, ids: []}
+  - {doc: ds, title: "5.2.2.3 Touch Sensor", page: 26, end: 26, verdict: guidelines, ids: [touch_cs_limit]}
+  - {doc: ds, title: "6 Electrical Characteristics", page: 27, end: 27, verdict: guidelines, ids: [ivdd_min, dc_vih, dc_vil_max, dc_voh, dc_vol, dc_vih_nrst, psram_lightsleep]}
+  # 절대 최대 정격 값은 extract.yaml
+  - {doc: ds, title: "6.1 Absolute Maximum Ratings", page: 27, end: 27, verdict: none, ids: []}
+  - {doc: ds, title: "6.2 Recommended Operating Conditions", page: 27, end: 27, verdict: guidelines, ids: [ivdd_min]}
+  - {doc: ds, title: "6.3 DC Characteristics (3.3 V, 25 °C)", page: 27, end: 27, verdict: guidelines, ids: [dc_vih, dc_vil_max, dc_voh, dc_vol, dc_vih_nrst]}
+  - {doc: ds, title: "6.4 Current Consumption Characteristics", page: 28, end: 28, verdict: guidelines, ids: [psram_lightsleep]}
+  - {doc: ds, title: "6.4.1 Current Consumption in Active Mode", page: 28, end: 28, verdict: none, ids: []}
+  - {doc: ds, title: "6.4.2 Current Consumption in Other Modes", page: 29, end: 29, verdict: guidelines, ids: [psram_lightsleep]}
+  - {doc: ds, title: "6.5 Memory Specifications", page: 30, end: 31, verdict: none, ids: []}
+  - {doc: ds, title: "7 RF Characteristics", page: 32, end: 32, verdict: guidelines, ids: [rf_regional_channels]}
+  - {doc: ds, title: "7.1 Wi-Fi Radio", page: 32, end: 32, verdict: none, ids: []}
+  - {doc: ds, title: "7.1.1 Wi-Fi RF Transmitter (TX) Characteristics", page: 32, end: 32, verdict: none, ids: []}
+  - {doc: ds, title: "7.1.2 Wi-Fi RF Receiver (RX) Characteristics", page: 33, end: 33, verdict: none, ids: []}
+  - {doc: ds, title: "7.2 Bluetooth LE Radio", page: 34, end: 34, verdict: none, ids: []}
+  - {doc: ds, title: "7.2.1 Bluetooth LE RF Transmitter (TX) Characteristics", page: 35, end: 35, verdict: none, ids: []}
+  - {doc: ds, title: "7.2.2 Bluetooth LE RF Receiver (RX) Characteristics", page: 36, end: 38, verdict: none, ids: []}
+  # 모듈 내부 회로도(정합·크리스털 값은 모듈 PCB에 맞춘 값) — 바탕 보드 요구 없음
+  - {doc: ds, title: "8 Module Schematics", page: 39, end: 40, verdict: none, ids: []}
+  - {doc: ds, title: "9 Peripheral Schematics", page: 41, end: 41, verdict: guidelines, ids: [en_rc_r, en_rc_c, epad_gnd_optional, rtc_xtal_esr]}
+  - {doc: ds, title: "10 Physical Dimensions", page: 42, end: 42, verdict: none, ids: []}
+  - {doc: ds, title: "10.1 Module Dimensions", page: 42, end: 42, verdict: none, ids: []}
+  - {doc: ds, title: "10.2 Dimensions of External Antenna Connector", page: 43, end: 44, verdict: guidelines, ids: [ant_connector, ant_not_included, ant_impedance, ant_gain_max]}
+  - {doc: ds, title: "11 PCB Layout Recommendations", page: 45, end: 45, verdict: guidelines, ids: [land_pattern_fig, base_board_ant_interference]}
+  - {doc: ds, title: "11.1 PCB Land Pattern", page: 45, end: 45, verdict: guidelines, ids: [land_pattern_fig]}
+  - {doc: ds, title: "11.2 Module Placement for PCB Design", page: 46, end: 46, verdict: guidelines, ids: [base_board_ant_interference]}
+  - {doc: ds, title: "12 Product Handling", page: 47, end: 47, verdict: guidelines, ids: [storage_mbb, msl_floor_life, esd_hbm, esd_cdm, single_reflow, reflow_peak, no_ultrasonic]}
+  - {doc: ds, title: "12.1 Storage Conditions", page: 47, end: 47, verdict: guidelines, ids: [storage_mbb, msl_floor_life]}
+  - {doc: ds, title: "12.2 Electrostatic Discharge (ESD)", page: 47, end: 47, verdict: guidelines, ids: [esd_hbm, esd_cdm]}
+  - {doc: ds, title: "12.3 Reflow Profile", page: 47, end: 47, verdict: guidelines, ids: [single_reflow, reflow_peak]}
+  - {doc: ds, title: "12.4 Ultrasonic Vibration", page: 47, end: 47, verdict: guidelines, ids: [no_ultrasonic]}
+  - {doc: ds, title: "Datasheet Versioning", page: 48, end: 49, verdict: none, ids: []}
+  - {doc: ds, title: "Related Documentation and Resources", page: 50, end: 50, verdict: none, ids: []}
+  - {doc: ds, title: "Revision History", page: 50, end: 53, verdict: none, ids: []}
+  # ---- hdg (Release master, 책갈피. 책갈피 쪽이 실제 제목 쪽보다 한두 쪽 앞인 절이 있어 그 다음 쪽 제목까지 읽음)
+  - {doc: hdg, title: "Table of contents", page: 2, end: 5, verdict: none, ids: []}
+  - {doc: hdg, title: "Latest Version of This Document", page: 6, end: 6, verdict: none, ids: []}
+  - {doc: hdg, title: "About This Document", page: 6, end: 6, verdict: none, ids: []}
+  - {doc: hdg, title: "Introduction", page: 6, end: 6, verdict: none, ids: []}
+  - {doc: hdg, title: "Latest Version of This Document", page: 6, end: 6, verdict: none, ids: []}
+  - {doc: hdg, title: "Product Overview", page: 6, end: 6, verdict: none, ids: []}
+  - {doc: hdg, title: "Schematic Checklist", page: 7, end: 7, verdict: guidelines, ids: [supply_500ma, entry_cap, t_stbl, t_rst, dc_vil_nrst, en_trace_short, en_not_floating, en_rc_r, en_rc_c, power_monitor, rtc_xtal_esr, rtc_xtal_load, rtc_xtal_r, rtc_xtal_r_dnp, ant_impedance, rf_antenna_connected, uart_app_not_uart0, uart_tx_series_r, spi_clk_rc, spi_other_rc, spi_rc_close, boot_spi, boot_download, gpio0_pullup, gpio0_no_big_cap, gpio_strap_powerup, gpio_unused_pull, gpio_avoid_flash, gpio_power_glitch, gpio_otg_dl_levels, deep_sleep_rtc_gpio, adc_filter_cap, adc1_prefer, adc_startup_low, adc_startup_window, adc_range_atten0, adc_range_atten1, adc_range_atten2, adc_range_atten3, sdio_pullup, sdio_series_r, usb_rc_reserve, usb_dp_pullup, usb_otg_dl_disable, touch_cs_limit, touch_shield_gpio14, touch_series_r_min, touch_series_r_max, touch_series_r_typ, touch_series_r_side]}
+  # 참조 회로도 설명: 옥탈 flash/PSRAM이면 GPIO33~37 사용 불가(이 품번은 Quad), in-package flash면 GPIO45 R1 선택 — 이 품번은 vdd_spi_default
+  - {doc: hdg, title: "Overview", page: 7, end: 7, verdict: guidelines, ids: [vdd_spi_default]}
+  - {doc: hdg, title: "Power Supply", page: 8, end: 8, verdict: guidelines, ids: [supply_500ma, entry_cap]}
+  # 칩 VDD3P3_CPU·VDD3P3_RTC 0.1 µF, VDD_SPI 캐패시터, 전원 동시 투입 — 모듈 안에 구현
+  - {doc: hdg, title: "Digital Power Supply", page: 8, end: 9, verdict: none, ids: []}
+  # VDD3P3 10 µF·LC는 모듈 안(ds 8장 C6 10 µF). 주 전원 입구 10 µF만 바탕 보드 요구
+  - {doc: hdg, title: "Analog Power Supply", page: 10, end: 10, verdict: guidelines, ids: [entry_cap]}
+  - {doc: hdg, title: "Chip Power-up and Reset Timing", page: 11, end: 11, verdict: guidelines, ids: [t_stbl, t_rst, dc_vil_nrst, en_trace_short, en_not_floating, en_rc_r, en_rc_c, power_monitor, adc_startup_low]}
+  # in-package·off-package flash/PSRAM 연결과 0 Ω 자리 — 모듈 안에 구현(이 품번은 in-package)
+  - {doc: hdg, title: "Flash and PSRAM", page: 12, end: 12, verdict: none, ids: []}
+  - {doc: hdg, title: "In-Package Flash and PSRAM", page: 12, end: 12, verdict: none, ids: []}
+  - {doc: hdg, title: "Off-Package Flash and PSRAM", page: 13, end: 13, verdict: none, ids: []}
+  - {doc: hdg, title: "Clock Source", page: 13, end: 13, verdict: none, ids: []}
+  # 40 MHz 크리스털·부하 캐패시터·직렬 24 nH — 모듈 안(ds 8장 Y1)
+  - {doc: hdg, title: "External Crystal Clock Source (Compulsory)", page: 13, end: 13, verdict: none, ids: []}
+  - {doc: hdg, title: "RTC Clock Source (Optional)", page: 14, end: 14, verdict: guidelines, ids: [rtc_xtal_esr, rtc_xtal_load, rtc_xtal_r, rtc_xtal_r_dnp]}
+  - {doc: hdg, title: "RF", page: 14, end: 14, verdict: guidelines, ids: [ant_impedance, rf_antenna_connected]}
+  # RF 배선 50 Ω·칩 정합 CLC는 모듈 안. -1U는 바탕 보드에 RF 배선이 없음(외부 안테나 커넥터). 안테나 50 Ω만 해당
+  - {doc: hdg, title: "RF Circuit", page: 15, end: 15, verdict: guidelines, ids: [ant_impedance]}
+  - {doc: hdg, title: "RF Tuning", page: 15, end: 15, verdict: guidelines, ids: [rf_antenna_connected]}
+  - {doc: hdg, title: "UART", page: 16, end: 16, verdict: guidelines, ids: [uart_app_not_uart0, uart_tx_series_r]}
+  - {doc: hdg, title: "SPI", page: 17, end: 17, verdict: guidelines, ids: [spi_clk_rc, spi_other_rc, spi_rc_close]}
+  - {doc: hdg, title: "Strapping Pins", page: 17, end: 17, verdict: guidelines, ids: [boot_spi, boot_download, strap_tsu, strap_th, gpio0_pullup, gpio0_no_big_cap]}
+  - {doc: hdg, title: "GPIO", page: 18, end: 19, verdict: guidelines, ids: [gpio_strap_powerup, gpio_unused_pull, gpio_avoid_flash, gpio_power_glitch, gpio_otg_dl_levels, deep_sleep_rtc_gpio]}
+  - {doc: hdg, title: "ADC", page: 20, end: 20, verdict: guidelines, ids: [adc_filter_cap, adc1_prefer, adc_startup_low, adc_startup_window, adc_range_atten0, adc_range_atten1, adc_range_atten2, adc_range_atten3]}
+  - {doc: hdg, title: "SDIO", page: 21, end: 21, verdict: guidelines, ids: [sdio_pullup, sdio_series_r]}
+  - {doc: hdg, title: "USB", page: 21, end: 21, verdict: guidelines, ids: [usb_rc_reserve, usb_dp_pullup, gpio_otg_dl_levels, usb_otg_dl_disable]}
+  - {doc: hdg, title: "Touch Sensor", page: 22, end: 22, verdict: guidelines, ids: [touch_cs_limit, touch_shield_gpio14, touch_series_r_min, touch_series_r_max, touch_series_r_typ, touch_series_r_side]}
+  - {doc: hdg, title: "PCB Layout Design", page: 23, end: 23, verdict: guidelines, ids: [ant_away_hf, rf_usb_uart_away, base_board_ant_interference, ant_housing_impact, rf_end_product_test, usb_rc_reserve, usb_diff_impedance, usb_layout, sdio_parasitic, sdio_len_match, sdio_impedance, sdio_len_max, sdio_no_layer_change, sdio_ref_plane, sdio_clk_gnd, touch_electrode_shape, touch_trace_len, touch_trace_width, touch_angle, touch_gnd_gap, touch_electrode_d, touch_hatched_gnd, touch_away_antenna, touch_fig29, wp_shield_width, wp_top_grid_trace, wp_top_grid, wp_bot_grid_trace, wp_bot_grid, wp_protect_shape, wp_protect_width, wp_protect_gap, wp_proximity_loop, wp_fig30]}
+  # 칩을 직접 올리는 PCB의 층 구성(2층 GND·3층 전원·RF·크리스털 아래 GND) — 모듈 PCB 안에 구현. 바탕 보드 요구 없음
+  - {doc: hdg, title: "General Principles of PCB Layout for the Chip", page: 23, end: 23, verdict: none, ids: [], user: "2026-12-31 사용자: 지침 없음 확인"}
+  - {doc: hdg, title: "Power Supply", page: 23, end: 23, verdict: none, ids: []}
+  # 칩 전원 배선 폭(25·20·10 mil)·칩 핀 2·3 10 µF·CLC·칩 바닥 패드 비아 9개·모듈 바닥 EPAD 격자(모듈 제작 쪽) — 모듈 안에 구현
+  - {doc: hdg, title: "Four-Layer PCB Design", page: 23, end: 24, verdict: none, ids: [], user: "2026-12-31 사용자: 지침 없음 확인"}
+  # 2층 칩 배치(열 패드 줄이고 전원 배선 윗면) — 칩 직접 실장용, 공식 2층 모듈 없음
+  - {doc: hdg, title: "Two-Layer PCB Design", page: 25, end: 25, verdict: none, ids: [], user: "2026-12-31 사용자: 지침 없음 확인"}
+  # 40 MHz 크리스털 배치 — 모듈 안
+  - {doc: hdg, title: "Crystal", page: 25, end: 26, verdict: none, ids: []}
+  - {doc: hdg, title: "RF", page: 27, end: 30, verdict: guidelines, ids: [ant_away_hf, rf_usb_uart_away]}
+  - {doc: hdg, title: "Flash and PSRAM", page: 31, end: 31, verdict: none, ids: []}
+  # U0TXD 직렬 저항 위치·크리스털과의 거리 — 모듈 안(ds 8장 R3 499 Ω)
+  - {doc: hdg, title: "UART", page: 31, end: 31, verdict: none, ids: []}
+  # PCB 안테나 모듈(-1)의 보드 가장자리 배치·금지 영역·15 mm 여유는 -1U에 해당 없음. 간섭 최소화·외함·완제품 시험만 해당
+  - {doc: hdg, title: "General Principles of PCB Layout for Modules (Positioning a Module on a Base Board)", page: 31, end: 32, verdict: guidelines, ids: [base_board_ant_interference, ant_housing_impact, rf_end_product_test]}
+  - {doc: hdg, title: "USB", page: 33, end: 33, verdict: guidelines, ids: [usb_rc_reserve, usb_diff_impedance, usb_layout]}
+  - {doc: hdg, title: "SDIO", page: 33, end: 34, verdict: guidelines, ids: [sdio_parasitic, sdio_len_match, sdio_impedance, sdio_len_max, sdio_no_layer_change, sdio_ref_plane, sdio_clk_gnd]}
+  - {doc: hdg, title: "Touch Sensor", page: 35, end: 35, verdict: guidelines, ids: [touch_electrode_shape, touch_trace_len, touch_trace_width, touch_angle, touch_gnd_gap, touch_electrode_d, touch_hatched_gnd, touch_away_antenna, touch_fig29, wp_shield_width, wp_top_grid_trace, wp_top_grid, wp_bot_grid_trace, wp_bot_grid, wp_protect_shape, wp_protect_width, wp_protect_gap, wp_proximity_loop, wp_fig30]}
+  - {doc: hdg, title: "Electrode Pattern", page: 35, end: 35, verdict: guidelines, ids: [touch_electrode_shape]}
+  - {doc: hdg, title: "PCB Layout", page: 35, end: 36, verdict: guidelines, ids: [touch_trace_len, touch_trace_width, touch_angle, touch_gnd_gap, touch_electrode_d, touch_hatched_gnd, touch_away_antenna, touch_fig29]}
+  - {doc: hdg, title: "Waterproof and Proximity Sensing Design", page: 37, end: 37, verdict: guidelines, ids: [wp_shield_width, wp_top_grid_trace, wp_top_grid, wp_bot_grid_trace, wp_bot_grid, wp_protect_shape, wp_protect_width, wp_protect_gap, wp_proximity_loop, wp_fig30]}
+  - {doc: hdg, title: "Typical Layout Problems and Solutions", page: 37, end: 37, verdict: guidelines, ids: [ant_away_hf]}
+  # 크리스털 품질·배치 문제 — 모듈 안의 40 MHz 크리스털
+  - {doc: hdg, title: "When ESP32-S3 sends data packages, the voltage ripple is small, but RF TX performance is poor.", page: 37, end: 37, verdict: none, ids: []}
+  - {doc: hdg, title: "When ESP32-S3 sends data packages, the power value is much higher or lower than the target power value, and the EVM is relatively poor.", page: 38, end: 38, verdict: guidelines, ids: [ant_impedance]}
+  - {doc: hdg, title: "TX performance is not bad, but the RX sensitivity is low.", page: 38, end: 38, verdict: guidelines, ids: [ant_away_hf]}
+  - {doc: hdg, title: "Download Guidelines", page: 38, end: 38, verdict: guidelines, ids: [boot_download, boot_spi, dl_strap_control, dl_keep_uart]}
+  - {doc: hdg, title: "Related Documentation and Resources", page: 39, end: 39, verdict: none, ids: []}
+  - {doc: hdg, title: "ESP32-S3 Modules", page: 39, end: 39, verdict: none, ids: []}
+  # 개발 보드 이름 목록뿐
+  - {doc: hdg, title: "ESP32-S3 Development Boards", page: 39, end: 39, verdict: none, ids: [], user: "2026-12-31 사용자: 지침 없음 확인"}
+  - {doc: hdg, title: "Other Related Documentation and Resources", page: 40, end: 40, verdict: none, ids: []}
+  - {doc: hdg, title: "Glossary", page: 40, end: 40, verdict: none, ids: []}
+  - {doc: hdg, title: "Revision History", page: 40, end: 41, verdict: none, ids: []}
+  - {doc: hdg, title: "Disclaimer and Copyright Notice", page: 42, end: 42, verdict: none, ids: []}
+  - {doc: hdg, title: "Terms of Use for Reference Designs", page: 42, end: 42, verdict: none, ids: []}
+figures:
+  - {id: fig11_2_land_pattern, doc: ds, page: 46, box: [132, 48, 468, 396], guideline: land_pattern_fig}
+  - {id: hdg_fig29_touch_routing, doc: hdg, page: 36, box: [138, 528, 456, 672], guideline: touch_fig29}
+  - {id: hdg_fig30_waterproof, doc: hdg, page: 37, box: [144, 138, 456, 480], guideline: wp_fig30}
+changes: []
+codex:
+  status: done
+  req_id: R-20261231-0008
+  date: "2026-12-31"
+  only_guide: 111
+  only_codex: 0
+  multi: 1
+  note: "Codex note: 요청한 절 전체를 빠짐없이 확인했다고 검증할 수 없음, 일부 쪽은 도구 출력이 잘림. Codex 지침 48개 중 47개를 hdg 인쇄 쪽 번호로 적어 위치 못 찾음(PDF 쪽 = 인쇄 쪽 + 3~4) — find로 PDF 쪽을 찾아 대조함"
+  kept:
+    - {guide: [base_board_ant_interference], codex: [c48], note: "ds p46: c48 class keepout은 목록 밖 값이고 금지 영역 치수가 없음 — 내 값 유지"}
+    - {guide: [touch_series_r_max, touch_series_r_typ], codex: [], note: "hdg p23 한 문장의 상한 2 kΩ·권장 510 Ω을 값마다 나눔(multi)"}
+    - {guide: [supply_500ma, entry_cap, t_stbl, t_rst, en_not_floating, en_rc_r, en_rc_c, power_monitor, ant_away_hf, usb_diff_impedance, usb_layout, sdio_len_match, sdio_impedance, sdio_len_max, sdio_no_layer_change, sdio_ref_plane, touch_trace_len, touch_trace_width, touch_angle, touch_gnd_gap, touch_electrode_d, touch_hatched_gnd, touch_away_antenna, wp_shield_width, wp_protect_shape, wp_protect_width, wp_protect_gap, wp_proximity_loop], codex: [c1, c2, c7, c9, c10, c11, c12, c13, c24, c31, c32, c33, c34, c35, c36, c37, c38, c39, c40, c41, c42, c43, c44, c45, c46, c47], note: "위치 못 찾음(인쇄 쪽 번호): 같은 문장을 내 지침이 PDF 쪽으로 담음(hdg p8·11·12·29·33·35·36·37). 내용 같음, class·check는 내 값 유지"}
+    - {guide: [], codex: [c3, c4, c5, c6, c8, c14, c15, c16, c17, c18, c19, c20, c21, c22, c23, c25, c26, c27], note: "hdg 칩 직접 실장용(p8~10 칩 전원 핀 0.1 µF·VDD_SPI 캐패시터, p11 VDD3P3 10 µF·LC, p13 off-package flash 0 Ω·XTAL_P 24 nH, p15 RF 50 Ω 배선·정합·안테나 ESD, p16 0201 정합, p29 RF 배선·IPEX 아래 비움, p31 SPI flash·옥탈·U0TXD 저항) — 모듈 안에 이미 구현(ds 8장 C6 10 µF·R3 499 Ω·Y1)이고 -1U 바탕 보드에는 RF 경로가 없음. c5(p10 VDD3P3_RTC 3.0 V 이상)는 모듈 3V3 권장 최소 3.0 V(extract.yaml vdd33_roc)와 같은 값"}
+    - {guide: [], codex: [c28, c29, c30], note: "hdg p32~33 PCB 안테나 모듈(-1)의 보드 밖 배치·보드 잘라내기·외함 15 mm 여유 — -1U(외부 안테나 커넥터)에 해당 없음(ds 3.1 주석: -1U는 안테나 금지 영역 없음, 사용자 확인 2026-12-31)"}
+    - {guide: [ds 쪽 지침 40개, hdg 쪽 지침 43개], codex: [], note: "Codex가 일부 쪽만 읽어(note) 내지 않음. 인용문이 그 쪽 text에 있고(lint 대조) 요구·제약 문장(목록은 guide/ESP32-S3-MINI-1U-N4R2.guide_diff.json only_mine)"}

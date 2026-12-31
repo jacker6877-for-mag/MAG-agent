@@ -3,6 +3,7 @@
 # hdg(하드웨어 설계 지침)는 칩(ESP32-S3) 기준 문서다. 모듈 안에 이미 있는 회로(크리스털·flash·RF 정합·VDD3P3 LC·U0TXD 직렬 저항)
 #   지침은 옮기지 않았고, 모듈 바깥(3V3 전원·EN·스트래핑·USB·ADC·GPIO) 지침만 옮겼다. hdg PDF 쪽 = 인쇄 쪽 + 3.
 # 글자 주의: x.0 꼴 값(3.0 V, 2.0 V)은 lint 숫자 경계 규칙상 quote의 '3.0'에 3이 안 맞아 수치 칸에 넣지 않고 글로 남겼다.
+# 2026-12-31 guide: hdg·ds를 절마다 다시 읽어 모듈 바깥 지침 66건(RTC 크리스털·UART·SPI·SDIO·터치·안테나 위치·다운로드·랜드 패턴 그림 등)을 더했다. 문서·절 판정은 guide.yaml.
 mpn: ESP32-S3-WROOM-1U-N8R2
 documents:
   - id: ds
@@ -26,6 +27,9 @@ searched: >-
   espressif.com의 v1.2 PDF, 중국어 판, 포럼 사본을 찾음. 최신판(master, 2026-12-14 생성)을 ds_figure fetch로 받아 hdg로 씀.
   데이터시트 50쪽 Related Documentation이 가리키는 ESP32-S3 Series Datasheet(칩)·Technical Reference Manual·Errata는 받지 않았다
   (모듈 데이터시트가 필요한 표를 발췌해 두었고, 이번 범위의 지침은 hdg로 충분). 평가 보드(DevKitC-1 등) 설명서는 찾지 않았다.
+  2026-12-31 guide: 제품 페이지(espressif.com/en/products/modules/esp32-s3)의 문서 목록(데이터시트·인증서·환경 선언·Errata·PCN·Advisory·DXF·STEP,
+  공통 링크 Hardware Design Guidelines)을 확인했다. Errata v1.4(9건, HTML 판)와 Advisory 목록은 소프트웨어·보안 항목이라 회로·PCB 지침이 없다.
+  hdg는 같은 판(02-PCB/05-Datasheet/ESP32-S3/ 사본, sha256 같음)을 절마다 다시 읽어 모듈 바깥 지침을 더했다.
 typical:
   - id: fig9_1
     doc: ds
@@ -330,6 +334,451 @@ guidelines:
     class: rating
     text: "모듈은 한 번만 리플로 납땜"
     source: {doc: ds, page: 47, quote: "Solder the module in a single reflow."}
+  # ---- 2026-12-31 guide.extract로 더함 (hdg·ds 절마다 다시 읽음. 모듈 바깥 회로·바탕 보드·기구에 해당하는 것만)
+  - id: rtc_xtal_esr
+    class: signal
+    text: "외부 32.768 kHz 크리스털(RTC 클럭, 선택)을 쓰면 ESR 70 kΩ 이하 (모듈 그림 9-1 X1 자리, IO15/IO16)"
+    param: ESR (32.768 kHz crystal)
+    max: 70
+    unit: "kΩ"
+    source: {doc: hdg, page: 14, quote: "Equivalent series resistance (ESR) ≤70 kΩ."}
+    stage: [sch]
+  - id: rtc_xtal_load
+    class: signal
+    text: "32.768 kHz 크리스털 양쪽 부하 캐패시터는 크리스털 사양에 맞춰 정함"
+    source: {doc: hdg, page: 14, quote: "should be configured according to the crystal’s specification"}
+    stage: [sch]
+  - id: rtc_xtal_r
+    class: signal
+    text: "32.768 kHz 크리스털 병렬 바이어스 저항 R은 5 MΩ 초과 10 MΩ 이하"
+    param: R (32.768 kHz bias)
+    min: 5
+    max: 10
+    unit: "MΩ"
+    source: {doc: hdg, page: 14, quote: "(5 MΩ< R ≤10 MΩ)"}
+    stage: [sch]
+  - id: rtc_xtal_r_dnp
+    class: signal
+    text: "32.768 kHz 크리스털 병렬 저항은 보통 실장하지 않음"
+    source: {doc: hdg, page: 14, quote: "In general, you do not need to populate the resistor."}
+    stage: [sch]
+  - id: uart_app_not_uart0
+    class: signal
+    text: "응용 통신에는 가능하면 UART0 말고 다른 UART를 씀 (UART0은 다운로드·로그용)"
+    source: {doc: hdg, page: 17, quote: "For application communication, use UART interfaces other than UART0 if possible."}
+    stage: [sch]
+  - id: uart_tx_series_r
+    class: signal
+    text: "응용 UART의 TX 선에 고조파 억제용 직렬 저항 (U0TXD 499 Ω는 모듈 안에 있음)"
+    source: {doc: hdg, page: 17, quote: "Add a series resistor on the TX line to suppress harmonics."}
+    stage: [sch]
+  - id: spi_clk_rc
+    class: signal
+    text: "SPI를 쓰면 EMC 향상을 위해 SPI_CLK에 직렬 저항(또는 페라이트 비드)과 GND 캐패시터"
+    source: {doc: hdg, page: 17, quote: "add a series resistor (or ferrite bead) and a capacitor"}
+    stage: [sch]
+  - id: spi_other_rc
+    class: signal
+    text: "자리가 되면 다른 SPI 선에도 직렬 저항과 GND 캐패시터"
+    source: {doc: hdg, page: 17, quote: "it is recommended to also add a series resistor and capacitor to"}
+    stage: [sch]
+  - id: spi_rc_close
+    class: signal
+    text: "SPI 선의 RC/LC 부품은 칩·모듈 핀 가까이"
+    source: {doc: hdg, page: 17, quote: "RC/LC components are placed close to the pins of the chip or module"}
+    stage: [place]
+    check: {kind: manual, why: "SPI 부품이 전형 회로 parts에 없음. SPI를 쓰면 SPI_CLK 등의 RC/LC가 모듈 핀 가까이 있는지 캡처로 확인"}
+  - id: gpio_strap_powerup
+    class: setting
+    text: "GPIO를 쓸 때 전원 투입 중 스트래핑 핀(GPIO0·3·45·46) 상태에 주의 (외부 회로가 기동 값을 바꾸지 않게)"
+    source: {doc: hdg, page: 18, quote: "Pay attention to the states of strapping pins during power-up."}
+    stage: [sch]
+  - id: gpio_avoid_flash
+    class: setting
+    text: "flash·PSRAM이 쓰는 핀은 다른 용도로 쓰지 않음"
+    source: {doc: hdg, page: 18, quote: "Avoid using the pins already occupied by flash/PSRAM."}
+    stage: [sch]
+  - id: gpio_otg_dl_levels
+    class: signal
+    text: "USB-OTG 다운로드 부트가 켜져 있으면 기동 때 일부 핀이 레벨을 냄: MTDO(IO40) High, MTCK(IO39)·GPIO38 Low (hdg 표 12) — 그 핀에 붙는 회로 확인"
+    source: {doc: hdg, page: 18, quote: "When USB-OTG Download Boot mode is enabled, some pins will have level output."}
+    stage: [sch]
+  - id: usb_otg_dl_disable
+    class: setting
+    text: "USB-OTG 다운로드 부트가 필요 없으면 eFuse EFUSE_DIS_USB_OTG_DOWNLOAD_MODE로 끄기를 권장 (IO 상태 변화 방지)"
+    source: {doc: hdg, page: 22, quote: "it is suggested to disable the USB-OTG Download Boot mode"}
+  - id: deep_sleep_rtc_gpio
+    class: signal
+    text: "Deep-sleep에서 제어할 수 있는 GPIO는 VDD3P3_RTC 전원 영역 핀(GPIO0~21)뿐"
+    source: {doc: hdg, page: 18, quote: "Only GPIOs in the VDD3P3_RTC power domain can be controlled in Deep-sleep mode."}
+    stage: [sch]
+  - id: adc_range_atten0
+    class: signal
+    text: "ADC ATTEN=0 유효 측정 범위 0~850 mV (교정 뒤 총 오차 ±5 mV)"
+    param: V (ADC, ATTEN=0)
+    max: 850
+    unit: mV
+    source: {doc: hdg, page: 21, quote: "When ATTEN=0 and the effective measurement range is 0 ~ 850 mV"}
+    stage: [sch]
+  - id: adc_range_atten1
+    class: signal
+    text: "ADC ATTEN=1 유효 측정 범위 0~1100 mV (총 오차 ±6 mV)"
+    param: V (ADC, ATTEN=1)
+    max: 1100
+    unit: mV
+    source: {doc: hdg, page: 21, quote: "When ATTEN=1 and the effective measurement range is 0 ~ 1100 mV"}
+    stage: [sch]
+  - id: adc_range_atten2
+    class: signal
+    text: "ADC ATTEN=2 유효 측정 범위 0~1600 mV (총 오차 ±10 mV)"
+    param: V (ADC, ATTEN=2)
+    max: 1600
+    unit: mV
+    source: {doc: hdg, page: 21, quote: "When ATTEN=2 and the effective measurement range is 0 ~ 1600 mV"}
+    stage: [sch]
+  - id: adc_range_atten3
+    class: signal
+    text: "ADC ATTEN=3 유효 측정 범위 0~2900 mV (총 오차 ±50 mV) — 분압 회로는 이 범위 안으로"
+    param: V (ADC, ATTEN=3)
+    max: 2900
+    unit: mV
+    source: {doc: hdg, page: 21, quote: "When ATTEN=3 and the effective measurement range is 0 ~ 2900 mV"}
+    stage: [sch]
+  - id: sdio_pullup
+    class: signal
+    text: "SDIO(SD/MMC 호스트)를 쓰면 SDIO GPIO에 풀업 저항"
+    source: {doc: hdg, page: 21, quote: "Please add pull-up resistors to the SDIO GPIO"}
+    stage: [sch]
+  - id: sdio_series_r
+    class: signal
+    text: "SDIO 각 선에 직렬 저항 자리를 둠"
+    source: {doc: hdg, page: 21, quote: "it is recommended to reserve a series resistor on each trace"}
+    stage: [sch]
+  - id: touch_cs_limit
+    class: protection
+    text: "터치 센서는 전도성 내성(CS) 시험을 통과하지 못해 쓰임이 제한됨 — 터치를 쓰려면 이 제약을 알고 결정 (ds 5.2.2.3에도 같은 주의)"
+    source: {doc: hdg, page: 22, quote: "touch sensor has not passed the Conducted Susceptibility (CS) test"}
+    stage: [sch]
+  - id: touch_shield_gpio14
+    class: signal
+    text: "방수 설계의 차폐 전극을 구동할 수 있는 핀은 GPIO14(TOUCH14)뿐"
+    source: {doc: hdg, page: 23, quote: "Note that only GPIO14 (TOUCH14) can drive the shield electrode."}
+    stage: [sch]
+  - id: touch_series_r_min
+    class: signal
+    text: "터치를 쓰면 칩 쪽 직렬 저항 권장 범위 하한 470 Ω"
+    param: R (touch series)
+    min: 470
+    unit: "Ω"
+    source: {doc: hdg, page: 23, quote: "The recommended resistance is from 470"}
+    stage: [sch]
+  - id: touch_series_r_max
+    class: signal
+    text: "터치 직렬 저항 권장 범위 상한 2 kΩ"
+    param: R (touch series)
+    max: 2
+    unit: "kΩ"
+    source: {doc: hdg, page: 23, quote: "Ω to 2 kΩ, preferably 510 Ω"}
+    stage: [sch]
+  - id: touch_series_r_typ
+    class: signal
+    text: "터치 직렬 저항은 510 Ω가 바람직 (실제 시험으로 정함)"
+    param: R (touch series)
+    typ: 510
+    unit: "Ω"
+    source: {doc: hdg, page: 23, quote: "Ω to 2 kΩ, preferably 510 Ω"}
+    stage: [sch]
+  - id: touch_series_r_side
+    class: signal
+    text: "터치 직렬 저항은 칩(모듈) 쪽에 둠 — 결합 잡음 감소·ESD 보호 강화"
+    source: {doc: hdg, page: 23, quote: "it is recommended to populate a series resistor at the chip side"}
+    stage: [place]
+    check: {kind: manual, why: "터치 저항이 전형 회로 parts에 없음. 터치를 쓰면 직렬 저항이 전극이 아닌 모듈 핀 쪽에 있는지 캡처로 확인"}
+  - id: ant_away_hf
+    class: signal
+    text: "안테나는 고주파 부품(크리스털, 고속 클럭 등)에서 멀리 (-1U는 외부 안테나 위치를 정할 때)"
+    source: {doc: hdg, page: 29, quote: "The RF antenna should be placed away from high-frequency components"}
+    stage: [mech, place]
+    check: {kind: manual, why: "외부 안테나는 보드 밖(케이블) 부품이라 거리 수치·기준 부품이 없음. 기구 배치에서 안테나와 고주파 부품·클럭 배선의 거리를 캡처로 확인"}
+  - id: rf_usb_uart_away
+    class: signal
+    text: "USB 포트, USB-시리얼 칩, UART 선(배선·비아·시험점·헤더 포함)은 안테나에서 최대한 멀리"
+    source: {doc: hdg, page: 31, quote: "the USB port, USB-to-serial chip, UART signal lines"}
+    stage: [mech, place]
+    check: {kind: manual, why: "외부 안테나 위치는 기구에서 정해지고 거리 수치가 없음. 안테나·케이블과 USB 커넥터·UART 헤더·배선의 거리를 캡처로 확인"}
+  - id: ant_housing_impact
+    class: signal
+    text: "완제품 설계에서 외함이 안테나에 주는 영향을 고려"
+    source: {doc: hdg, page: 33, quote: "please consider the impact of the housing on the antenna during"}
+    stage: [mech]
+    check: {kind: manual, why: "외함 재질·거리 영향은 문서에 수치가 없음. 기구에서 안테나 둘레 외함(금속·두께)을 확인"}
+  - id: rf_end_product_test
+    class: signal
+    text: "완제품은 처리량·통신 거리를 시험해 RF 성능을 확인"
+    source: {doc: hdg, page: 33, quote: "the final end product should be tested for throughput and communication range"}
+  - id: dl_strap_control
+    class: setting
+    text: "USB 자동 다운로드가 꺼지는 경우(USB PHY 끔·다른 USB 기능·USB 핀 재할당)를 대비해 스트래핑 핀 제어를 남겨 둠 (GPIO0 등)"
+    source: {doc: hdg, page: 39, quote: "It is recommended that the user retains control of the strapping pins"}
+    stage: [sch]
+  - id: dl_keep_uart
+    class: setting
+    text: "UART 다운로드 인터페이스(U0TXD·U0RXD)를 남겨 둠 — RF 시험 펌웨어는 UART만 지원"
+    source: {doc: hdg, page: 39, quote: "It is recommended to retain the UART download interface"}
+    stage: [sch]
+  - id: sdio_parasitic
+    class: signal
+    text: "SDIO를 쓰면 고속 신호이므로 배선 기생 용량을 최소로"
+    source: {doc: hdg, page: 35, quote: "Minimize parasitic capacitance of SDIO traces"}
+    stage: [route]
+    check: {kind: manual, why: "기생 용량을 재는 종류가 없음. SDIO를 쓰면 배선이 짧고 넓은 동박·비아가 없는지 캡처로 확인"}
+  - id: sdio_len_match
+    class: signal
+    text: "SDIO_CMD·SDIO_DATA0~3 길이는 SDIO_CLK 길이의 ±50 mil 안 (필요하면 구불구불 배선)"
+    param: ΔL (SDIO vs CLK)
+    max: 50
+    unit: mil
+    source: {doc: hdg, page: 35, quote: "SDIO_DATA3 should be within ± 50 mil of the"}
+    stage: [route]
+    check: {kind: manual, why: "길이 맞춤을 재는 종류가 없음. SDIO를 쓰면 배선 길이 표로 CLK 대비 차이를 확인"}
+  - id: sdio_impedance
+    class: signal
+    text: "SDIO 배선 단일 종단 임피던스 50 Ω ±10%"
+    param: Z (SDIO)
+    typ: 50
+    unit: "Ω"
+    source: {doc: hdg, page: 35, quote: "maintain a 50 Ω single-ended impedance"}
+    stage: [route]
+    check: {kind: manual, why: "임피던스는 적층·선폭으로 정해져 선폭 하나로 잴 수 없음. SDIO를 쓰면 적층 계산으로 확인"}
+  - id: sdio_len_max
+    class: signal
+    text: "SDIO GPIO에서 상대 SDIO 인터페이스까지 총 길이는 짧게, 되도록 2000 mil 안"
+    param: L (SDIO total)
+    max: 2000
+    unit: mil
+    source: {doc: hdg, page: 35, quote: "ideally within 2000 mil"}
+    stage: [route]
+    check: {kind: manual, why: "배선 길이를 재는 종류가 없음. SDIO를 쓰면 배선 길이 표로 확인"}
+  - id: sdio_no_layer_change
+    class: signal
+    text: "SDIO 배선은 층을 바꾸지 않음 (비아 없음)"
+    source: {doc: hdg, page: 35, quote: "Ensure that SDIO traces do not cross layers."}
+    stage: [route]
+    check: {kind: via, why: "SDIO를 쓰면 SDIO 선에 비아가 없어야 함"}
+  - id: sdio_ref_plane
+    class: signal
+    text: "SDIO 배선 아래에 연속된 기준면(되도록 GND)"
+    source: {doc: hdg, page: 35, quote: "a reference plane (preferably a ground plane) must be"}
+    stage: [route]
+    check: {kind: plane, why: "SDIO를 쓰면 SDIO 선 아래 기준면이 끊기지 않았는지 확인"}
+  - id: sdio_clk_gnd
+    class: signal
+    text: "SDIO_CLK 배선 둘레를 GND 구리로 감쌈"
+    source: {doc: hdg, page: 35, quote: "It is recommended to surround the SDIO_CLK trace with ground copper."}
+    stage: [route]
+    check: {kind: manual, why: "둘레 GND를 재는 종류가 없음. SDIO를 쓰면 SDIO_CLK 양옆 GND 구리를 캡처로 확인"}
+  - id: touch_electrode_shape
+    class: signal
+    text: "터치 전극은 원·타원 등 손끝 같은 모양 — 크거나 불규칙하면 이웃 전극 오동작"
+    source: {doc: hdg, page: 35, quote: "Large size or irregular shape might lead to incorrect responses"}
+    stage: [place]
+    check: {kind: manual, why: "전극 모양은 재는 종류가 없음. 터치를 쓰면 전극 모양을 캡처로 확인"}
+  - id: touch_trace_len
+    class: signal
+    text: "터치 센서 배선은 짧게, 300 mm 이하"
+    param: L (touch trace)
+    max: 300
+    unit: mm
+    source: {doc: hdg, page: 35, quote: "The trace should be as short as possible and no longer than 300 mm."}
+    stage: [route]
+    check: {kind: manual, why: "배선 길이를 재는 종류가 없음. 터치를 쓰면 배선 길이 표로 확인"}
+  - id: touch_trace_width
+    class: signal
+    text: "터치 센서 배선 폭 0.18 mm(7 mil) 이하"
+    param: W (touch trace)
+    max: 0.18
+    unit: mm
+    source: {doc: hdg, page: 36, quote: "The trace width (W) can not be larger than 0.18 mm (7 mil)."}
+    stage: [route]
+    check: {kind: width, max: 0.18, unit: mm, why: "터치 전극을 쓰는 GPIO(IO1~IO14) 배선에만 적용"}
+  - id: touch_angle
+    class: signal
+    text: "터치 배선 꺾임 각(R)은 90° 이상"
+    param: angle (touch trace)
+    min: 90
+    unit: "°"
+    source: {doc: hdg, page: 36, quote: "The alignment angle (R) should not be less than 90°."}
+    stage: [route]
+    check: {kind: manual, why: "꺾임 각을 재는 종류가 없음. 터치를 쓰면 캡처로 확인"}
+  - id: touch_gnd_gap
+    class: signal
+    text: "터치 배선–GND 간격(S) 0.5~1 mm"
+    param: S (touch trace to GND)
+    min: 0.5
+    max: 1
+    unit: mm
+    source: {doc: hdg, page: 36, quote: "The trace-to-ground gap (S) should be in the range of 0.5 mm to 1 mm."}
+    stage: [route]
+    check: {kind: manual, why: "배선–동박 간격 범위를 재는 종류가 없음. 터치를 쓰면 GND 채움 간격 규칙으로 확인"}
+  - id: touch_electrode_d
+    class: signal
+    text: "터치 전극 지름(D) 8~15 mm"
+    param: D (touch electrode)
+    min: 8
+    max: 15
+    unit: mm
+    source: {doc: hdg, page: 36, quote: "The electrode diameter (D) should be in the range of 8 mm to 15 mm."}
+    stage: [mech, place]
+    check: {kind: manual, why: "전극은 부품이 아닌 동박 모양이라 부품 기준 면적으로 잴 수 없음. 터치를 쓰면 전극 치수를 확인"}
+  - id: touch_hatched_gnd
+    class: signal
+    text: "터치 전극과 배선 둘레에 망사(hatched) GND"
+    source: {doc: hdg, page: 36, quote: "Hatched ground should be added around the electrodes and traces."}
+    stage: [route]
+    check: {kind: manual, why: "망사 GND를 재는 종류가 없음. 터치를 쓰면 캡처로 확인"}
+  - id: touch_away_antenna
+    class: signal
+    text: "터치 배선은 잘 격리하고 안테나 배선에서 멀리"
+    source: {doc: hdg, page: 36, quote: "The traces should be isolated well and routed away from that of the antenna."}
+    stage: [route]
+    check: {kind: manual, why: "거리 수치가 없음. 터치를 쓰면 터치 배선과 안테나·RF 케이블 위치를 캡처로 확인"}
+  - id: touch_fig29
+    class: signal
+    text: "터치 센서 배선 요구 그림 (그림 29: 전극 지름 D, 배선 폭 W, GND 간격 S, 꺾임 R)"
+    source: {doc: hdg, page: 36, quote: "Fig. 29: ESP32-S3 Sensor Track Routing Requirements"}
+    stage: [place, route]
+    check: {kind: figure}
+  - id: wp_shield_width
+    class: signal
+    text: "방수·근접 설계: 차폐 전극 폭 2 cm 권장"
+    param: W (shield electrode)
+    typ: 2
+    unit: cm
+    source: {doc: hdg, page: 37, quote: "The recommended width of the shield electrode width is 2 cm."}
+    stage: [place]
+    check: {kind: manual, why: "방수 설계를 쓸 때만. 전극 치수를 캡처로 확인"}
+  - id: wp_top_grid_trace
+    class: signal
+    text: "방수 설계: 윗면 망사 선폭 7 mil (차폐 구동 신호에 연결)"
+    param: W (top grid trace)
+    typ: 7
+    unit: mil
+    source: {doc: hdg, page: 37, quote: "Employ a grid on the top layer with a trace width of 7 mil"}
+    stage: [route]
+    check: {kind: manual, why: "방수 설계를 쓸 때만. 망사 채움 설정으로 확인"}
+  - id: wp_top_grid
+    class: signal
+    text: "방수 설계: 윗면 망사 간격 45 mil (채움 25%)"
+    param: grid (top)
+    typ: 45
+    unit: mil
+    source: {doc: hdg, page: 37, quote: "and a grid width of 45 mil (25% fill)"}
+    stage: [route]
+    check: {kind: manual, why: "방수 설계를 쓸 때만. 망사 채움 설정으로 확인"}
+  - id: wp_bot_grid_trace
+    class: signal
+    text: "방수 설계: 아랫면 망사 선폭 7 mil (차폐 구동 신호에 연결)"
+    param: W (bottom grid trace)
+    typ: 7
+    unit: mil
+    source: {doc: hdg, page: 37, quote: "Employ a grid on the bottom layer with a trace width of 7 mil"}
+    stage: [route]
+    check: {kind: manual, why: "방수 설계를 쓸 때만. 망사 채움 설정으로 확인"}
+  - id: wp_bot_grid
+    class: signal
+    text: "방수 설계: 아랫면 망사 간격 70 mil (채움 17%)"
+    param: grid (bottom)
+    typ: 70
+    unit: mil
+    source: {doc: hdg, page: 37, quote: "and a grid width of 70 mil (17% fill)"}
+    stage: [route]
+    check: {kind: manual, why: "방수 설계를 쓸 때만. 망사 채움 설정으로 확인"}
+  - id: wp_protect_shape
+    class: signal
+    text: "방수 설계: 보호 센서는 모서리가 둥근 사각형으로 다른 센서를 모두 둘러쌈"
+    source: {doc: hdg, page: 37, quote: "The protective sensor should be in a rectangle shape with curved edges"}
+    stage: [place]
+    check: {kind: manual, why: "방수 설계를 쓸 때만. 전극 모양을 캡처로 확인"}
+  - id: wp_protect_width
+    class: signal
+    text: "방수 설계: 보호 센서 폭 2 mm 권장"
+    param: W (protective sensor)
+    typ: 2
+    unit: mm
+    source: {doc: hdg, page: 37, quote: "The recommended width of the protective sensor is 2 mm."}
+    stage: [place]
+    check: {kind: manual, why: "방수 설계를 쓸 때만. 전극 치수를 확인"}
+  - id: wp_protect_gap
+    class: signal
+    text: "방수 설계: 보호 센서–차폐 센서 간격 1 mm 권장"
+    param: gap (protective to shield)
+    typ: 1
+    unit: mm
+    source: {doc: hdg, page: 37, quote: "The recommended gap between the protective sensor and shield sensor is 1 mm."}
+    stage: [place]
+    check: {kind: manual, why: "방수 설계를 쓸 때만. 전극 간격을 확인"}
+  - id: wp_proximity_loop
+    class: signal
+    text: "근접 센서는 닫힌 고리 모양, 폭 1.5 mm 권장 (감지 거리는 면적에 비례하나 잡음도 늘어 실제 시험 필요)"
+    param: W (proximity sensor)
+    typ: 1.5
+    unit: mm
+    source: {doc: hdg, page: 37, quote: "The recommended width is 1.5 mm."}
+    stage: [place]
+    check: {kind: manual, why: "근접 센서를 쓸 때만. 전극 모양·폭을 확인"}
+  - id: wp_fig30
+    class: signal
+    text: "방수·근접 감지 설계 배치 예 (그림 30: 차폐 전극(TOUCH14)·보호 센서·터치 센서)"
+    source: {doc: hdg, page: 37, quote: "Fig. 30: ESP32-S3 Waterproof and Proximity Sensing Design"}
+    stage: [place, route]
+    check: {kind: figure}
+  - id: sdmmc_80mhz_layout
+    class: signal
+    text: "SD/MMC를 80 MHz로 쓰면 클럭 위상 조정이 0°·180°뿐이라 타이밍을 맞추도록 PCB 배선을 최적화"
+    source: {doc: ds, page: 23, quote: "layout should be optimized accordingly to ensure timing closure."}
+    stage: [route]
+    check: {kind: manual, why: "타이밍 여유를 재는 종류가 없음. SD/MMC 80 MHz를 쓰면 sdio_* 지침과 함께 길이·기준면을 확인"}
+  - id: rf_regional_channels
+    class: setting
+    text: "지역 규제 기관이 허용한 중심 주파수 범위에서 동작하도록 펌웨어 설정"
+    source: {doc: ds, page: 32, quote: "Devices should operate in the center frequency range allocated by regional"}
+  - id: base_board_ant_interference
+    class: signal
+    text: "바탕 보드가 모듈 안테나 성능에 주는 간섭을 최소로 (-1U: 외부 안테나·케이블 경로를 보드 잡음원에서 떼어 둠, hdg 1.4.7)"
+    source: {doc: ds, page: 46, quote: "The interference of the base board on the module’s antenna performance"}
+    stage: [mech, place]
+    check: {kind: manual, why: "-1U는 PCB 안테나 금지 영역이 없고(ds 3.1 주석) 외부 안테나 위치는 기구에서 정해짐. 수치가 없어 안테나·케이블과 보드 잡음원 위치를 캡처로 확인"}
+  - id: storage_mbb
+    class: rating
+    text: "방습 봉지(MBB) 보관은 결로 없이 40 °C 미만·90%RH"
+    param: T (storage, sealed)
+    max: 40
+    unit: "°C"
+    source: {doc: ds, page: 47, quote: "environment of < 40 °C and 90%RH"}
+  - id: flash_clk_80
+    class: signal
+    text: "모듈 SPI flash 기본 최대 클럭 80 MHz, 자동 중지 미지원 — 120 MHz·자동 중지가 필요하면 제조사 문의 (펌웨어 설정)"
+    param: f (flash clock)
+    max: 80
+    unit: MHz
+    source: {doc: ds, page: 4, quote: "operates at a maximum clock frequency of 80 MHz"}
+  - id: land_pattern_fig
+    class: power
+    text: "권장 PCB 랜드 패턴 (그림 11-2: 40패드 1.5×0.9 mm 피치 1.27, 가운데 열 패드 3×3 배열과 열 패드 비아)"
+    source: {doc: ds, page: 46, quote: "Figure 11-2. ESP32-S3-WROOM-1U Recommended PCB Land Pattern"}
+    stage: [place, route]
+    check: {kind: figure}
+  - id: psram_lightsleep
+    class: power
+    text: "Light-sleep 전류(240 µA)에 PSRAM 소모를 더함 — 2 MB 4-line PSRAM(3.3 V, 이 품번 R2)은 40 µA"
+    param: I (PSRAM, Light-sleep)
+    typ: 40
+    unit: "µA"
+    source: {doc: ds, page: 30, quote: "40 µA for 2 MB 4-line PSRAM (3.3 V)"}
+  - id: ant_not_included
+    class: signal
+    text: "외부 안테나는 출하 때 들어 있지 않음 — 사용 환경·성능에 맞춰 따로 고름"
+    source: {doc: ds, page: 44, quote: "The module does not include an external antenna upon shipment."}
 # 핀 표: 데이터시트 p11·12 Table 3-1 Pin Definitions 41핀 전부(EPAD 41 포함). WROOM-1과 WROOM-1U 공용 표.
 # 이름의 각주 기호(IO35~37 'b', IO47·48 'c')는 떼었다.
 pinmap:

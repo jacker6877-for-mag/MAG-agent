@@ -3,6 +3,7 @@
 # 데이터시트는 Revision 7.0(January 2020) 유통사 사본. 머리말에 "Latest datasheet: www.everest-semi.com"이 있으나 제조사 PDF는 받지 못했다.
 # 묶음 이름은 주문 품번 ES8311(Everest는 패키지 접미사 없이 판매, QFN-20).
 # 전형 회로(p4) 그림은 _temp/R-20261226-0003/img/es_p4_fig.png로 확대해 선을 읽었다. 그림 글자 µ는 'u'(1uF)로 뽑힌다.
+# 2026-12-31 guide: User Guide(ug, Rev1.11) 지침 49건과 데이터시트 지침 1건(i2c_read_sequence)을 더했다. 문서·절 판정은 guide.yaml.
 mpn: ES8311
 documents:
   - id: ds
@@ -13,11 +14,21 @@ documents:
     url: http://www.everest-semi.com/pdf/ES8311%20PB.pdf
     retrieved: "2026-12-26"
     note: "PDF는 projects/parts-ref-run/02-PCB/05-Datasheet/ES8311/ 에 게시판이 받아 둔 사본(Revision 7.0). url은 Espressif 컴포넌트 페이지가 가리키는 제조사 주소(웹 검색 결과, 열어 보지 않음 — 같은 판인지 미확인). sha256은 tables.yaml의 값"
+  - id: ug
+    kind: app_note
+    title: "ES8311 User Guide (Rev1.11, September 2018, 유통사 사본)"
+    file: ES8311_User_Guide_Rev1.11.pdf
+    sha256: 601320b63290526af8c684ab1a12592231f8cbd68014222e86d4d21b0ea904fe
+    url: https://files.waveshare.com/wiki/common/ES8311.user.Guide.pdf
+    retrieved: "2026-12-31"
+    note: "제조사 사이트(everest-semi.com)가 열리지 않아(HTTPS 연결 거부) 유통사(Waveshare) 공개 사본을 받음. 쪽 머리말 'ES8311 User Guide Rev1.11 September 2018'(표지는 'Rev 1.00'). 31쪽. 9.2절이 말하는 전원 차단 참조 코드는 이 사본에 없음"
 searched: >-
   2026-12-26 웹 검색 1회 "ES8311 user guide application note Everest Semiconductor PDF" → 제조사 응용 노트는 없음. 결과는 Espressif가 올린
   데이터시트 사본(Rev 7.0)·Audio_ES8311 회로도(dl.espressif.com), Scribd의 ES8311 User Guide(레지스터 설명, Rev 1.11)·ESP-LyraT-8311A
   평가 보드 설명서, Espressif es8311 드라이버 페이지. User Guide는 Scribd(로그인 필요)라 받지 않았고, 평가 보드 회로도는 참고 설계(R5)이지
   제조사 지침이 아니라 받지 않았다. 지침은 데이터시트만 근거로 함.
+  2026-12-31 guide: 제조사 사이트는 열리지 않음(HTTPS 연결 거부, HTTP는 브라우저가 막음, 제조사 PDF 주소는 404). 웹 검색 "ES8311 user guide pdf"로 Waveshare가 공개한
+  User Guide Rev1.11(31쪽, CIRCUIT AND PCB LAYOUT GUIDE 절 포함)을 찾아 ug로 받아 절마다 읽음. Scribd 사본(같은 제목)은 로그인이 필요해 쓰지 않음.
 typical:
   - id: fig_app
     doc: ds
@@ -172,6 +183,306 @@ guidelines:
     class: signal
     text: "DSDIN은 SCLK 상승에서 샘플링, ASDOUT은 SCLK 하강에서 출력. 형식은 I2S·LJ·RJ·DSP/PCM"
     source: {doc: ds, page: 7, quote: "DAC input DSDIN is sampled by the device on the rising"}
+  # ---- 2026-12-31 guide.extract로 더함 (ds 1건, ug 49건)
+  - id: i2c_read_sequence
+    class: signal
+    text: "레지스터 읽기: R/W=0으로 레지스터 주소를 쓴 뒤 R/W=1로 다시 시작해 읽음 (펌웨어)"
+    source: {doc: ds, page: 5, quote: "must set R/W bit to 0 to access the register address and then set R/W to 1"}
+  - id: ug_hp_load
+    class: signal
+    text: "차동 출력(OUTP/OUTN)은 16 Ω·32 Ω 헤드폰 부하를 구동할 수 있음 (ug 개요)"
+    source: {doc: ug, page: 2, quote: "has a capability to drive 16Ωor 32Ωheadphone load"}
+  - id: ug_clean_supply
+    class: rail
+    text: "AVDD·DVDD는 깨끗한 전원에 연결 (그림 4 권장 전원 배치)"
+    source: {doc: ug, page: 6, quote: "with AVDD and DVDD connected to a clean supply"}
+    stage: [sch]
+  - id: ug_fb_emi
+    class: rail
+    text: "DVDD·AVDD에 EMI를 줄이는 페라이트 비드 (특히 FM 라디오가 있을 때)"
+    source: {doc: ug, page: 6, quote: "DVDD and AVDD is used to minimize EMI"}
+    stage: [sch]
+  - id: ug_decap_fb_close
+    class: rail
+    text: "디커플링 캐패시터와 페라이트 비드를 ES8311에 최대한 가깝게, 값이 작은 세라믹 캐패시터가 가장 가깝게 (그림 2·3·4 주석 'must be located as clode to ES8311')"
+    source: {doc: ug, page: 6, quote: "bead should be located as close to the ES8311 as possible, with the low value"}
+    stage: [place]
+    check: {kind: near, part_role: [C_DVDD, C_PVDD, C_AVDD], pin: [DVDD, PVDD, AVDD]}
+  - id: ug_ref_keepout
+    class: signal
+    text: "모든 신호, 특히 클럭을 ADCVREF·DACVREF·VMID 핀에서 멀리 (모듈레이터로의 결합 방지)"
+    source: {doc: ug, page: 6, quote: "should be kept away from the ADCVRE, DACVREF, and VMID pins"}
+    stage: [place, route]
+    check: {kind: manual, pin: [ADCVREF, DACVREF, VMID], why: "문서에 거리 수치가 없음. 클럭·신호 배선이 ADCVREF·DACVREF·VMID 핀과 그 캐패시터 둘레를 지나지 않는지 캡처로 확인"}
+  - id: ug_ref_cap_path
+    class: rail
+    text: "ADCVREF·DACVREF·VMID 디커플링 캐패시터는 기준 핀에서 GND까지 전기 경로가 가장 짧게 놓음"
+    source: {doc: ug, page: 6, quote: "positioned to minimize the electrical path from these reference pins to GND"}
+    stage: [place, route]
+    check: {kind: near, part_role: [C_DACVREF, C_ADCVREF, C_VMID], pin: [DACVREF, ADCVREF, VMID]}
+  - id: ug_supply_cap_min
+    class: rail
+    text: "AVDD·DVDD·PVDD 디커플링: 최소 0.1 µF 세라믹, 권장도 0.1 µF 세라믹 (표)"
+    param: C (AVDD/DVDD/PVDD)
+    min: 0.1
+    unit: uF
+    source: {doc: ug, page: 6, quote: "0.1uF, Ceramic Capacitor"}
+    stage: [sch]
+  - id: ug_ref_cap_min
+    class: rail
+    text: "DACVREF·ADCVREF·VMID 필터 캐패시터: 최소 0.47 µF 세라믹 (표)"
+    param: C (DACVREF/ADCVREF/VMID, 최소)
+    min: 0.47
+    unit: uF
+    source: {doc: ug, page: 6, quote: "0.47uF, Ceramic Capacitor"}
+    stage: [sch]
+  - id: ug_ref_cap_rec
+    class: rail
+    text: "DACVREF·ADCVREF·VMID 필터 캐패시터: 권장 1 µF 세라믹 (표)"
+    param: C (DACVREF/ADCVREF/VMID, 권장)
+    typ: 1
+    unit: uF
+    source: {doc: ug, page: 6, quote: "1uF, Ceramic Capacitor"}
+    stage: [sch]
+  - id: ug_audio_gnd_plane
+    class: rail
+    text: "AGND·DGND 핀은 오디오 접지면(AUDIO_GND)에 연결"
+    source: {doc: ug, page: 6, quote: "AGND and DGND, must be connected to audio ground plane"}
+    stage: [route]
+    check: {kind: plane, pin: [AGND, DGND]}
+  - id: ug_single_point_gnd
+    class: rail
+    text: "오디오 접지는 시스템 접지와 한 점 접지로 연결 (그림 4: 0R 한 개)"
+    source: {doc: ug, page: 6, quote: "connected to system ground in single-point grounding topology"}
+    stage: [sch, route]
+    check: {kind: manual, part_role: [R_GND], pin: [AGND], why: "한 점 접지를 재는 종류가 없음. AUDIO_GND와 SYSGND가 R_GND(0 Ω) 한 곳으로만 이어지는지 넷·구리 연결로 확인"}
+  - id: ug_gnd_point_near_supply
+    class: rail
+    text: "오디오 접지와 시스템 접지를 잇는 한 점은 주 전원 가까이에 둠 (그림 4 주석)"
+    source: {doc: ug, page: 6, quote: "at one point nearby main power supply."}
+    stage: [place]
+    check: {kind: manual, part_role: [R_GND], why: "기준인 주 전원 부품이 이 묶음 밖이고 거리 수치가 없음. R_GND(0 Ω)가 주 전원(레귤레이터 출력·전원 입구) 가까이에 있는지 캡처로 확인"}
+  - id: ug_epad_audio_gnd
+    class: rail
+    text: "패키지 바닥 열 패드(21번 PAD)는 오디오 접지에 연결"
+    source: {doc: ug, page: 7, quote: "This thermal pad must be connected to audio ground."}
+    stage: [route]
+    check: {kind: plane, pin: [PGND]}
+  - id: ug_fig5_layout
+    class: rail
+    text: "AVDD·DVDD 디커플링 캐패시터와 페라이트 비드 배치 예 (그림 5: 캐패시터를 핀 바로 옆, 비드는 그 바깥)"
+    source: {doc: ug, page: 6, quote: "The AVDD and DVDD decoupling capacitors and ferrite bead placement"}
+    stage: [place, route]
+    check: {kind: figure}
+  - id: ug_fig6_thermal_pad
+    class: power
+    text: "열 패드 랜드 예 (그림 6: 패드 안에 4×4 비아 배열, 양쪽 GND 연결)"
+    source: {doc: ug, page: 7, quote: "Thermal PAD"}
+    stage: [place, route]
+    check: {kind: figure}
+  - id: ug_i2c_rc_filter
+    class: signal
+    text: "I2C CDATA·CCLK에 RC 저역 통과 필터를 강하게 권장 (그림 7 예: 33 Ω 직렬 + 20 pF를 GND로)"
+    source: {doc: ug, page: 7, quote: "R-C low pass filter is strongly suggested to be used onto I2C DAT and I2C CLK."}
+    stage: [sch]
+  - id: ug_i2c_gnd_shield
+    class: signal
+    text: "I2C 배선은 GND로 차폐 (양옆 GND)"
+    source: {doc: ug, page: 7, quote: "The I2C route must be shielded by ground."}
+    stage: [route]
+    check: {kind: manual, pin: [CCLK, CDATA], why: "차폐(양옆 GND)를 재는 종류가 없음. CCLK·CDATA 배선 양옆에 GND 구리·비아가 있는지 캡처로 확인"}
+  - id: ug_i2s_cap_len
+    class: signal
+    text: "I2S 클럭 배선이 10 cm보다 길면 클럭선–GND 캐패시터를 둠 (값은 ug_i2s_cap_value, 그림 8 예: 각 선 33 Ω 직렬)"
+    param: L (I2S clock trace)
+    min: 10
+    unit: cm
+    source: {doc: ug, page: 8, quote: "If the length of I2S clock is larger than 10cm"}
+    stage: [sch, route]
+    check: {kind: manual, why: "배선 길이를 재는 종류가 없음. I2S 클럭선 길이가 10 cm를 넘는지 배선 뒤 확인하고 넘으면 30 pF 자리가 있는지 확인"}
+  - id: ug_i2s_cap_value
+    class: signal
+    text: "긴 I2S 클럭선에 두는 GND 캐패시터 30 pF"
+    param: C (I2S clock)
+    typ: 30
+    unit: pF
+    source: {doc: ug, page: 8, quote: "please use 30pF capacitors between I2S clock route and ground"}
+    stage: [sch]
+  - id: ug_mic_bias_r
+    class: rail
+    text: "일렉트릿 마이크 바이어스 공급 경로에 RC 저역 통과 필터 — R 220 Ω"
+    param: R (MIC bias RC)
+    typ: 220
+    unit: "Ω"
+    source: {doc: ug, page: 8, quote: "with 220Ωresister and 1uF capacitor"}
+    stage: [sch]
+  - id: ug_mic_bias_c
+    class: rail
+    text: "일렉트릿 마이크 바이어스 공급 경로에 RC 저역 통과 필터 — C 1 µF"
+    param: C (MIC bias RC)
+    typ: 1
+    unit: uF
+    source: {doc: ug, page: 8, quote: "with 220Ωresister and 1uF capacitor"}
+    stage: [sch]
+  - id: ug_mic_bias_avdd
+    class: rail
+    text: "MICBIAS 핀이 없으므로 마이크 바이어스는 ES8311의 아날로그 전원(AVDD)에서 공급"
+    source: {doc: ug, page: 20, quote: "the analog power supply of ES8311 must be used for microphone bias voltage"}
+    stage: [sch]
+  - id: ug_mic_diff_shield
+    class: signal
+    text: "MIC1P·MIC1N은 GND로 차폐한 차동 배선"
+    source: {doc: ug, page: 8, quote: "a differential route with ground shielding is suggested for the path of"}
+    stage: [route]
+    check: {kind: manual, pin: [MIC1P/DMIC_SDA, MIC1N], why: "차동·차폐를 함께 요구해 재는 종류가 없음. 두 선이 나란하고 양옆에 GND가 있는지 캡처로 확인"}
+  - id: ug_mic_parts_near_mic
+    class: signal
+    text: "마이크 바이어스·결합 부품(예 C80·C81·R15·R20·R13)은 일렉트릿 마이크 가까이"
+    source: {doc: ug, page: 8, quote: "is suggested to located close to electrets microphone"}
+    stage: [place]
+    check: {kind: manual, why: "기준이 마이크(이 묶음 밖 부품)라 near로 잴 수 없음. 바이어스 RC·결합 캐패시터가 마이크 커넥터·패드 가까이 있는지 캡처로 확인"}
+  - id: ug_dmic_one
+    class: signal
+    text: "PDM 디지털 마이크는 한 개만 연결 가능 (MIC1P/DMIC_SDA 공용 핀)"
+    source: {doc: ug, page: 9, quote: "which can be used to connect only one PDM microphone"}
+  - id: ug_dmic_bclk
+    class: signal
+    text: "PDM 마이크 클럭은 따로 없으므로 I2S BCLK(SCLK/DMIC_SCL)를 마이크 클럭으로 씀"
+    source: {doc: ug, page: 9, quote: "so the BCLK signal is used for clock of PDM microphone"}
+    stage: [sch]
+  - id: ug_dmic_pvdd
+    class: rail
+    text: "PDM 마이크 전원은 ES8311의 PVDD 전원을 씀"
+    source: {doc: ug, page: 9, quote: "please use the power supply on PVDD of ES8311 as digital"}
+    stage: [sch]
+  - id: ug_i2c_pullup
+    class: signal
+    text: "I2C CCLK·CDATA 풀업 저항 1 kΩ~4.7 kΩ"
+    param: R (I2C pull-up)
+    min: 1
+    max: 4.7
+    unit: "kΩ"
+    source: {doc: ug, page: 9, quote: "with the range from 1KΩ to 4.7KΩ"}
+    stage: [sch]
+  - id: ug_ce_resistor
+    class: setting
+    text: "CE 핀은 10 kΩ로 GND(주소 0x18) 또는 PVDD(주소 0x19)에 연결"
+    param: R (CE)
+    typ: 10
+    unit: "kΩ"
+    source: {doc: ug, page: 10, quote: "Pulled up to PVDD with 10kΩresister"}
+    stage: [sch]
+  - id: ug_mclk_input
+    class: signal
+    text: "MCLK는 마스터·슬레이브 모드 모두 입력 핀 — 호스트가 클럭을 공급 (MCLK_SEL로 SCLK를 쓸 수도 있음, p14)"
+    source: {doc: ug, page: 12, quote: "MCLK is always input pin in either master or slave mode."}
+    stage: [sch]
+  - id: ug_slave_default
+    class: setting
+    text: "전원 투입 리셋 뒤 기본은 슬레이브 모드 (LRCK·SCLK 입력)"
+    source: {doc: ug, page: 13, quote: "By default, ES8311 will be in slave mode after power up reset."}
+  - id: ug_prediv_max_18
+    class: signal
+    text: "내부 클럭 분주기 출력 주파수는 DVDD 1.8 V면 4.5 MHz 미만"
+    param: f (DIV_PRE out, DVDD 1.8 V)
+    max: 4.5
+    unit: MHz
+    source: {doc: ug, page: 14, quote: "If DVDD is 1.8V, the output frequency of clock divider must be lower than 4.5MHZ"}
+  - id: ug_prediv_max_33
+    class: signal
+    text: "내부 클럭 분주기 출력 주파수는 DVDD 3.3 V면 10 MHz 미만"
+    param: f (DIV_PRE out, DVDD 3.3 V)
+    max: 10
+    unit: MHz
+    source: {doc: ug, page: 14, quote: "If DVDD is 3.3V, the output frequency of clock divider must be lower than 10MHZ"}
+  - id: ug_clk_max_18
+    class: signal
+    text: "내부 ADC·DAC 클럭은 DVDD 1.8 V면 13 MHz 이하"
+    param: f (ADC/DAC clock, DVDD 1.8 V)
+    max: 13
+    unit: MHz
+    source: {doc: ug, page: 15, quote: "shouldn’t be higher than 13MHZ if DVDD is 1.8V"}
+  - id: ug_clk_max_33
+    class: signal
+    text: "내부 ADC·DAC 클럭은 DVDD 3.3 V면 35 MHz 이하"
+    param: f (ADC/DAC clock, DVDD 3.3 V)
+    max: 35
+    unit: MHz
+    source: {doc: ug, page: 15, quote: "frequency shouldn’t be higher than 35MHZ if DVDD is 3.3V"}
+  - id: ug_adc_ratio_eq
+    class: signal
+    text: "ADC 단일 속도: 내부 ADC 클럭/LRCK 비 256 이상(EQ 사용), 16의 정수배 (p23 EQ 절도 같음)"
+    param: ADC clock / LRCK (EQ on)
+    min: 256
+    unit: ratio
+    source: {doc: ug, page: 15, quote: "must be equal or greater than 256 (EQ enabled)"}
+  - id: ug_adc_ratio_noeq
+    class: signal
+    text: "ADC 단일 속도: 내부 ADC 클럭/LRCK 비 240 이상(EQ 우회), 16의 정수배"
+    param: ADC clock / LRCK (EQ off)
+    min: 240
+    unit: ratio
+    source: {doc: ug, page: 15, quote: "or 240 (EQ disabled)"}
+  - id: ug_adc_ratio_ds
+    class: signal
+    text: "ADC 2배 속도: 내부 ADC 클럭/LRCK 비 128 이상, 8의 정수배"
+    param: ADC clock / LRCK (double speed)
+    min: 128
+    unit: ratio
+    source: {doc: ug, page: 15, quote: "In double speed, the ratio must be equal or greater than 128"}
+  - id: ug_dac_ratio
+    class: signal
+    text: "DAC는 단일 속도만: 내부 DAC 클럭/LRCK 비 256 이상, 16의 정수배"
+    param: DAC clock / LRCK
+    min: 256
+    unit: ratio
+    source: {doc: ug, page: 15, quote: "256, and this ratio must be integral multiple of sixteen."}
+  - id: ug_csm_on
+    class: setting
+    text: "정상 동작하려면 CSM_ON(Reg0x00 bit7)을 1로 (전원 투입 때 상태 기계는 꺼져 있음)"
+    source: {doc: ug, page: 18, quote: "CSM_ON must be set to ‘1’ to start up state machine in normal mode."}
+  - id: ug_rst_mst_master
+    class: setting
+    text: "마스터 모드에서는 RST_MST(Reg0x00 bit2)를 0으로 (슬레이브면 최소 전력을 위해 1 권장)"
+    source: {doc: ug, page: 18, quote: "RST_MST must be ‘0’ when codec"}
+  - id: ug_sw_reset
+    class: startup
+    text: "전원 투입 때 소프트웨어 리셋으로 내부 상태를 지움: 리셋 비트 1·CSM_ON 0 → 수 ms 대기 → 리셋 비트 0·CSM_ON 1"
+    source: {doc: ug, page: 18, quote: "a software reset operation to clear the internal state while codec power up"}
+  - id: ug_standby
+    class: power
+    text: "대기·슬립 때 모든 리셋 비트를 1, CSM_ON을 0으로 (최소 전력)"
+    source: {doc: ug, page: 18, quote: "Please set all reset bits to ‘1’ and clear CSM_ON to ‘0’ to minimize the power"}
+  - id: ug_standby_pdn
+    class: power
+    text: "대기·슬립 때 Reg0x0D 전원 차단 비트를 1로 (최소 전력)"
+    source: {doc: ug, page: 18, quote: "the controls bits in register 0x0D should be set to ‘1’ to minimize the power"}
+  - id: ug_standby_adc_mod
+    class: power
+    text: "ADC·코덱 대기·슬립 때 PDN_MOD·RST_MOD(Reg0x0E)를 1로 (최소 전력)"
+    source: {doc: ug, page: 21, quote: "Please set PDN_MOD and RST_MOD to ‘1’ to minimize power consumption"}
+  - id: ug_mic_not_line
+    class: signal
+    text: "차동 입력은 마이크 입력용 — 라인 입력에는 권장하지 않음"
+    source: {doc: ug, page: 20, quote: "and it isn’t recommended for line input"}
+  - id: ug_digital_feedback
+    class: setting
+    text: "디지털 피드백(에코 제거)이 필요하면 ADCDAT_SEL(Reg0x44 bit6:4)을 4 또는 5로"
+    source: {doc: ug, page: 25, quote: "In the application which need digital feedback, ADCDAT_SEL can be set to 4 or 5"}
+  - id: ug_adc_osr_ss
+    class: setting
+    text: "ADC_OSR은 단일 속도에서 15 이상 (14 이하로 두지 않음)"
+    param: ADC_OSR (single speed)
+    min: 15
+    unit: "-"
+    source: {doc: ug, page: 26, quote: "OSR must be equal or greater than 15 in single speed mode"}
+  - id: ug_adc_osr_ds
+    class: setting
+    text: "ADC_OSR은 2배 속도에서 16 이상"
+    param: ADC_OSR (double speed)
+    min: 16
+    unit: "-"
+    source: {doc: ug, page: 26, quote: "equal or greater than 16 in double speed mode"}
 # 핀 표: p3 PIN OUT AND DESCRIPTION 1~20번 + 21번 PGND(표에는 없고 p4 전형 회로 그림에 '21 PGND'로 그려진 바닥 패드).
 pinmap:
   - {num: "1", name: CCLK, page: 3}

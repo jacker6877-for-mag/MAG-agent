@@ -1,0 +1,177 @@
+# SN74LVC1T45DBVR 설계 지침 판독 기록 (guide.extract R-20261231-0014, 2026-12-31).
+# 지침 본문은 ref.yaml의 guidelines. 쪽 번호는 PDF 쪽(1부터).
+# 이 품번은 DBV(SOT-23-6). 데이터시트 11절의 DCK·DRL·DPK·YZP 도면 쪽은 해당 없음.
+mpn: SN74LVC1T45DBVR
+date: "2026-12-31"
+documents:
+  - id: ds
+    title: "SN74LVC1T45 Single-Bit Dual-Supply Bus Transceiver With Configurable Voltage Translation and 3-State Outputs datasheet (SCES515N, Rev. N, 2024-06)"
+    url: https://www.ti.com/lit/gpn/SN74LVC1T45
+    kind: datasheet
+    status: used
+    why: "제품 페이지 기술 문서의 데이터시트(Rev. N). 받아 둔 PDF가 ref.yaml의 sha256과 같음"
+    sha256: e6fbd8400161399554fe905326e73236e74bb3af0b546ea1942deed14310536e
+  - id: spradm1
+    title: "Schematic Checklist - A Guide to Designing With Fixed or Direction Control Translators (SPRADM1, 2024-10)"
+    url: https://www.ti.com/lit/pdf/SPRADM1
+    kind: app_note
+    status: used
+    why: "적용 소자에 LVC 계열이 명시된(p2 1.1) 방향 제어 변환기 회로도 점검표 — 전원·디커플링·DIR·입출력·미사용 핀 권장"
+    sha256: 209389811a2085cf9db771dfc4efbba105c544910e7f481c492de735bf3ec928
+  - id: spradj3
+    title: "Schematic Checklist - A Guide to Designing with Auto-Bidirectional Translators (SPRADJ3, 2024-07)"
+    url: https://www.ti.com/lit/pdf/SPRADJ3
+    kind: app_note
+    status: not_relevant
+    why: "2026-12-31 받아 p1을 읽음: 적용 소자가 TXS·TXB·LSF(자동 양방향)뿐이고 LVC는 방향 고정용으로 분류 — 이 부품 해당 없음"
+  - id: sluaaw1
+    title: "Understanding Transient Drive Strength vs. DC Drive Strength in Level-Shifters (SLUAAW1A, Rev. A, 2024-07)"
+    url: https://www.ti.com/lit/pdf/SLUAAW1
+    kind: app_note
+    status: not_relevant
+    why: "2026-12-31 받아 p1~3을 읽음: 과도·DC 구동 세기 일반 설명과 AVC·LXC 비교 그림뿐. p1 '링잉에 직렬 댐핑 저항' 권고는 데이터시트 ringing(p13)·SPRADM1 an_series_r와 같은 요구이고 수치 없음"
+  - id: slyy165
+    title: "Voltage Translation Buying Guide (SLYY165A, Rev. A, 2021-04)"
+    url: https://www.ti.com/lit/pdf/SLYY165
+    kind: other
+    status: not_relevant
+    why: "제품군 선택 안내서 — 이 부품의 회로·배치 요구가 아님"
+  - id: sceu011
+    title: "AVCLVCDIRCNTRL-EVM Evaluation Module User's Guide (SCEU011B, Rev. B, 2021-07)"
+    url: https://www.ti.com/lit/pdf/SCEU011
+    kind: evm_guide
+    status: used
+    why: "지원 소자 표(p4 표 1-3)에 SN74LVC1T45가 있는 방향 제어 변환기 평가 보드(1채널 구역 DCK). 바이패스·DIR 풀업 권장과 배치 그림"
+    sha256: 8115f24f2ea90a1b164df7c063f33c18c5bf6e5bf4521570e897af28234524f4
+  - id: sceu017
+    title: "5-8-Logic-EVM User's Guide (SCEU017, 2019-07)"
+    url: https://www.ti.com/lit/pdf/SCEU017
+    kind: evm_guide
+    status: not_relevant
+    why: "2026-12-31 받아 p1~2를 읽음: DBV·DCK·DCU·DCT·DRL 패키지 범용 브레이크아웃 보드 — 특정 소자 회로·배치 권장 없음"
+  - id: sniu049
+    title: "TMP126EVM user guide (SNIU049)"
+    url: https://www.ti.com/lit/pdf/SNIU049
+    kind: evm_guide
+    status: not_relevant
+    why: "다른 소자(TMP126 온도 센서) 평가 보드 설명서 — 제품 페이지 설계 자료 목록에 함께 걸려 있을 뿐"
+  - id: models
+    title: "제품 페이지 설계 도구: HSPICE 모델(SCEJ231), IBIS 모델(SCEM401C), TINA-TI 참조 설계(SCEM545A)·Spice 모델(SCEM546A), 참조 설계 TIDA-00725·TIDA-060025·TIDC-CC3200MODLAUNCHXL·TIDEP0046·TIDEP0047"
+    url: https://www.ti.com/product/SN74LVC1T45
+    kind: other
+    status: not_relevant
+    why: "시뮬레이션 모델은 문서가 아니고, 참조 설계는 이 부품 전용 문서가 아님(제품 페이지도 그렇게 표시)"
+outline: {ds: bookmarks, spradm1: bookmarks, sceu011: bookmarks}
+sections:
+  # ---- ds (SCES515N)
+  - {doc: ds, title: "1 Features", page: 1, end: 1, verdict: none, ids: []}
+  - {doc: ds, title: "2 Applications", page: 1, end: 1, verdict: none, ids: []}
+  - {doc: ds, title: "3 Description", page: 1, end: 1, verdict: guidelines, ids: [inputs_defined_level, dir_ref_vcca]}
+  - {doc: ds, title: "Table of Contents", page: 2, end: 2, verdict: none, ids: []}
+  - {doc: ds, title: "4 Pin Configuration and Functions", page: 2, end: 3, verdict: guidelines, ids: [dir_function]}
+  - {doc: ds, title: "5 Specifications", page: 4, end: 4, verdict: guidelines, ids: [vo_absmax_formula, vih_vil_formula, unused_inputs]}
+  - {doc: ds, title: "5.1 Absolute Maximum Ratings", page: 4, end: 4, verdict: guidelines, ids: [vo_absmax_formula]}
+  - {doc: ds, title: "5.2 ESD Ratings", page: 4, end: 4, verdict: none, ids: []}
+  - {doc: ds, title: "5.3 Recommended Operating Conditions", page: 4, end: 4, verdict: guidelines, ids: [vih_vil_formula, unused_inputs]}
+  - {doc: ds, title: "5.4 Thermal Information", page: 5, end: 5, verdict: none, ids: []}
+  - {doc: ds, title: "5.5 Electrical Characteristics", page: 6, end: 6, verdict: none, ids: []}
+  - {doc: ds, title: "5.6 Switching Characteristics (VCCA = 1.8V ± 0.15V)", page: 7, end: 7, verdict: none, ids: []}
+  - {doc: ds, title: "5.7 Switching Characteristics (VCCA = 2.5V ± 0.2V)", page: 7, end: 7, verdict: none, ids: []}
+  - {doc: ds, title: "5.8 Switching Characteristics (VCCA = 3.3V ± 0.3V)", page: 8, end: 8, verdict: none, ids: []}
+  - {doc: ds, title: "5.9 Switching Characteristics (VCCA = 5V ±0.5V)", page: 8, end: 8, verdict: none, ids: []}
+  - {doc: ds, title: "5.10 Operating Characteristics", page: 9, end: 9, verdict: none, ids: []}
+  - {doc: ds, title: "5.11 Typical Characteristics", page: 10, end: 11, verdict: none, ids: []}
+  - {doc: ds, title: "6 Parameter Measurement Information", page: 12, end: 12, verdict: none, ids: []}
+  - {doc: ds, title: "7 Detailed Description", page: 13, end: 13, verdict: guidelines, ids: [dir_ref_vcca, dir_function, vcc_range, data_rate, ringing, absmax_follow, no_sequencing, vcc_isolation, inputs_defined_level]}
+  - {doc: ds, title: "7.1 Overview", page: 13, end: 13, verdict: guidelines, ids: [dir_ref_vcca, dir_function]}
+  - {doc: ds, title: "7.2 Functional Block Diagram", page: 13, end: 13, verdict: none, ids: []}
+  - {doc: ds, title: "7.3 Feature Description", page: 13, end: 13, verdict: guidelines, ids: [vcc_range, data_rate, ringing, absmax_follow, no_sequencing, vcc_isolation]}
+  - {doc: ds, title: "7.3.1 Fully Configurable Dual-Rail Design Allows Each Port to Operate Over the Full 1.65V to 5.5V Power-Supply Range", page: 13, end: 13, verdict: guidelines, ids: [vcc_range]}
+  - {doc: ds, title: "7.3.2 Support High Speed Translation", page: 13, end: 13, verdict: guidelines, ids: [data_rate]}
+  - {doc: ds, title: "7.3.3 Ioff Supports Partial Power-Down Mode Operation", page: 13, end: 13, verdict: none, ids: []}
+  - {doc: ds, title: "7.3.4 Balanced High-Drive CMOS Push-Pull Outputs", page: 13, end: 13, verdict: guidelines, ids: [ringing, absmax_follow]}
+  - {doc: ds, title: "7.3.5 Glitch-Free Power Supply Sequencing", page: 13, end: 13, verdict: guidelines, ids: [no_sequencing]}
+  - {doc: ds, title: "7.3.6 Vcc Isolation", page: 14, end: 14, verdict: guidelines, ids: [vcc_isolation]}
+  - {doc: ds, title: "7.4 Device Functional Modes", page: 14, end: 14, verdict: guidelines, ids: [dir_function, inputs_defined_level]}
+  - {doc: ds, title: "8 Applications and Implementation", page: 15, end: 15, verdict: guidelines, ids: [data_rate, input_vih, input_vil, output_range, bus_contention, pull_same, dir_switch_disable, gnd_first, no_sequencing, layout_bypass, layout_short, layout_rc_pads, layout_example_fig]}
+  - {doc: ds, title: "8.1 Application Information", page: 15, end: 15, verdict: guidelines, ids: [data_rate]}
+  - {doc: ds, title: "8.2 Typical Application", page: 15, end: 15, verdict: guidelines, ids: [input_vih, input_vil, output_range, bus_contention, pull_same, dir_switch_disable]}
+  - {doc: ds, title: "8.2.1 Unidirectional Logic Level-Shifting Application", page: 15, end: 15, verdict: guidelines, ids: [input_vih, input_vil, output_range]}
+  - {doc: ds, title: "8.2.1.1 Design Requirements", page: 15, end: 15, verdict: none, ids: []}
+  - {doc: ds, title: "8.2.1.2 Detailed Design Procedure", page: 15, end: 15, verdict: guidelines, ids: [input_vih, input_vil, output_range]}
+  - {doc: ds, title: "8.2.1.3 Application Curve", page: 16, end: 16, verdict: none, ids: []}
+  - {doc: ds, title: "8.2.2 Bidirectional Logic Level-Shifting Application", page: 16, end: 16, verdict: guidelines, ids: [bus_contention, pull_same]}
+  - {doc: ds, title: "8.2.2.1 Design Requirements", page: 16, end: 16, verdict: none, ids: []}
+  - {doc: ds, title: "8.2.2.2 Detailed Design Procedure", page: 16, end: 16, verdict: guidelines, ids: [pull_same]}
+  - {doc: ds, title: "8.2.2.2.1 Enable Times", page: 17, end: 17, verdict: guidelines, ids: [dir_switch_disable]}
+  - {doc: ds, title: "8.2.2.3 Application Curve", page: 17, end: 17, verdict: none, ids: []}
+  - {doc: ds, title: "8.3 Power Supply Recommendations", page: 17, end: 17, verdict: guidelines, ids: [gnd_first, no_sequencing]}
+  - {doc: ds, title: "8.4 Layout", page: 17, end: 17, verdict: guidelines, ids: [layout_bypass, layout_short, layout_rc_pads, layout_example_fig]}
+  - {doc: ds, title: "8.4.1 Layout Guidelines", page: 17, end: 17, verdict: guidelines, ids: [layout_bypass, layout_short, layout_rc_pads]}
+  - {doc: ds, title: "8.4.2 Layout Example", page: 18, end: 18, verdict: guidelines, ids: [layout_example_fig]}
+  - {doc: ds, title: "9 Device and Documentation Support", page: 19, end: 19, verdict: none, ids: []}
+  - {doc: ds, title: "9.1 Documentation Support", page: 19, end: 19, verdict: none, ids: []}
+  - {doc: ds, title: "9.1.1 Related Documentation", page: 19, end: 19, verdict: none, ids: []}
+  - {doc: ds, title: "9.2 Receiving Notification of Documentation Updates", page: 19, end: 19, verdict: none, ids: []}
+  - {doc: ds, title: "9.3 Support Resources", page: 19, end: 19, verdict: none, ids: []}
+  - {doc: ds, title: "9.4 Trademarks", page: 19, end: 19, verdict: none, ids: []}
+  - {doc: ds, title: "9.5 Electrostatic Discharge Caution", page: 19, end: 19, verdict: none, ids: []}
+  - {doc: ds, title: "9.6 Glossary", page: 19, end: 19, verdict: none, ids: []}
+  - {doc: ds, title: "10 Revision History", page: 19, end: 19, verdict: none, ids: []}
+  - {doc: ds, title: "11 Mechanical, Packaging, and Orderable Information", page: 20, end: 42, verdict: guidelines, ids: [msl_level1, land_nsmd, land_pattern_fig, stencil_example]}
+  # ---- spradm1
+  - {doc: spradm1, title: "Table of Contents", page: 1, end: 1, verdict: none, ids: []}
+  - {doc: spradm1, title: "Trademarks", page: 1, end: 1, verdict: none, ids: []}
+  - {doc: spradm1, title: "1 Introduction", page: 1, end: 1, verdict: guidelines, ids: [an_fixed_direction]}
+  - {doc: spradm1, title: "1.1 Device Applicability", page: 2, end: 2, verdict: none, ids: []}
+  - {doc: spradm1, title: "1.2 When to Use or Not Use Fixed Directional Devices", page: 2, end: 2, verdict: guidelines, ids: [an_fixed_direction]}
+  - {doc: spradm1, title: "2 Recommendations Specific to Fixed Directional or Direction Control Level Shifters", page: 3, end: 3, verdict: guidelines, ids: [an_supply_match, an_decap_value, an_decap_close, an_dir_no_float, an_dir_tie, an_dir_pull_10k, an_io_rec, input_vih, input_vil, an_series_r, an_no_rc_input, an_unused_gnd, an_push_pull]}
+  - {doc: spradm1, title: "2.1 Before You Begin", page: 3, end: 3, verdict: none, ids: []}
+  - {doc: spradm1, title: "2.1.1 Documentation", page: 3, end: 3, verdict: none, ids: []}
+  - {doc: spradm1, title: "2.2 Power Supplies", page: 3, end: 3, verdict: guidelines, ids: [an_supply_match, an_decap_value, an_decap_close]}
+  - {doc: spradm1, title: "2.2.1 Biasing Requirements", page: 3, end: 3, verdict: guidelines, ids: [an_supply_match]}
+  - {doc: spradm1, title: "2.2.2 Decoupling Capacitors", page: 3, end: 3, verdict: guidelines, ids: [an_decap_value, an_decap_close]}
+  - {doc: spradm1, title: "2.2.3 Power Sequencing", page: 3, end: 3, verdict: none, ids: []}
+  - {doc: spradm1, title: "2.3 Output Enable and DIR Pins", page: 3, end: 3, verdict: guidelines, ids: [an_dir_no_float, an_dir_tie, an_dir_pull_10k]}
+  - {doc: spradm1, title: "2.4 Input or Output Pins", page: 3, end: 3, verdict: guidelines, ids: [an_io_rec, input_vih, input_vil, an_series_r, an_no_rc_input]}
+  - {doc: spradm1, title: "2.5 Unused Pins", page: 3, end: 3, verdict: guidelines, ids: [an_unused_gnd]}
+  - {doc: spradm1, title: "2.6 Pull-Ups and Pull-Downs", page: 4, end: 4, verdict: none, ids: []}
+  - {doc: spradm1, title: "2.7 Recommended Translator by Interface", page: 4, end: 4, verdict: guidelines, ids: [an_push_pull]}
+  - {doc: spradm1, title: "3 Summary", page: 4, end: 4, verdict: guidelines, ids: [an_push_pull, an_supply_match, vcc_range, layout_bypass, an_decap_value, an_decap_close, an_pinout_match, an_unused_gnd, an_load_cap]}
+  - {doc: spradm1, title: "4 References", page: 5, end: 6, verdict: none, ids: []}
+  # ---- sceu011
+  - {doc: sceu011, title: "Table of Contents", page: 1, end: 1, verdict: none, ids: []}
+  - {doc: sceu011, title: "1 Introduction", page: 2, end: 2, verdict: guidelines, ids: [an_decap_value, an_dir_no_float, an_dir_tie, an_dir_pull_10k]}
+  - {doc: sceu011, title: "1.1 Features", page: 2, end: 3, verdict: none, ids: []}
+  - {doc: sceu011, title: "1.2 Hardware Description", page: 4, end: 4, verdict: guidelines, ids: [an_decap_value, an_dir_no_float, an_dir_tie, an_dir_pull_10k]}
+  - {doc: sceu011, title: "1.2.1 Headers", page: 4, end: 4, verdict: none, ids: []}
+  - {doc: sceu011, title: "1.2.2 Bypass Capacitors", page: 4, end: 4, verdict: guidelines, ids: [an_decap_value]}
+  - {doc: sceu011, title: "1.2.3 Pullup and Pulldown Resistors", page: 5, end: 5, verdict: guidelines, ids: [an_dir_no_float, an_dir_tie, an_dir_pull_10k]}
+  - {doc: sceu011, title: "1.2.4 SMB Connectors", page: 5, end: 5, verdict: none, ids: []}
+  - {doc: sceu011, title: "2 Board Layout", page: 6, end: 6, verdict: guidelines, ids: [evm_layout_fig]}
+  - {doc: sceu011, title: "3 Schematic and Bill of Materials", page: 7, end: 7, verdict: guidelines, ids: [an_decap_value, an_dir_pull_10k]}
+  - {doc: sceu011, title: "3.1 Schematic", page: 7, end: 8, verdict: guidelines, ids: [an_decap_value, an_dir_pull_10k]}
+  - {doc: sceu011, title: "3.2 Bill of Materials", page: 9, end: 9, verdict: guidelines, ids: [an_decap_value]}
+  - {doc: sceu011, title: "4 Revision History", page: 9, end: 10, verdict: none, ids: []}
+figures:
+  - {id: layout_example_fig8_5, doc: ds, page: 18, box: [100, 88, 540, 385], guideline: layout_example_fig}
+  - {id: land_pattern_dbv, doc: ds, page: 32, box: [110, 140, 510, 575], guideline: land_pattern_fig}
+  - {id: evm_layout_fig2_1, doc: sceu011, page: 6, box: [115, 88, 500, 712], guideline: evm_layout_fig}
+changes: []
+codex:
+  status: done
+  req_id: R-20261231-0015
+  date: "2026-12-31"
+  only_guide: 29
+  only_codex: 7
+  multi: 0
+  kept:
+    - {guide: [gnd_first, no_sequencing, bus_contention, pull_same, ringing, layout_bypass, layout_short, layout_rc_pads, an_decap_close, an_decap_value, an_dir_pull_10k, an_series_r, an_no_rc_input], codex: [c2, c3, c6, c7, c8, c9, c10, c11, c12, c13, c15, c18, c19], note: "ds p13·p16~17, spradm1 p3 다시 읽음: 수치(0.1 µF, 10 kΩ)는 같음. class 차이(같은 뜻), sch만인 지침의 check(order·manual), an_decap_close는 디커플링 캐패시터가 전형 회로 parts에 없어 near 대신 manual, stage는 문서 문장 범위(값 선택은 sch)로 내 값 유지"}
+    - {guide: [vcc_range], codex: [c1], note: "ds p4 권장 동작 조건 표 VCCA·VCCB 1.65~5.5V — extract.yaml 권장 줄(R1 근거)과 vcc_range(p13)가 같은 값"}
+    - {guide: [dir_ref_vcca, an_dir_no_float], codex: [c5], note: "ds p4 표의 'DIR (referenced to VCCA)'는 VIH·VIL 행 이름 — VCCA 기준은 dir_ref_vcca, 띄우지 않음은 an_dir_no_float가 담음"}
+    - {guide: [input_vih, input_vil, an_io_rec], codex: [c17], note: "spradm1 p3 'follow the device-specific VIH / VIL specification' — ds p15 input_vih·input_vil과 an_io_rec가 같은 요구를 담아 절 ids에 넣음"}
+    - {guide: [an_unused_gnd], codex: [c20], note: "spradm1 p3 2.5절의 앞 문장 — 바로 다음 문장 an_unused_gnd(GND에 묶음)가 같은 요구"}
+    - {guide: [], codex: [c21], note: "spradm1 p4 2.6절 'External pull-up … can be used' — 허용 문장. 크기 규칙(내부 풀다운의 10%)은 AXC·LXC·TXU용이고 LVC는 내부 풀다운 없음 — 요구 아님"}
+    - {guide: [an_dir_no_float, an_decap_value], codex: [c22, c23], note: "sceu011 p5·p4 — DIR을 띄우지 않음·VCCA·VCCB 0.1µF. spradm1 지침과 같은 요구라 sceu011 절 ids에 넣음"}
+    - {guide: [unused_inputs, an_dir_no_float, an_dir_tie, an_io_rec], codex: [c4, c14, c16], note: "위치 못 찾음: c4는 ds p5 각주 3(Codex는 p4로 적음, find로 p5 확인) = unused_inputs. c14·c16은 spradm1 p3 글머리표 두 개를 이어 붙인 인용(find로 p3 확인) = an_dir_no_float·an_dir_tie, an_io_rec"}
+    - {guide: [vcc_range, data_rate, vih_vil_formula, dir_ref_vcca, dir_function, unused_inputs, vo_absmax_formula, absmax_follow, input_vih, input_vil, output_range, dir_switch_disable, vcc_isolation, inputs_defined_level, layout_example_fig, msl_level1, land_nsmd, land_pattern_fig, stencil_example, an_fixed_direction, an_supply_match, an_dir_no_float, an_dir_tie, an_io_rec, an_unused_gnd, an_push_pull, an_pinout_match, an_load_cap, evm_layout_fig], codex: [], note: "Codex가 내지 않음(note: 그림 캡션만으로 배치 규칙을 추론하지 않음). ds p1·p4~5·p13~18·p21·p32~33, spradm1 p2~4, sceu011 p6 문서의 요구·식·한계·그림이고 인용문 lint 대조 통과로 유지"}

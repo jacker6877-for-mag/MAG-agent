@@ -1,0 +1,108 @@
+# TLV75733PDRVR 설계 지침 판독 기록 (guide.extract R-20261231-0014, 2026-12-31).
+# 지침 본문은 ref.yaml의 guidelines. 쪽 번호는 PDF 쪽(1부터).
+# 데이터시트는 TLV757P 공용. 이 품번은 DRV(WSON-6) — 10절의 DBV·DYD 도면 쪽(p31~34, p38~40)과 다른 패키지 배치 예(그림 7-7·7-9)는 해당 없음.
+mpn: TLV75733PDRVR
+date: "2026-12-31"
+documents:
+  - id: ds
+    title: "TLV757P 1A, Low IQ, Small-Size, Low-Dropout Regulator datasheet (SBVS322C, Rev. C, 2024-03)"
+    url: https://www.ti.com/lit/gpn/TLV757P
+    kind: datasheet
+    status: used
+    why: "제품 페이지 기술 문서의 유일한 문서(Rev. C). 받아 둔 PDF가 ref.yaml의 sha256과 같음"
+    sha256: 6356c92059d250ea15d7118402e268eb230641426c18a69cb18e596621202a9c
+  - id: sbvu035
+    title: "Universal Low-Dropout (LDO) Linear Voltage Regulator MultiPkgLDOEVM-823 Evaluation Module (SBVU035, 2017-10)"
+    url: https://www.ti.com/lit/pdf/SBVU035
+    kind: evm_guide
+    status: not_relevant
+    why: "2026-12-31 받아 p1·p3·p10·p11·p15를 읽음: DRB·DRV·DQN·DBV 풋프린트만 있고 부품이 실장되지 않은 범용 보드. 캐패시터는 '사용하는 부품의 권장 값'이라고만 하고 7 PCB Layout(p15)은 그림 4장뿐 — 이 부품 전용 요구 없음"
+  - id: sbvu083
+    title: "TLV755EVM-087 Evaluation Module User's Guide (SBVU083, 2024-02)"
+    url: https://www.ti.com/lit/pdf/SBVU083
+    kind: evm_guide
+    status: not_relevant
+    why: "다른 부품(TLV755P 500mA, DBV·DYD)의 평가 보드 — 이 품번(TLV757P DRV)의 설계 지침 문서가 아님(2026-12-31 TLV75533PDQNR 판독에서 전 쪽을 읽음)"
+  - id: models
+    title: "제품 페이지 설계 도구: PSpice 과도 모델·암호 해제 모델(TLV75709P~TLV75740P, 이 품번 TLV75733P는 SBVM772·SBVM764)"
+    url: https://www.ti.com/product/TLV757P
+    kind: other
+    status: not_relevant
+    why: "시뮬레이션 모델은 문서가 아님"
+  - id: pkg
+    title: "패키지 도면: SOT-23 DBV(MPDS018T), WSON DRV(MPDS216E), SOT-23 DYD(MPSS162B)"
+    url: https://www.ti.com/lit/pdf/MPDS216E
+    kind: other
+    status: not_relevant
+    why: "2026-12-31 MPDS216E를 받아 봄: 일반 외형 그림 1쪽뿐이고 '제품 데이터시트를 보라'고 함. DRV0006A 도면·랜드 패턴은 데이터시트 10절(p35~37)로 판독"
+outline: {ds: bookmarks}
+sections:
+  - {doc: ds, title: "1 Features", page: 1, end: 1, verdict: none, ids: []}
+  - {doc: ds, title: "2 Applications", page: 1, end: 1, verdict: none, ids: []}
+  - {doc: ds, title: "3 Description", page: 1, end: 1, verdict: guidelines, ids: [vin_range]}
+  - {doc: ds, title: "Table of Contents", page: 2, end: 2, verdict: none, ids: []}
+  - {doc: ds, title: "4 Pin Configuration and Functions", page: 3, end: 3, verdict: guidelines, ids: [en_levels, cin_min, cout_pin_min, cap_effective_min, cap_derate, thermal_pad_gnd]}
+  - {doc: ds, title: "5 Specifications", page: 4, end: 4, verdict: guidelines, ids: [vout_absmax_formula, vin_range, cin_min, cout_pin_min, cout_max, en_above_vin_freq, tj_limit]}
+  - {doc: ds, title: "5.1 Absolute Maximum Ratings", page: 4, end: 4, verdict: guidelines, ids: [vout_absmax_formula]}
+  - {doc: ds, title: "5.2 ESD Ratings", page: 4, end: 4, verdict: none, ids: []}
+  - {doc: ds, title: "5.3 Recommended Operating Conditions", page: 4, end: 4, verdict: guidelines, ids: [vin_range, cin_min, cout_pin_min, cout_max, en_above_vin_freq, tj_limit]}
+  - {doc: ds, title: "5.4 Thermal Information", page: 5, end: 5, verdict: none, ids: []}
+  - {doc: ds, title: "5.5 Electrical Characteristics", page: 5, end: 6, verdict: none, ids: []}
+  - {doc: ds, title: "5.6 Typical Characteristics", page: 7, end: 11, verdict: none, ids: []}
+  - {doc: ds, title: "6 Detailed Description", page: 12, end: 12, verdict: guidelines, ids: [vin_range, tj_limit, en_levels, en_to_in, discharge_pulldown, en_above_vin_current, en_above_vin_freq, foldback_threshold, cc_load_startup, current_limit_inductance, tsd_margin_test, tsd_not_normal, normal_vin_above_dropout, dropout_mode, dropout_transient]}
+  - {doc: ds, title: "6.1 Overview", page: 12, end: 12, verdict: guidelines, ids: [vin_range]}
+  - {doc: ds, title: "6.2 Functional Block Diagram", page: 12, end: 12, verdict: none, ids: []}
+  - {doc: ds, title: "6.3 Feature Description", page: 12, end: 12, verdict: guidelines, ids: [en_levels, en_to_in, discharge_pulldown, en_above_vin_current, en_above_vin_freq, foldback_threshold, cc_load_startup, current_limit_inductance, tj_limit, tsd_margin_test, tsd_not_normal]}
+  - {doc: ds, title: "6.3.1 Undervoltage Lockout (UVLO)", page: 12, end: 12, verdict: none, ids: []}
+  - {doc: ds, title: "6.3.2 Enable (EN)", page: 12, end: 12, verdict: guidelines, ids: [en_levels, en_to_in, discharge_pulldown, en_above_vin_current, en_above_vin_freq]}
+  - {doc: ds, title: "6.3.3 Internal Foldback Current Limit", page: 13, end: 13, verdict: guidelines, ids: [foldback_threshold, cc_load_startup, current_limit_inductance]}
+  - {doc: ds, title: "6.3.4 Thermal Shutdown", page: 13, end: 13, verdict: guidelines, ids: [tj_limit, tsd_margin_test, tsd_not_normal]}
+  - {doc: ds, title: "6.4 Device Functional Modes", page: 14, end: 14, verdict: guidelines, ids: [normal_vin_above_dropout, dropout_mode, dropout_transient, discharge_pulldown]}
+  - {doc: ds, title: "6.4.1 Normal Operation", page: 14, end: 14, verdict: guidelines, ids: [normal_vin_above_dropout]}
+  - {doc: ds, title: "6.4.2 Dropout Operation", page: 14, end: 14, verdict: guidelines, ids: [dropout_mode, dropout_transient]}
+  - {doc: ds, title: "6.4.3 Disabled", page: 14, end: 14, verdict: guidelines, ids: [discharge_pulldown]}
+  - {doc: ds, title: "7 Application and Implementation", page: 15, end: 15, verdict: guidelines, ids: [cout_min_stability, cap_dielectric, cap_dc_bias, cap_derate, cout_max, cin_min, cin_high_impedance, cin_load_transient, ramp_overshoot_use_en, dropout_line_overshoot, reverse_current, vout_absmax_formula, pcb_heat_free, thermal_plane_size, pd_rail_select, thermal_pad_vias, thermal_calc, tj_psi, inrush_eq, tj_limit, supply_direct, cin_reactive_source, layout_caps_close, layout_copper, layout_thermal_vias, layout_pad_solder, layout_example_fig]}
+  - {doc: ds, title: "7.1 Application Information", page: 15, end: 15, verdict: guidelines, ids: [cout_min_stability, cap_dielectric, cap_dc_bias, cap_derate, cout_max, cin_min, cin_high_impedance, cin_load_transient, ramp_overshoot_use_en, dropout_line_overshoot, reverse_current, vout_absmax_formula, pcb_heat_free, thermal_plane_size, pd_rail_select, thermal_pad_vias, thermal_calc, tj_psi]}
+  - {doc: ds, title: "7.1.1 Input and Output Capacitor Selection", page: 15, end: 15, verdict: guidelines, ids: [cout_min_stability, cap_dielectric, cap_dc_bias, cap_derate, cout_max, cin_min, cin_high_impedance, cin_load_transient]}
+  - {doc: ds, title: "7.1.2 Dropout Voltage", page: 15, end: 15, verdict: none, ids: []}
+  - {doc: ds, title: "7.1.3 Exiting Dropout", page: 15, end: 17, verdict: guidelines, ids: [ramp_overshoot_use_en, dropout_line_overshoot]}
+  - {doc: ds, title: "7.1.4 Reverse Current", page: 18, end: 18, verdict: guidelines, ids: [reverse_current, vout_absmax_formula]}
+  - {doc: ds, title: "7.1.5 Power Dissipation (PD)", page: 18, end: 18, verdict: guidelines, ids: [pcb_heat_free, thermal_plane_size, pd_rail_select, thermal_pad_vias, thermal_calc]}
+  - {doc: ds, title: "7.1.5.1 Estimating Junction Temperature", page: 19, end: 19, verdict: guidelines, ids: [tj_psi]}
+  - {doc: ds, title: "7.2 Typical Application", page: 19, end: 19, verdict: guidelines, ids: [inrush_eq, thermal_calc, tj_limit]}
+  - {doc: ds, title: "7.2.1 Design Requirements", page: 19, end: 19, verdict: none, ids: []}
+  - {doc: ds, title: "7.2.2 Detailed Design Procedure", page: 20, end: 20, verdict: guidelines, ids: [inrush_eq, thermal_calc, tj_limit]}
+  - {doc: ds, title: "7.2.2.1 Input Current", page: 20, end: 20, verdict: guidelines, ids: [inrush_eq]}
+  - {doc: ds, title: "7.2.2.2 Thermal Dissipation", page: 20, end: 20, verdict: guidelines, ids: [thermal_calc, tj_limit]}
+  - {doc: ds, title: "7.2.3 Application Curves", page: 20, end: 20, verdict: none, ids: []}
+  - {doc: ds, title: "7.3 Power Supply Recommendations", page: 20, end: 20, verdict: guidelines, ids: [supply_direct, cin_reactive_source]}
+  - {doc: ds, title: "7.4 Layout", page: 21, end: 21, verdict: guidelines, ids: [layout_caps_close, layout_copper, layout_thermal_vias, layout_pad_solder, layout_example_fig]}
+  - {doc: ds, title: "7.4.1 Layout Guidelines", page: 21, end: 21, verdict: guidelines, ids: [layout_caps_close, layout_copper, layout_thermal_vias, layout_pad_solder]}
+  - {doc: ds, title: "7.4.2 Layout Examples", page: 21, end: 21, verdict: guidelines, ids: [layout_example_fig]}
+  - {doc: ds, title: "8 Device and Documentation Support", page: 22, end: 22, verdict: none, ids: []}
+  - {doc: ds, title: "8.1 Device Support", page: 22, end: 22, verdict: none, ids: []}
+  - {doc: ds, title: "8.1.1 Device Nomenclature", page: 22, end: 22, verdict: none, ids: []}
+  - {doc: ds, title: "8.2 Receiving Notification of Documentation Updates", page: 22, end: 22, verdict: none, ids: []}
+  - {doc: ds, title: "8.3 Support Resources", page: 22, end: 22, verdict: none, ids: []}
+  - {doc: ds, title: "8.4 Trademarks", page: 22, end: 22, verdict: none, ids: []}
+  - {doc: ds, title: "8.5 Electrostatic Discharge Caution", page: 22, end: 22, verdict: none, ids: []}
+  - {doc: ds, title: "8.6 Glossary", page: 22, end: 22, verdict: none, ids: []}
+  - {doc: ds, title: "9 Revision History", page: 22, end: 22, verdict: none, ids: []}
+  - {doc: ds, title: "10 Mechanical, Packaging, and Orderable Information", page: 23, end: 41, verdict: guidelines, ids: [msl_level1, pad_soldered, pad_via_location, land_nsmd, land_pattern_fig, stencil_example, stencil_pad_coverage]}
+figures:
+  - {id: layout_example_drv_fig7_8, doc: ds, page: 21, box: [205, 350, 425, 512], guideline: layout_example_fig}
+  - {id: land_pattern_drv, doc: ds, page: 36, box: [120, 165, 470, 390], guideline: land_pattern_fig}
+changes: []
+codex:
+  status: done
+  req_id: R-20261231-0017
+  date: "2026-12-31"
+  only_guide: 30
+  only_codex: 6
+  multi: 0
+  kept:
+    - {guide: [supply_direct, cin_reactive_source, en_to_in, en_above_vin_freq, reverse_current, cout_min_stability, cap_dielectric, cap_derate, cout_max, cin_min, cin_high_impedance, cin_load_transient, cc_load_startup, pcb_heat_free, thermal_pad_vias, layout_thermal_vias, layout_pad_solder, thermal_pad_gnd, pad_soldered, layout_caps_close], codex: [c1, c2, c3, c5, c6, c7, c8, c9, c10, c11, c12, c13, c16, c18, c19, c22, c24, c25, c26, c27], note: "p3·p12~13·p15·p18·p20·p21·p35 다시 읽음: 수치(0.47·1·200 µF, 10 kHz)는 같음. class 목록 밖 값(place)·같은 뜻(power↔rail), sch만인 지침의 check, 열 패드 납땜의 same_side·접지 면의 area는 잴 대상이 아니라 내 값 유지. c9 '50%'는 p15 'As a general rule … derated by 50%' 일반 감소율이라 min이 아니라 typ 유지"}
+    - {guide: [dropout_line_overshoot, current_limit_inductance, pd_rail_select, thermal_pad_vias, layout_pad_solder], codex: [c14, c15, c17, c20, c23], note: "p16·p13·p18·p18·p21: 내 지침과 같은 문단의 다음 문장(입력 캐패시턴스 추가·인덕턴스 최소화·레일 선택·도금 비아 배열·열 패드 구리 납땜) — 같은 요구라 새 지침을 만들지 않음"}
+    - {guide: [layout_example_fig], codex: [c28], note: "p21 그림 7-7~7-9 범례 'Represents via used for application specific connections' — 범례이지 요구가 아님. DRV 그림은 layout_example_fig가 담음"}
+    - {guide: [en_above_vin_current], codex: [c4], note: "c4 위치 못 찾음: Codex가 p12로 적었으나 문장이 p12 끝에서 p13으로 이어짐. p13 text에서 'sequence the EN pin after VIN is high, or tie EN to VIN' 확인 — en_above_vin_current와 같음"}
+    - {guide: [cap_effective_min, tj_limit, foldback_threshold, discharge_pulldown, cap_dc_bias, normal_vin_above_dropout, dropout_mode, dropout_transient, en_above_vin_current, current_limit_inductance, tsd_not_normal, ramp_overshoot_use_en, dropout_line_overshoot, vin_range, cout_pin_min, vout_absmax_formula, en_levels, tsd_margin_test, thermal_plane_size, pd_rail_select, tj_psi, inrush_eq, thermal_calc, layout_example_fig, msl_level1, pad_via_location, land_nsmd, land_pattern_fig, stencil_example, stencil_pad_coverage], codex: [], note: "Codex가 내지 않음(note: 도면 치수·스텐실 예는 확인했으나 지침으로 넓히지 않음). p1·p3~4·p12~16·p18~21·p25·p35~37 문서의 요구·식·한계이고 인용문 lint 대조 통과로 유지"}

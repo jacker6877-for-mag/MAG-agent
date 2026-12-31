@@ -4,6 +4,7 @@
 #   - 데이터시트 p3·p15·p20의 µ는 U+00B5(micro sign), p4 권장 동작 조건 표의 μ는 U+03BC(그리스 mu).
 #   - p19 전형 회로 그림의 '1 µF'는 글꼴 매핑 탓에 '1 …F'(U+2026)로 뽑힌다. 아래 typical.parts quote는 그 글자 그대로다.
 #   - p4 절대 최대 정격의 음수 부호는 U+2212(−). 정격 값은 extract.yaml에서 쓰므로 여기서는 quote로 쓰지 않았다.
+# 2026-12-31 guide.extract: 데이터시트 전 절·EVM 설명서를 다시 읽고 지침을 보탬(guide.yaml에 절 판정).
 mpn: TLV75533PDQNR
 documents:
   - id: ds
@@ -27,6 +28,11 @@ searched: >-
   로그인 없이 내려받음(작업 공간). ② "TLV755P application note site:ti.com" → 이 부품 전용 응용 노트는 없음. 결과는 데이터시트
   (SBVS320D)와 그 HTML 판, 일본어·중국어 판, 데이터시트가 가리키는 일반 열 지표 응용 노트(Semiconductor and IC Package Thermal
   Metrics, 부품 전용 아님 — 내려받지 않음)뿐. 제품 페이지의 Tech Docs 탭은 열어 보지 않았다.
+  2026-12-31 제품 페이지(ti.com/product/TLV755P) 기술 문서 목록을 전부 확인: 데이터시트, 백서 SLVAFX0(LDO 기동 시간 일반, NR·CFF·빠른 충전
+  구조 위주 — 쓰지 않음), 응용 노트 SLVAE85(배치가 LDO 열 성능에 주는 영향, 시험 패키지 WSON·TO-252·SOT-23이고 p12 5절에서 X2SON 같은
+  초소형 패키지는 다루지 않았다고 밝힘 — 이 품번(DQN)에 쓰지 않음), EVM 설명서 SBVU083(다시 받아 전 쪽을 읽고 지침 3개 더함),
+  SBVU035(MULTIPKGLDOEVM-823, 부품이 실장되지 않은 범용 패키지 보드 — 쓰지 않음), 다른 소자 EVM 설명서 3종·PSpice 모델·패키지 도면(데이터시트
+  10절에 같은 DQN0004A 도면) — 쓰지 않음.
 typical:
   - id: fig7_4
     doc: ds
@@ -55,6 +61,7 @@ guidelines:
     min: 0.47
     unit: uF
     source: {doc: ds, page: 15, quote: "requires an output capacitance of 0.47µF or larger for stability"}
+    stage: [sch]
   - id: cap_effective_min
     class: rail
     text: "입력·출력 핀의 실효 캐패시턴스(DC 바이어스 감소 뒤)가 0.47µF보다 커야 함"
@@ -62,6 +69,7 @@ guidelines:
     min: 0.47
     unit: uF
     source: {doc: ds, page: 3, quote: "Make sure the effective capacitance at the pin is greater than 0.47µF"}
+    stage: [sch]
   - id: cap_derate
     class: rail
     text: "세라믹 캐패시터는 일반적으로 50% 감소로 본다(DC 바이어스)"
@@ -69,6 +77,7 @@ guidelines:
     typ: 50
     unit: "%"
     source: {doc: ds, page: 15, quote: "Generally, derate ceramic capacitors by 50%."}
+    stage: [sch]
   - id: cout_max
     class: rail
     text: "최상 성능을 위해 출력 캐패시턴스 최대 200µF"
@@ -76,6 +85,7 @@ guidelines:
     max: 200
     unit: uF
     source: {doc: ds, page: 15, quote: "use a maximum output capacitance value of 200µF"}
+    stage: [sch]
   - id: cin_min
     class: rail
     text: "입력 핀에 1µF 이상 캐패시터"
@@ -83,6 +93,7 @@ guidelines:
     min: 1
     unit: uF
     source: {doc: ds, page: 15, quote: "Place a 1µF or greater capacitor on the input pin of the LDO."}
+    stage: [sch]
   - id: vin_range
     class: rating
     text: "입력 전압 범위 1.45V~5.5V"
@@ -91,6 +102,7 @@ guidelines:
     max: 5.5
     unit: V
     source: {doc: ds, page: 12, quote: "input voltage range from 1.45V to 5.5V"}
+    stage: [sch]
   - id: tj_limit
     class: power
     text: "신뢰성을 위해 접합 온도 최대 125°C로 제한"
@@ -98,6 +110,7 @@ guidelines:
     max: 125
     unit: "°C"
     source: {doc: ds, page: 13, quote: "limit junction temperature to a maximum of 125°C"}
+    stage: [sch]
   - id: en_above_vin_freq
     class: startup
     text: "EN을 VIN보다 높게 구동하면 EN 주파수를 10kHz 미만으로"
@@ -105,6 +118,7 @@ guidelines:
     max: 10
     unit: kHz
     source: {doc: ds, page: 13, quote: "limit the frequency on EN to below 10kHz"}
+    stage: [sch]
   - id: evm_en_range
     class: rating
     text: "외부에서 EN을 구동할 때 0V~5.5V 안 (EVM 문서)"
@@ -113,39 +127,48 @@ guidelines:
     max: 5.5
     unit: V
     source: {doc: evm, page: 3, quote: "the applied voltage must be kept between 0V and 5.5V"}
+    stage: [sch]
   # ---- 수치가 없는 요구
   - id: cap_dielectric
     class: rail
     text: "X5R·X7R 세라믹 캐패시터 사용"
     source: {doc: ds, page: 15, quote: "Use X5R- and X7R-type ceramic capacitors"}
+    stage: [sch]
   - id: normal_vin_above_dropout
     class: rail
     text: "정상 조정에는 VIN > VOUT(NOM) + VDO 필요 (아니면 드롭아웃, 출력이 입력을 따라감)"
     source: {doc: ds, page: 14, quote: "greater than the nominal output voltage plus the dropout voltage"}
+    stage: [sch]
   - id: dropout_mode
     class: rail
     text: "VIN < VOUT(NOM) + VDO이면 드롭아웃 모드(표 6-1의 동작 모드 — 손상·금지 조건 아님), 출력은 입력을 따라감"
     source: {doc: ds, page: 14, quote: "In this mode, the output voltage tracks the input voltage."}
+    stage: [sch]
   - id: en_to_in
     class: setting
     text: "끔 기능이 필요 없으면 EN을 IN에 연결"
     source: {doc: ds, page: 12, quote: "If shutdown capability is not required, connect EN to IN."}
+    stage: [sch]
   - id: en_above_vin_current
     class: startup
     text: "EN이 VIN보다 높으면 EN 전류 증가 — 문제가 되면 VIN 뒤에 EN을 올리거나 EN을 VIN에 묶음"
     source: {doc: ds, page: 13, quote: "sequence the EN pin after VIN is high, or to tie EN to VIN"}
+    stage: [sch]
   - id: cc_load_startup
     class: startup
     text: "정전류 부하는 출력이 정격에 오를 때까지 부하를 끔 (폴드백 전류 제한)"
     source: {doc: ds, page: 13, quote: "For constant-current loads, disable the output load until the output rises"}
+    stage: [sch]
   - id: ramp_overshoot_use_en
     class: startup
     text: "느린 VIN 상승은 드롭아웃 탈출 시 오버슈트를 만든다 — EN 신호로 피함"
     source: {doc: ds, page: 15, quote: "Use an enable signal to avoid this condition."}
+    stage: [sch]
   - id: reverse_current
     class: protection
     text: "역전류(VOUT > VIN + 0.3V)가 예상되면 외부 보호(예: 쇼트키) 사용"
     source: {doc: ds, page: 18, quote: "If reverse current flow is expected in the application, use external protection"}
+    stage: [sch]
   - id: supply_direct
     class: rail
     text: "저출력 임피던스 전원을 IN 핀에 직접 연결 (다음 문장은 cin_reactive_source)"
@@ -156,6 +179,7 @@ guidelines:
     class: rail
     text: "입력 전원이 반응성(인덕턴스 등)이면 1µF 입력 캐패시터와 병렬로 여러 입력 캐패시터를 더해 주파수 전체에서 입력 임피던스를 낮춤"
     source: {doc: ds, page: 20, quote: "multiple input capacitors in parallel with the 1µF input capacitor"}
+    stage: [sch]
   - id: cin_load_transient
     class: rail
     text: "크고 빠른 부하 과도가 예상되거나 전원에서 멀면 더 큰 입력 캐패시터"
@@ -172,10 +196,12 @@ guidelines:
     class: rail
     text: "드롭아웃 중 라인·부하 과도는 출력 편차가 크다"
     source: {doc: ds, page: 14, quote: "Line or load transients in dropout result in large output voltage deviations."}
+    stage: [sch]
   - id: dropout_line_overshoot
     class: rail
     text: "드롭아웃 중 라인 과도는 루프가 응답할 때까지 출력 오버슈트를 만든다 (그림 7-2). 받아들일 수 없으면 입력 캐패시턴스를 늘려 과도를 느리게"
     source: {doc: ds, page: 16, quote: "causes the output to overshoot until the loop responds"}
+    stage: [sch]
   - id: layout_caps_close
     class: rail
     text: "입력·출력 캐패시터를 소자에 최대한 가깝게"
@@ -194,6 +220,179 @@ guidelines:
     source: {doc: ds, page: 3, quote: "Connect the thermal pad to a large-area ground plane."}
     stage: [route]
     check: {kind: plane, pin: [PAD]}
+  # ---- 2026-12-31 guide.extract로 더한 지침: 데이터시트
+  - id: cout_pin_min
+    class: rail
+    text: "OUT 핀에서 GND로 1µF 이상 캐패시터 필요 (핀 기능 표, 공칭값 — 실효값은 cap_effective_min)"
+    param: COUT
+    min: 1
+    unit: uF
+    source: {doc: ds, page: 3, quote: "Regulated output voltage pin. A capacitor with a value of 1µF or"}
+    stage: [sch]
+  - id: vout_absmax_formula
+    class: rating
+    text: "OUT 절대 최대는 VIN + 0.3V와 6.0V 가운데 작은 값 (식 칸이라 extract에는 숫자 없음 — 역전류 조건과 같은 한계)"
+    source: {doc: ds, page: 4, quote: "The absolute maximum rating is VIN + 0.3 V or 6.0 V, whichever is smaller."}
+    stage: [sch]
+  - id: en_levels
+    class: setting
+    text: "EN은 능동 하이 — VHI보다 높게 구동하면 켜지고 VLO보다 낮게 구동하면 꺼짐 (VHI·VLO는 전기 특성 표 p6)"
+    source: {doc: ds, page: 12, quote: "Enable the device by forcing the EN pin to exceed VHI."}
+    stage: [sch]
+  - id: discharge_pulldown
+    class: startup
+    text: "꺼짐 때 내부 120Ω 풀다운으로 출력 방전. 시정수 τ = (120·RL)/(120+RL)·COUT (식 1)"
+    param: RPULLDOWN (본문)
+    typ: 120
+    unit: "Ω"
+    source: {doc: ds, page: 12, quote: "internal pulldown that connects a 120Ω resistor to ground"}
+    stage: [sch]
+  - id: foldback_threshold
+    class: protection
+    text: "전류 제한은 출력이 0.4 × VOUT(NOM) 아래로 떨어질 때까지 벽돌형, 그 아래는 폴드백(출력→GND로 갈수록 전류 감소, 단락 시 ISC)"
+    param: "VOUT/VOUT(NOM) (foldback 시작)"
+    typ: 0.4
+    unit: "-"
+    source: {doc: ds, page: 13, quote: "brick wall until the output voltage is less than 0.4V × VOUT(NOM)"}
+    stage: [sch]
+  - id: tsd_margin_test
+    class: power
+    text: "설계 열 여유는 최악 부하·신호 조건에서 주위 온도를 올려 열 보호가 걸리는 온도로 확인"
+    source: {doc: ds, page: 13, quote: "increase the ambient temperature until the thermal protection is triggered"}
+  - id: tsd_not_normal
+    class: power
+    text: "보호 회로는 정상 동작에서 동작하지 않게 설계 — 계속 열 차단으로 돌리면 신뢰성 저하"
+    source: {doc: ds, page: 13, quote: "Continuously running the device into thermal shutdown degrades"}
+    stage: [sch]
+  - id: cap_dc_bias
+    class: rail
+    text: "캐패시터 DC 바이어스 특성을 고려 — 출력 전압이 높을수록 감소가 큼"
+    source: {doc: ds, page: 15, quote: "Higher output voltages cause a significant derating of the capacitor."}
+    stage: [sch]
+  - id: cin_high_impedance
+    class: rail
+    text: "입력 전원이 넓은 주파수에서 고임피던스면 입력 캐패시터를 여러 개 병렬"
+    source: {doc: ds, page: 15, quote: "several input capacitors are used in parallel to lower the impedance"}
+    stage: [sch]
+  - id: pcb_heat_free
+    class: power
+    text: "레귤레이터 주변 PCB에 다른 발열 소자를 되도록 두지 않음"
+    source: {doc: ds, page: 18, quote: "as free of other heat-generating devices as possible"}
+    stage: [mech, place]
+    check: {kind: keepout, why: "문서에 거리 수치가 없음. 레귤레이터 둘레의 다른 발열 소자를 캡처로 확인"}
+  - id: thermal_plane_size
+    class: power
+    text: "PCB 위 회로 위치와 열 면(구리) 크기를 손실에 맞게 정함"
+    source: {doc: ds, page: 18, quote: "correct sizing of the thermal plane"}
+    stage: [route]
+    check: {kind: plane, pin: [PAD, GND], why: "문서에 면적 수치가 없음. 열 패드·GND에 이어진 구리 면 크기를 캡처로 확인"}
+  - id: pd_rail_select
+    class: power
+    text: "입출력 전압 차가 최소가 되게 시스템 전원 레일을 골라 손실 PD = (VIN − VOUT) × IOUT를 줄임"
+    source: {doc: ds, page: 18, quote: "Minimize power dissipation to achieve greater efficiency."}
+    stage: [sch]
+  - id: thermal_pad_vias
+    class: power
+    text: "열 패드를 소자 아래 구리 패드에 납땜하고, 그 패드에 도금 비아 배열로 내층·뒷면 구리 면에 열 전달"
+    source: {doc: ds, page: 18, quote: "solder the thermal pad to a copper pad area under the device"}
+    stage: [route]
+    check: {kind: via, pin: [PAD], why: "문서에 비아 수·간격이 없음. 소자 아래 구리 패드와 도금 비아 배열을 확인"}
+  - id: tj_psi
+    class: power
+    text: "실제 보드의 접합 온도는 ΨJT·ΨJB 지표로 추정 (식 4, TT 패키지 윗면 중심·TB 패키지 가장자리 1mm 보드 온도)"
+    source: {doc: ds, page: 19, quote: "recommends the use of psi (Ψ) thermal metrics"}
+  - id: inrush_eq
+    class: startup
+    text: "기동 중 입력 전류는 출력 캐패시터 충전 돌입 전류만큼 커짐 — 식 5 I = COUT × dVOUT/dt + VOUT/RLOAD로 확인"
+    source: {doc: ds, page: 20, quote: "inrush current charging the output capacitor"}
+    stage: [sch]
+  - id: thermal_calc
+    class: power
+    text: "PD = (IGND + IOUT) × (VIN − VOUT), TJ = RθJA × PD + TA, TA(MAX) = TJ(MAX) − RθJA × PD (식 6~8). RθJA는 패키지별 열 정보 표(p5, DQN 열)"
+    source: {doc: ds, page: 20, quote: "add the ambient temperature (TA) to calculate the junction temperature (TJ)"}
+    stage: [sch]
+  - id: layout_copper
+    class: power
+    text: "열 성능을 위해 소자 연결에 구리 면 사용"
+    source: {doc: ds, page: 21, quote: "Use copper planes for device connections to optimize thermal performance."}
+    stage: [route]
+    check: {kind: plane, pin: [IN, OUT, GND], why: "소자 핀에 이어진 구리 면을 캡처로 확인 (면적 수치 없음)"}
+  - id: layout_pad_solder
+    class: power
+    text: "열 패드는 반드시 구리에 납땜 — 납땜하지 않으면 열 저항이 크게 증가"
+    source: {doc: ds, page: 21, quote: "Thermal resistance increases significantly when the thermal pad is not soldered."}
+    stage: [route]
+    check: {kind: plane, pin: [PAD]}
+  - id: layout_example_fig
+    class: rail
+    text: "DQN 배치 예(그림 7-6): COUT은 OUT(1) 옆, CIN은 IN(4) 옆에 두고 각 캐패시터 반대쪽을 GND 면에, GND(2)·열 패드는 GND 면, EN(3)은 응용 비아로"
+    source: {doc: ds, page: 21, quote: "Figure 7-6. Layout Example for the DQN Package"}
+    stage: [place, route]
+    check: {kind: figure}
+  - id: msl_level1
+    class: setting
+    text: "TLV75533PDQNR 습기 민감도 MSL Level-1, 피크 리플로 260°C, 보관 무제한 (패키지 옵션 부록)"
+    source: {doc: ds, page: 28, quote: "Level-1-260C-UNLIM"}
+  - id: pad_soldered
+    class: power
+    text: "DQN0004A 열 패드(5)는 열·기계 성능을 위해 PCB에 반드시 납땜 (도면 주석 3·7)"
+    source: {doc: ds, page: 41, quote: "The package thermal pad must be soldered to the printed circuit board"}
+    stage: [place]
+    check: {kind: manual, why: "풋프린트에 열 패드(5번)와 페이스트 개구가 있는지 확인"}
+  - id: pad_via_fill
+    class: setting
+    text: "패드 아래에 비아를 두면 페이스트 아래 비아는 메움·막음·텐팅 (도면 주석 8)"
+    source: {doc: ds, page: 42, quote: "it is recommended that vias under paste be filled, plugged or tented"}
+    stage: [route]
+    check: {kind: via, pin: [PAD], why: "패드 안 비아가 있으면 메움·막음·텐팅 지정이 있는지 확인"}
+  - id: land_smd
+    class: setting
+    text: "DQN0004A 랜드 패턴 예는 솔더 마스크 정의(SMD, 마스크가 패드 둘레를 0.05 mm 이상 덮음)"
+    source: {doc: ds, page: 42, quote: "SOLDER MASK DEFINED"}
+    stage: [place]
+    check: {kind: manual, why: "풋프린트 패드의 솔더 마스크 정의(SMD) 확인"}
+  - id: land_pattern_fig
+    class: setting
+    text: "DQN0004A 랜드 패턴 예(p42): 신호 패드 4개 0.36 × 0.21 mm(모서리 깎임), 가운데 열 패드 0.48 mm 정사각(45° 회전), 패드 중심 간격 0.86·0.65 mm, 노출 금속 간격 0.22 mm"
+    source: {doc: ds, page: 42, quote: "LAND PATTERN EXAMPLE"}
+    stage: [place]
+    check: {kind: figure}
+  - id: stencil_example
+    class: setting
+    text: "DQN0004A 스텐실 예(p43)는 0.075~0.1 mm 두께 기준. 사다리꼴 벽·둥근 모서리 레이저 절단이 페이스트 이탈에 유리"
+    min: 0.075
+    max: 0.1
+    unit: mm
+    source: {doc: ds, page: 43, quote: "BASED ON 0.075 - 0.1mm THICK STENCIL"}
+  - id: stencil_pad_coverage
+    class: setting
+    text: "DQN0004A 스텐실 예의 열 패드 페이스트 면적 비율 88%"
+    typ: 88
+    unit: "%"
+    source: {doc: ds, page: 43, quote: "88% PRINTED SOLDER COVERAGE BY AREA"}
+  # ---- 2026-12-31 guide.extract로 더한 지침: EVM 설명서 SBVU083 (TLV75518P DBV·DYD — 품번·패키지가 달라 참고)
+  - id: evm_vin_headroom
+    class: rating
+    text: "평가 보드 입력은 VOUT + 0.5V ~ 5.5V로 인가"
+    param: VIN (EVM)
+    max: 5.5
+    unit: V
+    source: {doc: evm, page: 3, quote: "Apply a voltage between VOUT+0.5V and 5.5V"}
+    stage: [sch]
+  - id: evm_cap_value
+    class: rail
+    text: "평가 보드는 입력·출력에 2.2µF 16V X7R 0603 세라믹 (BOM C3·C4·C9·C10, 추가 캐패시터 자리 있음)"
+    param: CIN, COUT (EVM)
+    typ: 2.2
+    unit: uF
+    source: {doc: evm, page: 11, quote: "CAP CER 2.2UF 16V X7R"}
+    stage: [sch]
+  - id: evm_layout_fig
+    class: rail
+    text: "평가 보드 윗면 배선(그림 3-4): IN·OUT 캐패시터를 소자 양옆에 붙이고 GND 면을 넓게, 둘레에 비아 — DBV·DYD라 치수는 참고"
+    source: {doc: evm, page: 6, quote: "Figure 3-4. Top Layer Routing"}
+    stage: [place, route]
+    check: {kind: figure}
 # 핀 표(DQN 4핀 X2SON). SBVS320D p.3 Table 4-1 Pin Functions의 DQN 열(EN 3, GND 2, IN 4, OUT 1)과 Figure 4-1 DQN 상면도.
 # 5번은 표에는 번호 없이 "Pad"(DQN 열)로, Figure 4-1에 5번으로 그려져 있다. 이름 "Thermal pad/Pad"는 표의 행 이름과 DQN 칸 글자.
 pinmap:

@@ -1,0 +1,121 @@
+# IM73A135V01XTSA1 설계 지침 판독 기록 (guide.extract R-20261231-0010, 2026-12-31).
+# 지침 본문은 ref.yaml의 guidelines. 쪽 번호는 PDF 쪽(1부터).
+mpn: IM73A135V01XTSA1
+date: "2026-12-31"
+documents:
+  - id: ds
+    title: "IM73A135V01 IP57 dust and water resistant analog XENSIV MEMS microphone Datasheet V 1.20 (2021-07-07)"
+    url: https://www.infineon.com/assets/row/public/documents/30/49/infineon-im73a135-datasheet-en.pdf
+    kind: datasheet
+    status: used
+    why: "제품 페이지 DataSheet 링크. 2026-12-31 내려받은 제조사 판과 받아 둔 PDF의 sha256이 같음(같은 V 1.20)"
+    sha256: c45dffc1cd10abcca82df0fd62f502564e5c5b67e69324756e06286228e0993a
+  - id: an102011
+    title: "AN102011: Replacing ECMs with XENSIV MEMS microphones (Application note, EN, 01_10, 2025-05-19)"
+    url: https://www.infineon.com/gated/infineon-an102011-replacing-ecms-with-xensiv-mems-microphones_2f0fe17b-2732-4e7a-9901-29298e52472e
+    kind: app_note
+    status: blocked
+    why: "제품 페이지 문서 목록에 있으나 접근 권한 MyInfineon — 'Login to Download'(로그인 필요). 로그인·계정 만들기는 하지 않음"
+    tried:
+      - {where: "Infineon 제품 페이지 문서 목록 (infineon.com/part/IM73A135)", result: "영문 01_10(2025-05-19)·중문 01_10(2026-12-01) 둘 다 MyInfineon 전용, 내려받기 링크 없음"}
+      - {where: "Infineon gated 문서 주소 (/gated, /ja/gated, /de/gated)", result: "모두 'Log in to myInfineon'·'Login to Download' 화면"}
+      - {where: "웹 검색 3회 (문서 번호 AN102011, 제목 'Replacing ECMs with XENSIV', 'Replacing ECMs with Premium XENSIV')", result: "공개 PDF 사본 없음 — Infineon gated 페이지만 나옴"}
+      - {where: "유통사: Mouser(XENSIV 마이크 소개 페이지), Octopart 부품 페이지", result: "Mouser는 자동화 차단(CAPTCHA), Octopart는 HTTP 403 — 문서 링크를 확인하지 못함"}
+      - {where: "같은 주제의 공개 설계 지침서: Infineon AN557(기구·음향 구현)·AN558(전기 구현) Mouser 사본", result: "문서 번호·제목이 달라 대신 쓸 수 없음. Mouser PDF 주소도 자동 내려받기가 막힘('PDF 아님' 응답). 새 판 AN150420은 gated"}
+    user: "2026-12-31 사용자: 없이 진행"
+  - id: an102011_cn
+    title: "英飞凌 AN102011 使用 XENSIV MEMS 麦克风替代 ECM 应用笔记 (Application note, CN, 01_10, 2026-12-01)"
+    url: https://www.infineon.com/part/IM73A135
+    kind: app_note
+    status: not_relevant
+    why: "AN102011의 중국어판 — 영문판(an102011)으로 다룸. 이것도 MyInfineon 로그인 필요"
+  - id: ds_cn
+    title: "XENSIV IM73A135 MEMS 麦克风数据表 (Datasheet, CN, 01_00, 2025-08-06)"
+    url: https://www.infineon.cn/assets/row/public/documents/30/49/infineon-im73a135-datasheet-cn.pdf
+    kind: datasheet
+    status: not_relevant
+    why: "같은 데이터시트의 중국어판 — 영문판(ds)을 읽음"
+  - id: presentation
+    title: "XENSIV MEMS microphones product presentation (Product Presentation, EN, 01_00, 2026-10-26)"
+    url: https://www.infineon.com/part/IM73A135
+    kind: other
+    status: not_relevant
+    why: "제품군 소개 발표 자료(MyInfineon 전용) — 설계 지침 문서가 아님"
+  - id: selguide_en
+    title: "XENSIV sensors - Selection guide 2026 (Product Selection Guide, EN, 01_00, 2026-05-13)"
+    url: https://www.infineon.com/assets/row/public/documents/30/66/infineon-xensiv-sensor-solutions-product-selection-guide-en.pdf
+    kind: other
+    status: not_relevant
+    why: "센서 제품 선택 가이드 — 제품 목록·요약 사양뿐, 회로·배치 지침 없음"
+  - id: selguide_ja
+    title: "XENSIVセンサー セレクション ガイド2026 (Product Selection Guide, JA, 01_00, 2026-05-13)"
+    url: https://www.infineon.com/part/IM73A135
+    kind: other
+    status: not_relevant
+    why: "같은 선택 가이드의 일본어판"
+  - id: fit
+    title: "FIT Report - IM73A135 (FIT report, EN, 04_00, 2026-03-31)"
+    url: https://www.infineon.com/part/IM73A135
+    kind: other
+    status: not_relevant
+    why: "고장률(FIT) 신뢰성 보고서(MyInfineon 전용) — 설계 지침 아님"
+  - id: pqr
+    title: "PQR IM73A135 Product Qualification Report (EN, 01_00, 2024-04-16)"
+    url: https://www.infineon.com/assets/row/public/documents/30/316/infineon-pqr-im73a135-productqualificationreport-en.pdf
+    kind: other
+    status: not_relevant
+    why: "제품 인증 시험 결과 보고서 — 설계 지침 아님"
+  - id: flexkit
+    title: "XENSIV MEMS microphones flex kit product brief (KIT_IM73A135V01_FLEX, EN, 02_00, 2022-05)"
+    url: https://www.infineon.com/assets/row/public/documents/30/45/infineon-microphoneflexevaluationkit-productbrief-en.pdf
+    kind: evm_guide
+    status: not_relevant
+    why: "평가 키트 페이지의 유일한 문서. 2026-12-31 받아 읽음: 아날로그 플렉스 보드는 마이크만 실장, ZIF 핀 배치뿐이고 회로·배치 지침 없음"
+  - id: cad
+    title: "PCB Footprints and Symbols - IM73A135 (CAD 파일 3종)"
+    url: https://www.infineon.com/part/IM73A135
+    kind: other
+    status: not_relevant
+    why: "ECAD 풋프린트·심볼 파일 — 문서가 아님(권장 패드는 데이터시트 Figure 13으로 읽음)"
+outline: {ds: bookmarks}
+sections:
+  - {doc: ds, title: "Description", page: 1, end: 1, verdict: none, ids: []}
+  - {doc: ds, title: "Features", page: 1, end: 1, verdict: guidelines, ids: [power_mode_by_vdd]}
+  - {doc: ds, title: "Typical applications", page: 1, end: 1, verdict: none, ids: []}
+  - {doc: ds, title: "Ordering information", page: 1, end: 1, verdict: none, ids: []}
+  - {doc: ds, title: "Block diagram", page: 2, end: 2, verdict: none, ids: []}
+  - {doc: ds, title: "Product validation", page: 2, end: 2, verdict: none, ids: []}
+  - {doc: ds, title: "Environmental robustness", page: 2, end: 2, verdict: none, ids: []}
+  - {doc: ds, title: "Table of contents", page: 3, end: 3, verdict: none, ids: []}
+  - {doc: ds, title: "1 Typical performance characteristics", page: 4, end: 5, verdict: none, ids: []}
+  - {doc: ds, title: "2 Acoustic characteristics", page: 6, end: 6, verdict: none, ids: []}
+  - {doc: ds, title: "2.1 Free field frequency response", page: 7, end: 7, verdict: none, ids: []}
+  - {doc: ds, title: "3 Electrical characteristics and parameters", page: 8, end: 8, verdict: guidelines, ids: [cvdd_bypass, vdd_normal_range, vdd_lowpower_range, vdd_ramp, cload_ab, cload_d, rload, vcm_normal, vcm_lowpower, startup_time, mode_change_time, brownout]}
+  - {doc: ds, title: "3.1 Absolute maximum ratings", page: 8, end: 8, verdict: none, ids: []}
+  - {doc: ds, title: "3.2 Electrical parameters", page: 8, end: 9, verdict: guidelines, ids: [cvdd_bypass, vdd_normal_range, vdd_lowpower_range, vdd_ramp, cload_ab, cload_d, rload, vcm_normal, vcm_lowpower]}
+  - {doc: ds, title: "3.3 Electrical characteristics", page: 10, end: 10, verdict: guidelines, ids: [startup_time, mode_change_time, brownout]}
+  - {doc: ds, title: "4 Package information", page: 11, end: 11, verdict: none, ids: []}
+  - {doc: ds, title: "5 Footprint and stencil recommendation", page: 12, end: 12, verdict: guidelines, ids: [pcb_port_larger, pcb_sound_port, footprint_smd, footprint_board_rules]}
+  - {doc: ds, title: "6 Packing information", page: 13, end: 13, verdict: none, ids: []}
+  - {doc: ds, title: "7 Reflow soldering and board assembly", page: 14, end: 15, verdict: guidelines, ids: [reflow_convection, reflow_paste_profile, reflow_profile, reflow_preheat, reflow_preheat_time, reflow_ramp_up, reflow_above_liquidus, reflow_peak, reflow_peak_time, reflow_ramp_down, reflow_time_to_peak, pick_no_port_contact, no_vacuum_port, no_air_blow, air_blow_seal_port, clean_room_assembly, no_ultrasonic_clean, no_clean_paste, port_tape, place_force_limit]}
+  - {doc: ds, title: "8 Reliability specifications", page: 16, end: 16, verdict: none, ids: []}
+  - {doc: ds, title: "Revision history", page: 17, end: 17, verdict: none, ids: []}
+  - {doc: ds, title: "Disclaimer", page: 18, end: 18, verdict: none, ids: []}
+figures:
+  - {id: fig13_footprint, doc: ds, page: 12, box: [40, 212, 554, 542], guideline: footprint_smd}
+changes: []
+codex:
+  status: done
+  req_id: R-20261231-0011
+  date: "2026-12-31"
+  only_guide: 17
+  only_codex: 0
+  multi: 0
+  kept:
+    - {guide: [pcb_port_larger, pcb_sound_port], codex: [c1, c2], note: "p12: class rating·check figure는 Codex 값. 구멍 지름 요구라 setting·manual 유지. c2 min 0.4는 반지름 — param을 지름으로 정의해 typ 0.8(권장값) 유지"}
+    - {guide: [cvdd_bypass], codex: [c7], note: "p8 Table 6 각주 'A 100nF bypass capacitor ... placed close' — 배선 요구가 없어 stage [sch, place] 유지. Codex의 max 100은 상한이 아니라 권장값이라 typ 유지"}
+    - {guide: [rload], codex: [c10], note: "p8 Table 6 그림(img/im_p8_t6.png): Rp, Rn 25 kΩ은 Typ. 열 — Codex min 25가 아니라 typ 유지"}
+    - {guide: [vdd_normal_range, vdd_lowpower_range, vdd_ramp, footprint_board_rules], codex: [c5, c6, c8, c3], note: "p8·p12: class rail은 Codex 값, 수치는 같음. 전압 범위·상승 시간은 회로 조건이라 stage·check 없음, 기판 제조사 규칙은 풋프린트 설계라 stage 없음"}
+    - {guide: [place_force_limit, pick_no_port_contact, no_vacuum_port, no_air_blow, air_blow_seal_port, clean_room_assembly, no_ultrasonic_clean, no_clean_paste, port_tape, reflow_convection, reflow_paste_profile], codex: [c11, c12, c13, c14, c15, c16, c17, c18, c19, c20, c21], note: "p14~15 조립 공정 요구 — 부품 배치·배선·기구 형상이 아니라 stage 없음. Codex의 keepout은 거리 수치가 없는 공정 주의라 쓰지 않음"}
+    - {guide: [cload_ab, cload_d], codex: [c9], note: "c9 위치 못 찾음(인용 'Ca, Cb 100 pF; Cd 100'을 이어 붙임) — p8 Table 6 같은 두 행을 내 지침이 행마다 담음"}
+    - {guide: [cload_ab, cload_d, vcm_normal, vcm_lowpower, startup_time, mode_change_time, brownout, reflow_peak, power_mode_by_vdd, reflow_profile, reflow_preheat, reflow_preheat_time, reflow_ramp_up, reflow_above_liquidus, reflow_peak_time, reflow_ramp_down, reflow_time_to_peak], codex: [], note: "Codex가 내지 않음(Codex는 배치·조립 위주). p1·p8·p10 동작 조건과 p14 Table 9 무연 리플로 한계는 문서의 요구 — 인용문 lint 대조 통과로 유지"}

@@ -148,6 +148,40 @@ guidelines:
     class: protection
     text: "습기 민감도 MSL 5a — 개봉 뒤 보관·베이킹 관리"
     source: {doc: ds, page: 3, quote: "MSL：5a"}
+  # ---- guide.extract R-20261231-0010 (2026-12-31): 절 단위 판독으로 더한 지침
+  # 1 Overview (p3)
+  - id: esd_2kv
+    class: protection
+    text: "ESD 내압 2 kV(인체 모델, p6 표) — 정전기 민감 소자로 취급"
+    param: VESD (HBM)
+    max: 2
+    unit: kV
+    source: {doc: ds, page: 3, quote: "ESD level: 2KV"}
+  # 6 PCB recommended pad size (p6)
+  - id: pad_size_fig
+    class: setting
+    text: "권장 PCB 패드(p6 TOP VIEW 그림): 패드 6개 폭 1.4 mm, 패드 높이 0.65 mm·패드 사이 0.45 mm, 두 열 안쪽 간격 2.0 mm"
+    source: {doc: ds, page: 6, quote: "PCB recommended pad size"}
+    stage: [place]
+    check: {kind: figure}
+  # 17 Packaging standards (p17)
+  - id: moisture_storage
+    class: protection
+    text: "포장 상자는 방수가 아니므로 보관·운송 중 습기·물을 막음"
+    source: {doc: ds, page: 17, quote: "please pay attention to moisture-proof and waterproof"}
+  # 18 Reliability testing (p18) — 규격서에 리플로 프로파일이 없어 납땜 내열 시험 조건을 한계로 적음
+  - id: solder_heat
+    class: rating
+    text: "납땜 내열 시험 조건 Tsld 260 °C, 10초, 2회 — 리플로는 이 안에서(규격서에 리플로 프로파일 없음)"
+    param: Tsld
+    max: 260
+    unit: "°C"
+    source: {doc: ds, page: 18, quote: "Tsld = 260°C, 10sec. 2 times"}
+  # ---- Codex 대조(codex.guide R-20261231-0013)에서 원문을 다시 읽고 더한 지침 (2026-12-31)
+  - id: symbol_low_level
+    class: signal
+    text: "단극 귀환 0 코드 — 모든 코드(심볼)는 High로 시작하고 반드시 Low 구간을 가짐. High 폭으로 0·1을 가름"
+    source: {doc: ds, page: 8, quote: "each symbol must have a low level"}
 # 핀 표: 5. Pin Function Description (p5). 4·6번이 모두 VDD.
 pinmap:
   - {num: "1", name: NC, page: 5}

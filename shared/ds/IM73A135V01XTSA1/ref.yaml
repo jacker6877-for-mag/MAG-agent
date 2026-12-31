@@ -182,6 +182,98 @@ guidelines:
     class: protection
     text: "PCB 절단·조립 중 음향 포트를 보호 테이프로 덮음"
     source: {doc: ds, page: 15, quote: "cover the sound port with protective tape during PCB sawing or system assembly"}
+  # ---- guide.extract R-20261231-0010 (2026-12-31): 절 단위 판독으로 더한 지침
+  # 5 Footprint and stencil recommendation (p12)
+  - id: footprint_board_rules
+    class: setting
+    text: "권장 패드·스텐실(Figure 13)은 기판 제조사의 설계 규칙을 고려해 조정"
+    source: {doc: ds, page: 12, quote: "The specific design rules of the board manufacturer should be considered"}
+  # 7 Reflow soldering and board assembly (p14~15). Table 9는 Pb-Free 열만 옮김(Sn-Pb 공정은 쓰지 않음)
+  - id: reflow_convection
+    class: setting
+    text: "PCB 조립은 강제 대류 오븐 리플로 납땜 권장"
+    source: {doc: ds, page: 14, quote: "reflow soldering using a forced convection oven is recommended"}
+  - id: reflow_paste_profile
+    class: setting
+    text: "납땜 프로파일은 솔더 페이스트 제조사 권장을 따름"
+    source: {doc: ds, page: 14, quote: "in accordance with the recommendations of the solder paste manufacturer"}
+  - id: reflow_profile
+    class: setting
+    text: "Figure 15 리플로 프로파일(Table 9 한계) 권장"
+    source: {doc: ds, page: 14, quote: "The reflow profile shown in Figure 15 is recommended for board"}
+  - id: reflow_preheat
+    class: rating
+    text: "무연 리플로 예열 온도 Tsmin 150 °C ~ Tsmax 200 °C (Table 9)"
+    param: "Ts (Pb-Free)"
+    min: 150
+    max: 200
+    unit: "°C"
+    source: {doc: ds, page: 14, quote: "Temperature Min (Tsmin) 150 °C 100 °C Temperature Max (Tsmax) 200 °C"}
+  - id: reflow_preheat_time
+    class: rating
+    text: "무연 리플로 예열 시간(Tsmin→Tsmax) 60~120초"
+    param: "ts (Pb-Free)"
+    min: 60
+    max: 120
+    unit: s
+    source: {doc: ds, page: 14, quote: "Time (Tsmin to Tsmax) (ts) 60-120 seconds"}
+  - id: reflow_ramp_up
+    class: rating
+    text: "무연 리플로 상승 속도(TL→TP) 최대 3 °C/s"
+    param: "Ramp-up rate (Pb-Free)"
+    max: 3
+    unit: "°C/s"
+    source: {doc: ds, page: 14, quote: "Ramp-up rate (TL to TP) 3 °C/second max."}
+  - id: reflow_above_liquidus
+    class: rating
+    text: "무연 리플로 액상선(TL 217 °C) 위 유지 시간 60~150초"
+    param: "tL (Pb-Free)"
+    min: 60
+    max: 150
+    unit: s
+    source: {doc: ds, page: 14, quote: "Time (tL) maintained above TL 60-150 seconds"}
+  - id: reflow_peak_time
+    class: rating
+    text: "무연 리플로 실제 피크 5 °C 안 유지 시간 20~40초"
+    param: "tp (Pb-Free)"
+    min: 20
+    max: 40
+    unit: s
+    source: {doc: ds, page: 14, quote: "temperature (tp) 3) 20-40 seconds"}
+  - id: reflow_ramp_down
+    class: rating
+    text: "무연 리플로 하강 속도 최대 6 °C/s"
+    param: "Ramp-down rate (Pb-Free)"
+    max: 6
+    unit: "°C/s"
+    source: {doc: ds, page: 14, quote: "Ramp-down rate 6 °C/second max."}
+  - id: reflow_time_to_peak
+    class: rating
+    text: "무연 리플로 25 °C에서 피크까지 최대 8분"
+    param: "Time 25°C to peak (Pb-Free)"
+    max: 8
+    unit: min
+    source: {doc: ds, page: 14, quote: "Time 25°C to peak temperature 8 minutes max."}
+  - id: pick_no_port_contact
+    class: protection
+    text: "음향 포트 구멍에 닿는 진공 툴로 집지 않음"
+    source: {doc: ds, page: 15, quote: "Do not pick the microphone with vacuum tools which make contact"}
+  - id: air_blow_seal_port
+    class: protection
+    text: "에어 블로 세척 공정을 쓰면 음향 포트 구멍을 막아 입자 오염 방지"
+    source: {doc: ds, page: 15, quote: "the port hole must be sealed to prevent particle contamination"}
+  - id: clean_room_assembly
+    class: protection
+    text: "마이크 오염을 막으려면 PCB 조립을 클린룸에서 하는 것을 권장"
+    source: {doc: ds, page: 15, quote: "perform the PCB assembly in a clean room environment"}
+  - id: no_ultrasonic_clean
+    class: protection
+    text: "에어 블로·초음파 세척을 MEMS 마이크에 적용하지 않음"
+    source: {doc: ds, page: 15, quote: "Air blow and ultrasonic cleaning procedures shall not be applied"}
+  - id: place_force_limit
+    class: protection
+    text: "마이크를 PCB에 놓을 때 과도한 힘을 주지 않음(표준 픽앤플레이스 툴 권장)"
+    source: {doc: ds, page: 15, quote: "Do not use excessive force to place the microphone on the PCB."}
 # 핀 표: Table 8 IM73A135V01 pin configuration (p11). 5번은 Figure 12 bottom view의 음향 포트 둘레 링 패드.
 pinmap:
   - {num: "1", name: "Output +", page: 11}

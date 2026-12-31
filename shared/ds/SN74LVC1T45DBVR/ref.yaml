@@ -1,6 +1,7 @@
 # SN74LVC1T45DBVR 근거 묶음 — 전형 회로·설계 지침·핀 (2026-12-26).
 # 쪽 번호는 PDF 쪽(1부터). quote는 scripts/ds_figure.py text 출력에서 그대로 복사했다.
 # 이 품번: 1비트 이중 전원 레벨 변환 트랜시버, DBV(SOT-23-6). 핀은 표 4-1(p2)의 DBV 열.
+# 2026-12-31 guide.extract: 응용 노트 SPRADM1·평가 보드 설명서 SCEU011을 documents에 더하고 지침을 보탬(guide.yaml에 절 판정).
 mpn: SN74LVC1T45DBVR
 documents:
   - id: ds
@@ -11,10 +12,28 @@ documents:
     url: https://www.ti.com/lit/gpn/sn74lvc1t45
     retrieved: "2026-12-26"
     note: "PDF는 projects/parts-ref-stage/02-PCB/05-Datasheet/SN74LVC1T45DBVR/ (게시판이 받아 둔 것)"
+  - id: spradm1
+    kind: app_note
+    title: "Schematic Checklist - A Guide to Designing With Fixed or Direction Control Translators (SPRADM1, 2024-10)"
+    file: SPRADM1.pdf
+    sha256: 209389811a2085cf9db771dfc4efbba105c544910e7f481c492de735bf3ec928
+    url: https://www.ti.com/lit/pdf/SPRADM1
+    retrieved: "2026-12-31"
+  - id: sceu011
+    kind: evm
+    title: "AVCLVCDIRCNTRL-EVM Evaluation Module User's Guide (SCEU011B, 2021-07 개정)"
+    file: SCEU011.pdf
+    sha256: 8115f24f2ea90a1b164df7c063f33c18c5bf6e5bf4521570e897af28234524f4
+    url: https://www.ti.com/lit/pdf/SCEU011
+    retrieved: "2026-12-31"
 searched: >-
   2026-12-26 웹 검색 1회 "SN74LVC1T45 application note level translator TI" → 이 부품 전용 응용 노트·EVM 설명서는 결과에 없었다.
   나온 것은 데이터시트(SCES515N) HTML 판 여러 절과 유통사 사본뿐. 데이터시트 각주 3이 가리키는 일반 응용 보고서
   'Implications of Slow or Floating CMOS Inputs'(SCBA004)는 부품 전용이 아니라 받지 않았다. 근거는 데이터시트 하나.
+  2026-12-31 제품 페이지(ti.com/product/SN74LVC1T45) 기술 문서 목록을 전부 확인: 데이터시트, 응용 노트 SPRADM1(방향 고정·방향 제어
+  변환기 회로도 점검표, LVC 포함 — 받아 지침 14개 더함), SPRADJ3(자동 양방향 TXS·TXB·LSF 전용 — 해당 없음), SLUAAW1(구동 세기 일반 설명,
+  링잉 직렬 저항 권고는 데이터시트 ringing과 같음 — 쓰지 않음), 선택 가이드 SLYY165(쓰지 않음), 평가 보드 설명서 SCEU011(AVCLVCDIRCNTRL-EVM,
+  지원 소자 표에 SN74LVC1T45 — 받아 배치 그림 지침 1개 더함), SCEU017(5-8-LOGIC-EVM, 패키지 범용 브레이크아웃 — 쓰지 않음).
 typical:
   - id: fig8_1
     doc: ds
@@ -60,6 +79,7 @@ guidelines:
     max: 5.5
     unit: V
     source: {doc: ds, page: 13, quote: "Both VCCA and VCCB can be supplied at any voltage between 1.65V and 5.5V"}
+    stage: [sch]
   - id: data_rate
     class: setting
     text: "3.3V→5V 변환에서 데이터 속도 최대 420Mbps"
@@ -67,67 +87,83 @@ guidelines:
     max: 420
     unit: Mbps
     source: {doc: ds, page: 13, quote: "up to 420Mbps when the signal is translated from 3.3V to 5V"}
+    stage: [sch]
   # ---- 수치가 없는 요구 (표의 식 칸 포함)
   - id: vih_vil_formula
     class: setting
     text: "식으로 주어진 입력 문턱(권장 동작 조건 p4~5): 데이터 입력 VIH min = VCCI × 0.65(VCCI 1.65~1.95V)·VCCI × 0.7(4.5~5.5V), VIL max = VCCI × 0.35·VCCI × 0.3. DIR은 같은 식에 VCCA. 표에 없는 VCCI는 VIH min = VCCI × 0.7, VIL max = VCCI × 0.3 (각주 4·5)"
     source: {doc: ds, page: 5, quote: "VIH min = VCCI × 0.7V, VIL max = VCCI × 0.3V"}
+    stage: [sch]
   - id: dir_ref_vcca
     class: setting
     text: "A 핀과 DIR은 VCCA 기준, B 핀은 VCCB 기준 (DIR 논리 레벨은 VCCA 쪽으로 구동)"
     source: {doc: ds, page: 13, quote: "Pin A and the direction control pin (DIR) are supported by VCCA"}
+    stage: [sch]
   - id: dir_function
     class: setting
     text: "DIR = H면 A→B, DIR = L면 B→A (표 7-1)"
     source: {doc: ds, page: 13, quote: "a low on the DIR allows data transmissions from B to A"}
+    stage: [sch]
   - id: unused_inputs
     class: setting
     text: "쓰지 않는 데이터 입력은 VCCI 또는 GND로 고정 (띄우지 않음)"
     source: {doc: ds, page: 5, quote: "All unused data inputs of the device must be held at VCCI or GND"}
+    stage: [sch]
   - id: vo_absmax_formula
     class: rating
     text: "high/low 상태 출력에 걸리는 전압 절대 최대: A port VCCA + 0.5, B port VCCB + 0.5 (식 칸이라 extract에는 MAX null)"
     source: {doc: ds, page: 4, quote: "VCCA + 0.5"}
+    stage: [sch]
   - id: absmax_follow
     class: rating
     text: "출력이 견딜 수 있는 것보다 큰 전류를 낼 수 있음 — 절대 최대 정격의 전기·열 한계를 항상 지킴 (출력 두 개 병렬 가능)"
     source: {doc: ds, page: 13, quote: "limits defined in the Absolute Maximum Ratings must be followed at all times"}
+    stage: [sch]
   - id: input_vih
     class: setting
     text: "구동하는 쪽 전원으로 입력 범위를 정하고, 논리 H는 입력 포트 VIH를 넘어야 함"
     source: {doc: ds, page: 15, quote: "For a valid logic high the value must exceed the VIH of the input port."}
+    stage: [sch]
   - id: input_vil
     class: setting
     text: "논리 L은 입력 포트 VIL보다 낮아야 함"
     source: {doc: ds, page: 15, quote: "For a valid logic low the value must be less than the VIL of the input port."}
+    stage: [sch]
   - id: output_range
     class: setting
     text: "출력 범위는 이 소자가 구동하는 쪽 소자의 전원으로 정함"
     source: {doc: ds, page: 15, quote: "Use the supply voltage of the device that the SN74LVC1T45 device is driving"}
+    stage: [sch]
   - id: bus_contention
     class: protection
     text: "OE 핀이 없으므로 방향 전환 때 SYSTEM-1·2 사이 버스 충돌을 막는 조치"
     source: {doc: ds, page: 16, quote: "the system designer should take precautions to avoid bus contention"}
+    stage: [sch]
   - id: pull_same
     class: setting
     text: "양방향 응용의 I/O 풀업/풀다운은 양쪽 같은 종류(둘 다 풀업 또는 둘 다 풀다운)"
     source: {doc: ds, page: 16, quote: "must use the same conditions, that is, both pullup or both pulldown"}
+    stage: [sch]
   - id: dir_switch_disable
     class: setting
     text: "DIR 전환 뒤 입력을 주기 전에 해당 포트가 꺼져야 함 — 활성화 시간 식(tPZH(DIR to A) = tPLZ(DIR to B) + tPLH(B to A) 등)으로 지연 확인"
     source: {doc: ds, page: 17, quote: "the B port of the device must be disabled before presenting it with an input"}
+    stage: [sch]
   - id: gnd_first
     class: startup
     text: "GND 기준을 먼저 연결"
     source: {doc: ds, page: 17, quote: "Always apply a ground reference to the GND pins first."}
+    stage: [sch]
   - id: no_sequencing
     class: startup
     text: "전원 순서·상승 속도 요구 없음 (글리치 없는 순서 무관 전원 투입)"
     source: {doc: ds, page: 17, quote: "without any supply sequencing requirements such as ramp order or ramp rate"}
+    stage: [sch]
   - id: vcc_isolation
     class: protection
     text: "한쪽 전원이 GND이면 양쪽 I/O가 고임피던스 (누설은 Ioff)"
     source: {doc: ds, page: 14, quote: "will enter a high-impedance state when either of the supplies are at GND"}
+    stage: [sch]
   - id: ringing
     class: setting
     text: "강한 구동으로 가벼운 부하에서 빠른 에지 — 링잉 방지를 위해 임피던스 정합·부하 조건 고려"
@@ -152,6 +188,128 @@ guidelines:
     source: {doc: ds, page: 17, quote: "Placing pads on the signal paths for loading capacitors or pullup resistors"}
     stage: [sch, place, route]
     check: {kind: manual, part_role: [PU_PD_1, PU_PD_2], pin: [A, B], why: "거리 요구가 아니고 부하 캐패시터는 전형 회로 parts에 없음. 신호 경로 위에 패드 자리가 있는지 확인"}
+  # ---- 2026-12-31 guide.extract로 더한 지침: 데이터시트
+  - id: inputs_defined_level
+    class: setting
+    text: "A·B 입력 회로는 늘 켜져 있음 — 과도한 ICC·ICCZ를 막으려면 입력에 논리 H 또는 L을 걸어 둠(입력 쪽 선을 띄우지 않음, 표 7-1 각주)"
+    source: {doc: ds, page: 1, quote: "must have a logic HIGH or LOW level applied to prevent excess ICC and ICCZ"}
+    stage: [sch]
+  - id: layout_example_fig
+    class: rail
+    text: "배치 예(그림 8-5): VCCA(1)·VCCB(6) 바이패스 캐패시터를 핀 옆 전원 비아에 두고 반대쪽은 내층 GND 면 비아로, GND(2)는 GND 면 비아로, DIR(5)은 저항을 거쳐 VCCA로, A(3)·B(4)는 구리 붓기 배선으로 컨트롤러·시스템에"
+    source: {doc: ds, page: 18, quote: "Figure 8-5. Layout Example"}
+    stage: [place, route]
+    check: {kind: figure}
+  - id: msl_level1
+    class: setting
+    text: "SN74LVC1T45DBVR 습기 민감도 MSL Level-1, 피크 리플로 260°C, 보관 무제한 (패키지 옵션 부록)"
+    source: {doc: ds, page: 21, quote: "Level-1-260C-UNLIM"}
+  - id: land_nsmd
+    class: setting
+    text: "DBV0006A 랜드 패턴은 비솔더마스크 정의(NSMD, 패드 둘레 마스크 여유 0.07 mm 이하)가 우선. IPC-7351 다른 설계 가능, 마스크 공차는 제조처마다 다름"
+    source: {doc: ds, page: 32, quote: "NON SOLDER MASK DEFINED (PREFERRED)"}
+    stage: [place]
+    check: {kind: manual, why: "풋프린트 패드의 솔더 마스크 정의(NSMD) 확인"}
+  - id: land_pattern_fig
+    class: setting
+    text: "DBV0006A 랜드 패턴 예(p32): 패드 6개 1.1 × 0.6 mm, 피치 0.95 mm, 좌우 패드 중심 간격 2.6 mm, 모서리 R0.05"
+    source: {doc: ds, page: 32, quote: "LAND PATTERN EXAMPLE"}
+    stage: [place]
+    check: {kind: figure}
+  - id: stencil_example
+    class: setting
+    text: "DBV0006A 스텐실 예(p33)는 0.125 mm 두께 기준, 개구 1.1 × 0.6 mm 6개. 사다리꼴 벽·둥근 모서리 레이저 절단이 페이스트 이탈에 유리, 조립처 권장이 다를 수 있음"
+    typ: 0.125
+    unit: mm
+    source: {doc: ds, page: 33, quote: "BASED ON 0.125 mm THICK STENCIL"}
+  # ---- 2026-12-31 guide.extract로 더한 지침: 응용 노트 SPRADM1 (방향 고정·방향 제어 변환기 점검표, LVC 포함)
+  - id: an_fixed_direction
+    class: signal
+    text: "응용 신호·프로토콜의 방향을 확인 — 채널마다 방향이 고정된 신호(SPI·UART 등)에 쓰고, 자동 양방향 신호는 TXS·TXB·LSF 계열"
+    source: {doc: spradm1, page: 2, quote: "Check for the direction of the application"}
+    stage: [sch]
+  - id: an_supply_match
+    class: rating
+    text: "공급 전압이 데이터시트 권장 범위에 맞는지 확인 (LVC 1.65V~5.5V, 점검표 2단계)"
+    source: {doc: spradm1, page: 3, quote: "Make sure supply voltages match data sheet recommendations."}
+    stage: [sch]
+  - id: an_decap_value
+    class: rail
+    text: "VCC 디커플링 캐패시터는 전형적으로 0.1µF (모든 전원 VCCA·VCCB에, 점검표 3단계)"
+    param: C_decouple
+    typ: 0.1
+    unit: uF
+    source: {doc: spradm1, page: 3, quote: "A typical recommendation is 0.1 µF"}
+    stage: [sch]
+  - id: an_decap_close
+    class: rail
+    text: "디커플링 캐패시터를 VCC 핀(VCCA·VCCB)에 최대한 가깝게"
+    source: {doc: spradm1, page: 3, quote: "Place decoupling capacitors as close as possible to VCC pins"}
+    stage: [place]
+    check: {kind: manual, pin: [VCCA, VCCB], why: "캐패시터가 전형 회로 parts에 없어 near로 이을 부품 이름이 없음. VCCA·VCCB 핀과 각 디커플링 캐패시터 패드 거리를 배치에서 확인"}
+  - id: an_dir_no_float
+    class: setting
+    text: "DIR 핀(제어 입력)을 띄우지 않음"
+    source: {doc: spradm1, page: 3, quote: "Never leave floating."}
+    stage: [sch]
+  - id: an_dir_tie
+    class: setting
+    text: "DIR은 VCC나 GND에 직접 잇거나 제어 신호로 H·L을 구동"
+    source: {doc: spradm1, page: 3, quote: "Connect directly to VCC or GND (or drive HIGH or LOW with a control signal)."}
+    stage: [sch]
+  - id: an_dir_pull_10k
+    class: setting
+    text: "제어 신호로 구동하는 DIR에는 풀업·풀다운을 둘 수 있고 전형 10kΩ (평가 보드도 VCCA로 10kΩ 풀업)"
+    param: R_pull (DIR)
+    typ: 10
+    unit: "kΩ"
+    source: {doc: spradm1, page: 3, quote: "10 kΩ is typical."}
+    stage: [sch]
+  - id: an_io_rec
+    class: signal
+    text: "입출력 핀이 데이터시트 권장(데이터 속도, 부하 캐패시턴스, 입력 VIH/VIL)을 지키는지 확인"
+    source: {doc: spradm1, page: 3, quote: "Make sure your input or output pins meet the data sheet recommendations."}
+    stage: [sch]
+  - id: an_series_r
+    class: signal
+    text: "직렬(댐핑) 저항을 쓰면 소자 출력 임피던스와 전송선에 맞는 값으로"
+    source: {doc: spradm1, page: 3, quote: "Series resistors used should be sufficient with the device"}
+    stage: [sch]
+  - id: an_no_rc_input
+    class: signal
+    text: "입력 핀에 지연(RC) 회로를 달지 않음 — 입력 전이 속도(Δt/Δv) 위반 시 관통 전류·발진"
+    source: {doc: spradm1, page: 3, quote: "Not recommended to have delay (RC) circuitry tied to input pins"}
+    stage: [sch]
+  - id: an_unused_gnd
+    class: setting
+    text: "내부 풀다운이 없는 소자(LVC)는 쓰지 않는 입력을 띄우지 않고 GND에 묶는 것을 권장 (점검표 4단계, 버스 홀드 품번은 AVCH·LVCH)"
+    source: {doc: spradm1, page: 3, quote: "The recommendation is to tie unused pins to GND."}
+    stage: [sch]
+  - id: an_push_pull
+    class: signal
+    text: "방향 고정·방향 제어 변환기는 푸시풀 인터페이스에 씀 (I2C·MDIO·SMBus는 표 2-1에서 TXS·LSF 권장)"
+    source: {doc: spradm1, page: 4, quote: "Fixed directional or direction control devices are used with push-Pull"}
+    stage: [sch]
+  - id: an_pinout_match
+    class: setting
+    text: "회로도 핀 배치가 데이터시트 핀 배치와 같은지 확인"
+    source: {doc: spradm1, page: 4, quote: "Verify the schematic pinout matches the data sheet pinout."}
+    stage: [sch]
+  - id: an_load_cap
+    class: signal
+    text: "출력 용량성 부하는 작게 — 데이터시트에 따로 없으면 전형적으로 70pF까지 (점검표 5단계)"
+    param: C_load
+    max: 70
+    unit: pF
+    source: {doc: spradm1, page: 4, quote: "Typically, up to 70pF unless specified in data sheets."}
+    stage: [sch]
+  # ---- 2026-12-31 guide.extract로 더한 지침: 평가 보드 설명서 SCEU011 (1채널 구역은 DCK 패키지)
+  - id: evm_layout_fig
+    class: rail
+    text: "평가 보드 배치(그림 2-1, 1채널 구역): VCCA·VCCB 바이패스(C3·C4 0.1µF)를 소자 바로 옆에, DIR 10kΩ 풀업(R3)·풀다운(R7) 자리, A·B는 0Ω을 거쳐 헤더·SMB로. 패키지는 DCK라 치수는 참고"
+    source: {doc: sceu011, page: 6, quote: "Figure 2-1. AVCLVCDIRCNTRL-EVM Layout"}
+    stage: [place, route]
+    check: {kind: figure}
 # 핀 표(DBV SOT-23-6). SCES515N p2 Table 4-1 Pin Functions의 'DBV, DCK, DRL, DPK' 열.
 pinmap:
   - {num: "1", name: VCCA, page: 2}

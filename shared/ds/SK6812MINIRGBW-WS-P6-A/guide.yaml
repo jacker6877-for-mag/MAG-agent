@@ -1,0 +1,51 @@
+# SK6812MINIRGBW-WS-P6-A 설계 지침 판독 기록 (guide.extract R-20261231-0010, 2026-12-31).
+# 지침 본문은 ref.yaml의 guidelines. 쪽 번호는 PDF 쪽(1부터). p1(표지)·p2(목차)는 절 목록 밖이라 읽기만 함(지침 없음).
+mpn: SK6812MINIRGBW-WS-P6-A
+date: "2026-12-31"
+documents:
+  - id: ds
+    title: "SK6812MINIRGBW-XX-P6-A-000 产品规格书 / Product specification (Rev. A/1, 2025-07-22, Dongguan OPSCO, LCSC 호스팅본)"
+    url: https://atta.szlcsc.com/upload/public/pdf/source/20260416/4E6379868680C6DADC4D611D4377006C.pdf
+    kind: datasheet
+    status: used
+    why: "제조사 사이트(opscoled.com)에 이 품번 제품 페이지·문서가 없음(2026-12-31 확인: Products 목록 8종·Downloads 규격서 5종 모두 SK9828·SK6805·SK6840 등 다른 품번). 같은 문서 번호·판의 LCSC 사본을 씀. 받아 둔 PDF가 ref.yaml의 sha256과 같음"
+    sha256: e0f2fa0c374da5c5e2358b9457a84fa179a0f88e2e27b342b27e4376c82c462d
+outline: {ds: toc}
+sections:
+  - {doc: ds, title: "1、产品概述 Overview", page: 3, end: 3, verdict: guidelines, ids: [power_on_dark, cascade_limit, msl, esd_2kv]}
+  - {doc: ds, title: "2、主要应用 Main applications", page: 3, end: 3, verdict: none, ids: []}
+  - {doc: ds, title: "3、产品命名一般说明 General instructions for product naming", page: 4, end: 4, verdict: none, ids: []}
+  - {doc: ds, title: "3.1.产品代码说明 Product code description", page: 4, end: 4, verdict: none, ids: []}
+  - {doc: ds, title: "4、机械尺寸 Mechanical dimensions", page: 5, end: 5, verdict: none, ids: []}
+  - {doc: ds, title: "5、引脚功能说明 Pin Function Description", page: 5, end: 5, verdict: guidelines, ids: [nc_unused]}
+  - {doc: ds, title: "6、PCB建议焊盘尺寸 PCB recommended pad size", page: 6, end: 6, verdict: guidelines, ids: [pad_size_fig]}
+  - {doc: ds, title: "7、IC极限参数 IC limit parameter", page: 6, end: 6, verdict: guidelines, ids: [vdd_range, esd_2kv]}
+  - {doc: ds, title: "8、RGBW  LED光电参数 RGBW  LED Optoelectronic parameters", page: 7, end: 7, verdict: none, ids: []}
+  - {doc: ds, title: "9、IC电气参数 IC electrical parameters", page: 7, end: 7, verdict: guidelines, ids: [vih, vil]}
+  - {doc: ds, title: "10、控制器建议数据传输时间 Suggested data transmission ttme", page: 8, end: 8, verdict: guidelines, ids: [symbol_low_level, code_period, t0h, t1h, t0l, t1l, low_max, reset_low]}
+  - {doc: ds, title: "11、数据传输方式 Data transmission method", page: 8, end: 8, verdict: guidelines, ids: [reset_low]}
+  - {doc: ds, title: "12、时序波形图 Time series waveform diagram", page: 9, end: 9, verdict: none, ids: []}
+  - {doc: ds, title: "13、32bit数据结构 32bit data structure", page: 9, end: 9, verdict: guidelines, ids: [data_order]}
+  - {doc: ds, title: "14、典型应用电路 Typical application circuit", page: 10, end: 15, verdict: guidelines, ids: [series_r, decoupling_each, series_r_long]}
+  - {doc: ds, title: "16、光电特性 Photoelectric characteristic", page: 16, end: 16, verdict: none, ids: []}
+  - {doc: ds, title: "17、包装标准 Packaging standards", page: 17, end: 17, verdict: guidelines, ids: [moisture_storage]}
+  - {doc: ds, title: "18、可靠性测试 Reliability testing", page: 18, end: 19, verdict: guidelines, ids: [solder_heat]}
+figures:
+  - {id: pad_size, doc: ds, page: 6, box: [140, 110, 420, 330], guideline: pad_size_fig}
+changes: []
+codex:
+  status: done
+  req_id: R-20261231-0013
+  date: "2026-12-31"
+  only_guide: 13
+  only_codex: 9
+  multi: 0
+  kept:
+    - {guide: [nc_unused, vdd_range, vih, code_period, reset_low, data_order, decoupling_each, series_r, series_r_long], codex: [c3, c8, c9, c12, c14, c16, c18, c19, c20], note: "p5~10: 수치는 같음. class(startup·power 등)·stage(route)·check(figure)는 Codex 값 — 문서가 배선·거리를 말하지 않고 그림 지침이 아니라 내 값 유지"}
+    - {guide: [], codex: [c1, c2], note: "p4·p5 패키지 크기 3.7×3.5×1.9 mm·치수 공차 ±0.1 mm — 기구 치수 자료(dims)이지 설계 요구가 아님"}
+    - {guide: [nc_unused], codex: [c4, c5, c6, c7], note: "p5 핀 기능 표의 설명 칸 — pinmap(ref.yaml)에 있고 요구 문장이 아님. 요구인 NC 미사용만 지침"}
+    - {guide: [], codex: [c15], note: "p9 연결 그림 DIN→DO 직렬 — ref.yaml 전형 회로 fig14_app pins(DOUT은 다음 DIN)에 있음"}
+    - {guide: [series_r], codex: [c17], note: "p10 'protective resistors should be connected in series' — series_r가 같은 요구(입력·출력 끝 직렬 보호 저항)를 담음"}
+    - {guide: [vil, low_max], codex: [c10, c13], note: "c10·c13 위치 못 찾음(인용을 이어 붙임) — p7 VIL·p8 Low 20 µs 미만을 내 지침이 담음"}
+    - {guide: [vil, t0h, t1h, t0l, t1l, low_max, cascade_limit, power_on_dark, msl, esd_2kv, pad_size_fig, moisture_storage, solder_heat], codex: [], note: "Codex가 내지 않음. p3·p6~8·p17·p18 문서의 한계·요구이고 인용문 lint 대조 통과로 유지(pad_size_fig는 p6 그림 치수를 그림으로 읽음)"}
+    - {guide: [symbol_low_level], codex: [c11], note: "p8 1번 항목: 같은 문장의 앞 구간을 symbol_low_level(새로 더함)이 인용. 인용 구간이 달라 짝이 안 됨"}

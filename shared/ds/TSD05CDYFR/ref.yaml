@@ -1,6 +1,8 @@
-# TSD05CDYFR 근거 묶음 — 설계 지침·핀 (2026-12-26).
+# TSD05CDYFR 근거 묶음 — 설계 지침·핀 (2026-12-26, 설계 지침 보강 guide.extract R-20261231-0018 2026-12-31).
 # 쪽 번호는 PDF 쪽(1부터). quote는 scripts/ds_figure.py text 출력에서 그대로 복사했다.
 # 이 품번: TSD05C 양방향 TVS, VRWM ±5.5 V, DYF(SOD-323, 2핀). 데이터시트는 TSDxxC 제품군 공용.
+# 2026-12-31: 데이터시트 6.1이 배치를 넘기는 ESD Packaging and Layout Guide(SLVAEX9)와 그 문서가 자세한 설명으로 넘기는
+#   ESD Protection Layout Guide(SLVA680)를 받아 배치·배선 지침을 더했다. 두 문서 모두 TVS 일반 지침(부품 전용 아님).
 mpn: TSD05CDYFR
 documents:
   - id: ds
@@ -11,12 +13,28 @@ documents:
     url: https://www.ti.com/lit/gpn/tsd05c
     retrieved: "2026-12-26"
     note: "PDF는 projects/parts-ref-stage/02-PCB/05-Datasheet/TSD05CDYFR/ (게시판이 받아 둔 것)"
+  - id: slvaex9
+    kind: app_note
+    title: "ESD Packaging and Layout Guide (SLVAEX9B, 2022-08 개정)"
+    sha256: 33b8499a5703908643a26c89a094a1aeb9a465f1b1f3b3dbe89bd319575f9238
+    url: https://www.ti.com/lit/pdf/SLVAEX9
+    retrieved: "2026-12-31"
+  - id: slva680
+    kind: app_note
+    title: "ESD Protection Layout Guide (SLVA680A, 2022-04 개정)"
+    sha256: 414236c18903e2489c6564c36718ed3743be9c595f4543098f167259b5ba8635
+    url: https://www.ti.com/lit/pdf/SLVA680
+    retrieved: "2026-12-31"
 searched: >-
   2026-12-26 웹 검색 1회 "TSD05C TVS diode application note TI" → TSD05C 전용 응용 노트·평가 보드 설명서는 없었다.
   제품 페이지에 일반 ESD·서지 문서(ESD and Surge Protection for USB Interfaces, ESD Packaging and Layout Guide,
   How to Select a Surge Diode, I/O 모듈 서지 보호 응용 요약)와 범용 ESDEVM이 걸려 있으나 부품 전용이 아니라 받지 않았다.
   데이터시트 6.1이 배치 방법을 'ESD Packaging and Layout Guide'로 넘기므로 PCB 배치 단계에서 그 문서를 따로 받아 확인할 것.
   근거는 데이터시트 하나.
+  2026-12-31 guide.extract: 제품 페이지 기술 문서 7건을 모두 확인. ESD Packaging and Layout Guide(SLVAEX9B)와 그 문서 2.4절이
+  자세한 설명으로 넘기는 ESD Protection Layout Guide(SLVA680A)를 받아 절마다 읽고 지침 21개(vrwm_signal, an_* 20개)를 더했다
+  (an_min_path_l은 Codex 대조 c3에서 더함). SLVAEX9 3절 패키지별 목록에 DYF(SOD-323)는 없다. USB용 응용 노트(SLVAF82B)·I/O 모듈 서지 요약(SLVAE72)·
+  서지 다이오드 선택(SLVAE37)·ISO 10605(SLVA954)·백서(SLYY152)는 소자 선택·시험 해설이라 지침 근거로 쓰지 않았다. 데이터시트 9절의 MSL·랜드 패턴·스텐실 지침 4개도 더했다.
 typical: []
 typical_none: "데이터시트에 전형 회로 그림·설계 예가 없다. 6 Application and Implementation(p13)은 '보호할 회로와 병렬로 연결' 한 문단뿐이다."
 guidelines:
@@ -24,10 +42,12 @@ guidelines:
     class: protection
     text: "보호할 하류 회로와 병렬로 연결 (신호선·전원선–GND 사이)"
     source: {doc: ds, page: 13, quote: "Connect the device in parallel to the down stream circuitry for protection."}
+    stage: [sch]
   - id: clamp_low_rdyn
     class: protection
     text: "트리거된 TVS의 낮은 RDYN이 VCLAMP를 보호 IC에 안전한 수준으로 잡음 — 보호 IC 절대 최대와 VCLAMP(extract vclamp_*)를 비교"
     source: {doc: ds, page: 13, quote: "The low RDYN of the triggered TVS holds this voltage (VCLAMP) to a safe level"}
+    stage: [sch]
   - id: layout_guide
     class: protection
     text: "올바른 사용(배치)은 TI ESD Packaging and Layout Guide를 따름"
@@ -38,6 +58,160 @@ guidelines:
     class: setting
     text: "양방향 — 1번을 보호선에 쓰면 2번을 GND에, 2번을 보호선에 쓰면 1번을 GND에 (극성 무관)"
     source: {doc: ds, page: 3, quote: "If used as IO, connect pin 2 to ground"}
+    stage: [sch]
+  # ---- 2026-12-31 더함: 데이터시트 9절 (DYF0002A)
+  - id: msl_level3
+    class: setting
+    text: "TSD05CDYFR 습기 민감도 MSL Level-3, 피크 리플로 260°C, 개봉 뒤 168시간 (패키지 옵션 부록)"
+    source: {doc: ds, page: 15, quote: "Level-3-260C-168 HR"}
+    stage: [sch]
+  - id: land_nsmd
+    class: setting
+    text: "DYF0002A 랜드 패턴은 비솔더마스크 정의(NSMD, 패드 둘레 마스크 여유 0.07 mm 이하)가 우선"
+    source: {doc: ds, page: 20, quote: "NON SOLDER MASK DEFINED (PREFERRED)"}
+    stage: [place]
+    check: {kind: manual, why: "풋프린트 패드의 솔더 마스크 정의(NSMD) 확인"}
+  - id: land_pattern_fig
+    class: setting
+    text: "DYF0002A 랜드 패턴 예(p20): 패드 2개 0.9 × 0.5 mm, 패드 중심 간격 2.6 mm, 모서리 R0.05"
+    source: {doc: ds, page: 20, quote: "LAND PATTERN EXAMPLE"}
+    stage: [place]
+    check: {kind: figure}
+  - id: stencil_example
+    class: setting
+    text: "DYF0002A 스텐실 예(p21)는 0.125 mm 두께 기준, 개구는 패드와 같은 0.9 × 0.5 mm. 사다리꼴 벽·둥근 모서리 레이저 절단이 페이스트 이탈에 유리"
+    typ: 0.125
+    unit: mm
+    source: {doc: ds, page: 21, quote: "BASED ON 0.125 mm THICK STENCIL"}
+  # ---- 2026-12-31 더함: ESD Packaging and Layout Guide (SLVAEX9B)
+  - id: vrwm_signal
+    class: rating
+    text: "응용의 신호(전원선) 전압이 TVS 동작 전압 VRWM(TSD05C ±5.5 V, extract vrwm) 밖으로 나가지 않게 — 넘으면 원치 않는 클램프·누설로 손상"
+    source: {doc: slvaex9, page: 2, quote: "should not be operating outside of the working voltage of the ESD device"}
+    stage: [sch]
+  - id: an_min_path_l
+    class: protection
+    text: "ESD 들어오는 곳에서 TVS를 거쳐 접지로 가는 경로의 인덕턴스를 최소로 (2.1절 팁 1 — 근접 배치·가지 없음·비아 없음·접지 저인덕턴스로 이룸)"
+    source: {doc: slvaex9, page: 3, quote: "Minimize any inductance between the ESD source and the path to ground"}
+    stage: [place, route]
+    check: {kind: manual, pin: [IO], why: "경로 전체 인덕턴스를 재는 종류가 없음. an_place_near_connector·an_no_stub·an_no_via_source·an_gnd_low_l 확인 결과로 함께 판단"}
+  - id: an_place_near_connector
+    class: protection
+    text: "TVS를 ESD 들어오는 곳(커넥터)에 설계 규칙이 허락하는 만큼 가깝게"
+    source: {doc: slvaex9, page: 3, quote: "Place the TVS as close to the ESD source or connector as design rules allow"}
+    stage: [place]
+    check: {kind: manual, pin: [IO], why: "대상이 커넥터인데 전형 회로가 없어 커넥터가 parts·핀에 없음. 커넥터 핀 패드까지 거리를 확인"}
+  - id: an_protected_ic_far
+    class: protection
+    text: "보호 IC는 TVS–커넥터 거리보다 훨씬 멀리 (L4 ≫ L1이 되게 해 ESD 전류를 TVS로)"
+    source: {doc: slvaex9, page: 3, quote: "much further from the TVS than the TVS is to the connector"}
+    stage: [place]
+    check: {kind: order, why: "커넥터 → TVS → 보호 IC 순서이고 커넥터–TVS 거리가 TVS–보호 IC 거리보다 훨씬 짧은지 배치에서 확인 (수치 없음)"}
+  - id: an_no_stub
+    class: protection
+    text: "TVS와 보호선 사이에 가지(L2 stub)를 두지 않고 ESD 들어오는 곳에서 TVS 핀으로 곧장 배선"
+    source: {doc: slvaex9, page: 3, quote: "Do not use L2 stubs between the TVS and the protected line."}
+    stage: [route]
+    check: {kind: manual, pin: [IO], why: "보호선이 TVS 패드를 거쳐 지나가는지(가지 없음)는 배선 모양 검사라 재는 종류가 없음"}
+  - id: an_gnd_low_l
+    class: protection
+    text: "TVS–접지 사이 인덕턴스(L3)를 최소로 — VESD에 가장 큰 기생 성분"
+    source: {doc: slvaex9, page: 3, quote: "Minimize L3 inductance between the TVS and ground"}
+    stage: [route]
+    check: {kind: via, pin: [IO], why: "GND 쪽 핀에서 접지 면까지 배선 길이·비아를 캡처로 확인 (수치 없음)"}
+  - id: an_no_unprotected
+    class: protection
+    text: "ESD 들어오는 곳과 TVS 사이 구역에 보호되지 않은 회로를 배선하지 않음"
+    source: {doc: slvaex9, page: 4, quote: "Do not route unprotected circuits in the area between the ESD source and the TVS"}
+    stage: [route]
+    check: {kind: manual, pin: [IO], why: "커넥터–TVS 구간 옆을 지나는 다른 넷 배선을 캡처로 확인 (간격 수치 없음)"}
+  - id: an_straight
+    class: protection
+    text: "ESD 들어오는 곳–TVS 사이는 가능하면 곧은 배선"
+    source: {doc: slvaex9, page: 4, quote: "Route with straight traces between the ESD source and the TVS, if possible"}
+    stage: [route]
+    check: {kind: manual, pin: [IO], why: "배선 모양(곧은 정도)을 재는 종류가 없음"}
+  - id: an_corner_45
+    class: protection
+    text: "모서리가 필요하면 곡선을 쓰고, 꺾을 때는 최대 45°까지"
+    max: 45
+    unit: "°"
+    source: {doc: slvaex9, page: 4, quote: "If corners must be used, curves are preferred and a maximum of 45° is acceptable"}
+    stage: [route]
+    check: {kind: manual, pin: [IO], why: "배선 모서리 각도·반경을 재는 종류가 없음"}
+  - id: an_no_via_source
+    class: protection
+    text: "ESD 들어오는 곳–TVS 사이 보호선에 비아(층 바꿈)를 두지 않음"
+    source: {doc: slvaex9, page: 4, quote: "Avoid VIAs between the ESD source and TVS"}
+    stage: [route]
+    check: {kind: via, pin: [IO], why: "커넥터–TVS 사이 보호선에 비아가 없는지 확인"}
+  - id: an_via_after_tvs
+    class: protection
+    text: "보호 IC까지 비아가 필요하면 ESD 들어오는 곳에서 TVS까지 먼저 곧장 배선한 뒤 비아"
+    source: {doc: slvaex9, page: 4, quote: "route directly from the ESD Source to the TVS before using the VIA"}
+    stage: [route]
+    check: {kind: via, pin: [IO], why: "보호선 비아가 TVS 패드를 지난 뒤(TVS–보호 IC 쪽)에 있는지 확인"}
+  - id: an_gnd_plane_same_layer
+    class: protection
+    text: "TVS 접지 핀을 같은 층 접지 면에 바로 잇고, 그 면은 바로 옆 층 접지 면과 겹치게(결합)"
+    source: {doc: slvaex9, page: 5, quote: "The TVS ground pin should connect to a same layer ground plane"}
+    stage: [route]
+    check: {kind: plane, pin: [IO], why: "GND 쪽 핀이 같은 층 접지 면에 붙고 옆 층 접지 면과 겹치는지 캡처로 확인"}
+  - id: an_gnd_stitch_via
+    class: protection
+    text: "두 접지 면을 비아로 잇고, 그 가운데 하나는 TVS 접지 핀 바로 옆에"
+    source: {doc: slvaex9, page: 5, quote: "with one VIA immediately adjacent to the ground pin of the TVS"}
+    stage: [route]
+    check: {kind: via, pin: [IO], why: "GND 쪽 핀 바로 옆 스티칭 비아 확인 (거리 수치 없음)"}
+  - id: an_multi_gnd_planes
+    class: protection
+    text: "가능하면 접지 면을 여러 층에"
+    source: {doc: slvaex9, page: 5, quote: "Use multiple ground planes when possible"}
+    stage: [route]
+    check: {kind: plane, why: "층 구성에서 접지 면 층 수 확인"}
+  - id: an_chassis_screw
+    class: protection
+    text: "PCB 접지에 이은 섀시 나사를 TVS와 ESD 들어오는 곳(커넥터 실드 접지) 가까이에"
+    source: {doc: slvaex9, page: 5, quote: "Use a grounded chassis screw to connect the PCB ground"}
+    stage: [mech, place]
+    check: {kind: manual, why: "섀시 나사·커넥터 실드 접지 위치는 기구와 함께 확인 (부품 목록에 없음, 거리 수치 없음)"}
+  - id: an_via_large
+    class: protection
+    text: "접지 비아는 패드 지름·드릴 지름을 크게 해 임피던스를 낮춤"
+    source: {doc: slvaex9, page: 5, quote: "Use VIAs of large diameter with a large drill, which lowers impedance"}
+    stage: [route]
+    check: {kind: via, why: "GND 비아 패드·드릴 지름 확인 (수치 없음)"}
+  # ---- 2026-12-31 더함: ESD Protection Layout Guide (SLVA680A) — SLVAEX9에 없는 세부
+  - id: an_via_unprotected
+    class: protection
+    text: "ESD 들어오는 곳–TVS 사이 보호선에 비아가 있으면 그 비아가 지나는 모든 층에서 비아 옆에 보호되지 않은 배선을 두지 않음"
+    source: {doc: slva680, page: 5, quote: "no unprotected lines should be ran adjacent to the VIA"}
+    stage: [route]
+    check: {kind: manual, pin: [IO], why: "보호선 비아 둘레의 다른 넷 배선을 층마다 캡처로 확인 (간격 수치 없음)"}
+  - id: an_plane_unbroken
+    class: protection
+    text: "GND 비아 둘레의 접지 면을 끊지 않음"
+    source: {doc: slva680, page: 8, quote: "The ground plane should not be broken in the vicinity of the GND VIA."}
+    stage: [route]
+    check: {kind: plane, why: "TVS GND 비아 둘레 접지 면의 끊김·슬롯을 캡처로 확인"}
+  - id: an_via_fill
+    class: protection
+    text: "패드 안 GND 비아는 전도성이 아닌 충전재(에폭시 등)로 메움 (드릴 안쪽 표면을 살림)"
+    source: {doc: slva680, page: 8, quote: "The GND VIA should be filled with a non-conductive filler (like epoxy)"}
+    stage: [route]
+    check: {kind: via, why: "패드 안 GND 비아를 쓰면 비전도성 충전을 제작 사양에서 확인"}
+  - id: an_via_plated
+    class: protection
+    text: "패드 안 GND 비아는 SMD 패드에서 도금으로 덮음"
+    source: {doc: slva680, page: 8, quote: "The GND VIA should be plated over at the SMD pad."}
+    stage: [route]
+    check: {kind: via, why: "패드 안 GND 비아를 쓰면 도금 덮음(via-in-pad plated over)을 제작 사양에서 확인"}
+  - id: an_via_clearance
+    class: protection
+    text: "GND 비아와 접지가 아닌 면(전원 면 등) 사이 간격은 최소로 (용량을 키워 임피던스를 낮춤)"
+    source: {doc: slva680, page: 8, quote: "Clearances between the GND VIA and non-ground planes (for example, power planes)"}
+    stage: [route]
+    check: {kind: via, why: "GND 비아의 전원 면 반(anti-pad) 간격 확인 (수치 없음)"}
 # 핀 표(DYF SOD-323 2핀). SLVSH42C p3 Table 4-1 Pin Functions(1 IO, 2 IO)와 Figure 4-1 상면도.
 pinmap:
   - {num: "1", name: IO, page: 3}

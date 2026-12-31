@@ -1,4 +1,4 @@
-# TPS7A8101DRBR 근거 묶음 — 전형 회로·설계 지침·핀 (2026-12-26).
+# TPS7A8101DRBR 근거 묶음 — 전형 회로·설계 지침·핀 (2026-12-26, 설계 지침 보강 guide.extract R-20261231-0018 2026-12-31).
 # 쪽 번호는 PDF 쪽(1부터). quote는 scripts/ds_figure.py text 출력에서 그대로 복사했다.
 # 이 품번: TPS7A8101 조정형 1A 저잡음 LDO, DRB(SON-8 3×3, 열 패드).
 mpn: TPS7A8101DRBR
@@ -11,11 +11,21 @@ documents:
     url: https://www.ti.com/lit/gpn/tps7a8101
     retrieved: "2026-12-26"
     note: "PDF는 projects/parts-ref-stage/02-PCB/05-Datasheet/TPS7A8101DRBR/ (게시판이 받아 둔 것)"
+  - id: evm
+    kind: evm
+    title: "TPS7A8101EVM Evaluation Module User's Guide (SLVU600, 2011-12)"
+    sha256: a036520bb3a669b25fa2800edabb3aebe4dc26fef4e5d5c3828fa4e4643335f8
+    url: https://www.ti.com/lit/pdf/SLVU600
+    retrieved: "2026-12-31"
 searched: >-
   2026-12-26 웹 검색 1회 "TPS7A81 evaluation module user's guide TPS7A8101" → TPS7A8101EVM 설명서(SLVU600, 2011-12)를 찾아
   ti.com/lit/pdf/slvu600을 작업 공간(_temp/R-20261226-0001/docs/)에 받아 1~2쪽을 읽었다. 입력 2.2~6.5 V, 점퍼로 출력 1.8/2.5/2.8/3.3 V를
   고르는 평가 보드 설명이고 데이터시트에 없는 회로 설계 요구는 찾지 못해 지침 근거로 쓰지 않았다(documents에 넣지 않음).
   이 부품 전용 응용 노트는 검색 결과에 없었다. 근거는 데이터시트 하나.
+  2026-12-31 guide.extract: 제품 페이지 기술 문서 8건을 모두 확인. SLVU600을 다시 받아 전 쪽(1~16)을 읽고 열 지침(4절)·BOM·배치 그림에서
+  지침 4개(evm_*)를 더했다(documents에 evm으로 넣음). LDO 응용 노트 목록(SBVA026)·선택 안내서 2건·LDO 잡음/드롭아웃 일반 해설
+  (SLYT489·SLYT486·SBVA029)은 부품 전용 요구가 아니라 쓰지 않았다. 데이터시트를 절마다 다시 읽어 지침 20개를 더했다
+  (input_supply_regulated·cin_range_good은 Codex 대조 c34·c11에서 더함).
 typical:
   - id: fig31
     doc: ds
@@ -46,6 +56,7 @@ guidelines:
     min: 4.7
     unit: uF
     source: {doc: ds, page: 3, quote: "A 4.7-μF or larger capacitor of any type is required for stability."}
+    stage: [sch]
   - id: cout_ceramic_min
     class: rail
     text: "표준 세라믹 캐패시터 4.7µF 이상에서 안정 (평가는 10µF 10V X5R 0805)"
@@ -53,6 +64,7 @@ guidelines:
     min: 4.7
     unit: uF
     source: {doc: ds, page: 14, quote: "capacitance values 4.7 μF or larger"}
+    stage: [sch]
   - id: esr_max
     class: rail
     text: "출력 캐패시터 최대 ESR 1Ω 미만"
@@ -60,6 +72,7 @@ guidelines:
     max: 1
     unit: "Ω"
     source: {doc: ds, page: 14, quote: "Maximum ESR should be less than 1 Ω."}
+    stage: [sch]
   - id: cin_source_impedance
     class: rail
     text: "전원 임피던스가 충분히 낮지 않으면 안정을 위해 0.1µF 입력 캐패시터가 필요할 수 있음"
@@ -67,6 +80,7 @@ guidelines:
     typ: 0.1
     unit: uF
     source: {doc: ds, page: 14, quote: "a 0.1-μF input capacitor may be necessary to ensure stability"}
+    stage: [sch]
   - id: fb_table
     class: setting
     text: "표 2 귀환 저항: 모든 출력 전압에 R2 = 10 kΩ, R1은 전압별(0.8 V 0 Ω … 3.3 V 30.9 kΩ, 5 V 52.3 kΩ). E96, 목표 VOUT 1% 안(저항 오차 0 가정)"
@@ -74,6 +88,7 @@ guidelines:
     typ: 10
     unit: "kΩ"
     source: {doc: ds, page: 13, quote: "10 kΩ"}
+    stage: [sch]
   - id: fb_r1_3v3
     class: setting
     text: "표 2: VOUT 3.3 V면 R1 = 30.9 kΩ (R2 10 kΩ)"
@@ -81,6 +96,7 @@ guidelines:
     typ: 30.9
     unit: "kΩ"
     source: {doc: ds, page: 13, quote: "30.9 kΩ"}
+    stage: [sch]
   - id: cnr_cbypass_best
     class: rail
     text: "잡음을 최소로 하려면 CNR 0.47µF + CBYPASS 0.47µF"
@@ -88,6 +104,7 @@ guidelines:
     typ: 0.47
     unit: uF
     source: {doc: ds, page: 14, quote: "use a 0.47-μF noise-reduction capacitor plus a 0.47-μF"}
+    stage: [sch]
   - id: cnr_recommended
     class: startup
     text: "권장 CNR 0.47µF는 33kΩ과 함께 약 80ms RC 지연(시동 시간)"
@@ -95,6 +112,7 @@ guidelines:
     typ: 0.47
     unit: uF
     source: {doc: ds, page: 12, quote: "the recommended CNR value of 0.47 μF"}
+    stage: [sch]
   - id: quickstart_window
     class: startup
     text: "빠른 시동 스위치는 켜짐 뒤 약 100ms에 열림 — 0.47µF보다 큰 CNR은 그 뒤 250kΩ으로 충전돼 시동이 매우 길어짐"
@@ -102,6 +120,7 @@ guidelines:
     typ: 100
     unit: ms
     source: {doc: ds, page: 12, quote: "opens approximately 100 ms after any device enabling event"}
+    stage: [sch]
   - id: uvlo_deglitch
     class: startup
     text: "UVLO 디글리치: 길이 50µs 미만인 입력 언더슈트는 (typically) 무시 — 그보다 긴 언더슈트는 UVLO가 출력을 끌 수 있음"
@@ -109,6 +128,7 @@ guidelines:
     max: 50
     unit: "μs"
     source: {doc: ds, page: 12, quote: "if they are less than 50-μs duration"}
+    stage: [sch]
   - id: en_high_low_vin
     class: setting
     text: "VI 2.2~3.6 V에서 EN을 1.2 V 넘게 구동하면 켜짐"
@@ -116,6 +136,7 @@ guidelines:
     min: 1.2
     unit: V
     source: {doc: ds, page: 12, quote: "Driving the EN pin over 1.2 V for VI from 2.2 V to 3.6 V"}
+    stage: [sch]
   - id: en_high_high_vin
     class: setting
     text: "VI 3.6~6.5 V에서 EN을 1.35 V 넘게 구동하면 켜짐"
@@ -123,6 +144,7 @@ guidelines:
     min: 1.35
     unit: V
     source: {doc: ds, page: 12, quote: "or 1.35 V for VI from 3.6 V to 6.5 V turns on the regulator"}
+    stage: [sch]
   - id: en_low
     class: setting
     text: "EN을 0.4 V 아래로 구동하면 꺼짐"
@@ -130,6 +152,7 @@ guidelines:
     max: 0.4
     unit: V
     source: {doc: ds, page: 12, quote: "Driving the EN pin below 0.4 V causes the regulator to enter shutdown mode."}
+    stage: [sch]
   - id: vin_range
     class: rating
     text: "입력 전원 범위 2.2 V~6.5 V, 조정에 충분한 헤드룸"
@@ -138,6 +161,7 @@ guidelines:
     max: 6.5
     unit: V
     source: {doc: ds, page: 15, quote: "input voltage supply range from 2.2 V to 6.5 V"}
+    stage: [sch]
   - id: tj_limit
     class: power
     text: "신뢰성을 위해 접합 온도 최대 125°C"
@@ -145,6 +169,7 @@ guidelines:
     max: 125
     unit: "°C"
     source: {doc: ds, page: 16, quote: "junction temperature should be limited to 125°C maximum"}
+    stage: [sch]
   - id: tsd_margin
     class: power
     text: "열 보호가 최대 예상 주위 온도보다 35°C 이상 위에서 동작하게 설계"
@@ -152,23 +177,28 @@ guidelines:
     min: 35
     unit: "°C"
     source: {doc: ds, page: 16, quote: "trigger at least 35°C above the maximum expected ambient condition"}
+    stage: [sch]
   # ---- 수치가 없는 요구
   - id: vout_eq
     class: setting
     text: "출력 전압 VOUT = 0.800 × (R1 + R2) / R2 (식 2). R1은 OUT–FB, R2는 FB–GND"
     source: {doc: ds, page: 14, quote: "can be calculated for any voltage using the formula given in Equation 2"}
+    stage: [sch]
   - id: fb_low_r
     class: setting
     text: "R1·R2를 작게 하면 FB 핀에서 들어오는 잡음이 줄어듦. 실제 설계는 저항 오차를 고려"
     source: {doc: ds, page: 14, quote: "Using lower values for R1 and R2 reduces the noise injected from the FB pin."}
+    stage: [sch]
   - id: tstr_eq
     class: startup
     text: "시동 시간 tSTR(s) = 170,000 × CNR(F) (식 1)"
     source: {doc: ds, page: 12, quote: "Start-up time with the other CNR values can be calculated as:"}
+    stage: [sch]
   - id: cnr_low_leak
     class: rail
     text: "CNR은 저누설 캐패시터 (대부분의 세라믹 적합)"
     source: {doc: ds, page: 12, quote: "A low leakage CNR should be used; most ceramic capacitors are suitable."}
+    stage: [sch]
   - id: cin_good_practice
     class: rail
     text: "입력 캐패시터는 안정에 필수는 아니나 레귤레이터 가까이 0.1µF~1µF 저ESR 캐패시터를 권장"
@@ -185,30 +215,37 @@ guidelines:
     class: rail
     text: "X5R·X7R 캐패시터를 강력 권장"
     source: {doc: ds, page: 14, quote: "X5R- and X7R-type capacitors are highly recommended"}
+    stage: [sch]
   - id: no_min_load
     class: rail
     text: "무부하에서도 안정 (최소 부하 불필요)"
     source: {doc: ds, page: 14, quote: "The TPS7A8101 is stable and well-behaved with no output load."}
+    stage: [sch]
   - id: en_not_float
     class: setting
     text: "EN을 띄우지 않음 — 쓰지 않으면 IN에 연결"
     source: {doc: ds, page: 3, quote: "EN must not be left floating and can be connected to IN"}
+    stage: [sch]
   - id: current_limit_duration
     class: protection
     text: "전류 제한 상태로 오래 동작시키지 않음"
     source: {doc: ds, page: 11, quote: "should not be operated in a current limit state for extended periods of time"}
+    stage: [sch]
   - id: reverse_current
     class: protection
     text: "OUT > IN이면 바디 다이오드로 제한 없는 역전류 — 역전압이 오래 예상되면 외부 제한"
     source: {doc: ds, page: 11, quote: "external limiting may be appropriate"}
+    stage: [sch]
   - id: noisy_input
     class: rail
     text: "입력 전원이 잡음이 많으면 저ESR 입력 캐패시터를 더해 출력 잡음 개선"
     source: {doc: ds, page: 15, quote: "If the input supply is noisy, additional input capacitors with low ESR can help"}
+    stage: [sch]
   - id: transient_caps
     class: rail
     text: "출력 캐패시터를 키우면 과도 크기는 줄고 지속은 늘어남. 라인 과도는 CNR·CBYPASS를 키워 개선"
     source: {doc: ds, page: 15, quote: "can be improved by using a larger noise reduction capacitor"}
+    stage: [sch]
   - id: layout_split_gnd
     class: rail
     text: "PSRR·잡음 개선: VIN·VOUT 접지 면을 따로 두고 소자 GND 핀에서만 연결"
@@ -225,6 +262,7 @@ guidelines:
     class: power
     text: "보호 회로는 방열을 대신하지 않음 — 계속 열 차단으로 돌리면 신뢰성 저하"
     source: {doc: ds, page: 16, quote: "into thermal shutdown degrades device reliability"}
+    stage: [sch]
   - id: pad_copper
     class: power
     text: "DRB 열 패드가 주 방열 경로 — 충분한 PCB 구리 면적에 붙임 (최소 면적은 그림 34로 추정)"
@@ -235,10 +273,154 @@ guidelines:
     class: power
     text: "열 패드는 접지에 연결하거나 띄워도 됨 (핀 표는 GND '4, pad')"
     source: {doc: ds, page: 17, quote: "The pad can be connected to ground or be left floating"}
+    stage: [sch]
   - id: low_vin
     class: power
     text: "필요한 조정이 되는 가장 낮은 입력 전압으로 전력 소모를 줄임"
     source: {doc: ds, page: 17, quote: "using the lowest possible input voltage necessary"}
+    stage: [sch]
+  # ---- 2026-12-31 더함: 데이터시트
+  - id: en_absmax_formula
+    class: rating
+    text: "EN 절대 최대는 VIN + 0.3 V와 7 V 가운데 작은 값 — IN이 꺼진 동안 EN을 높게 구동하지 않음 (식 칸이라 extract에는 숫자 없음)"
+    source: {doc: ds, page: 4, quote: "VEN absolute maximum rating is VIN + 0.3 V or +7 V, whichever is smaller."}
+    stage: [sch]
+  - id: vin_min_eq
+    class: rail
+    text: "최소 입력 전압은 VOUT + VDO와 2.2 V 가운데 큰 값 (전기 특성 각주 1)"
+    source: {doc: ds, page: 5, quote: "Minimum VIN = VOUT + VDO or 2.2 V, whichever is greater."}
+    stage: [sch]
+  - id: cin_rec
+    class: rail
+    text: "권장 입력 캐패시터 CIN 10 µF (표 1 Recommended Capacitor Values)"
+    param: CIN
+    typ: 10
+    unit: uF
+    source: {doc: ds, page: 13, quote: "Input capacitor 10 µF"}
+    stage: [sch]
+  - id: cout_rec
+    class: rail
+    text: "권장 출력 캐패시터 COUT 10 µF (표 1 Recommended Capacitor Values)"
+    param: COUT
+    typ: 10
+    unit: uF
+    source: {doc: ds, page: 13, quote: "Output capacitor 10 µF"}
+    stage: [sch]
+  - id: cin_range_good
+    class: rail
+    text: "입력 캐패시터는 안정에 필수는 아니나 0.1 µF~1 µF 저ESR을 입력 전원 양단·레귤레이터 가까이 두는 것이 좋은 설계 (값 범위 — 배치는 cin_good_practice)"
+    param: CIN
+    min: 0.1
+    max: 1
+    unit: uF
+    source: {doc: ds, page: 14, quote: "connect a 0.1-μF to 1- μF low equivalent series resistance (ESR)"}
+    stage: [sch]
+  - id: psrr_headroom
+    class: rail
+    text: "VIN − VOUT가 드롭아웃에 가까워질수록 PSRR·과도 응답이 나빠짐 — 헤드룸을 둠 (그림 19·20)"
+    source: {doc: ds, page: 14, quote: "PSRR and transient response are degraded as (VIN – VOUT) approaches dropout"}
+    stage: [sch]
+  - id: input_supply_regulated
+    class: rail
+    text: "입력 전원은 잘 조정된 것이어야 함 (9 Power Supply Recommendations)"
+    source: {doc: ds, page: 15, quote: "This input supply should be well regulated."}
+    stage: [sch]
+  - id: layout_example_fig
+    class: rail
+    text: "DRB 배치 예(그림 33): CIN은 IN(7·8) 옆, COUT은 OUT(1·2) 옆, CNR은 NR(6) 위쪽, R1·R2·CBYPASS는 FB(3)·OUT 쪽에 소자 가까이; 입력 쪽 GND와 출력 쪽 GND 구리가 소자 GND(열 패드)에서 만남"
+    source: {doc: ds, page: 16, quote: "Figure 33. TPS7A8101 Layout Example"}
+    stage: [place, route]
+    check: {kind: figure}
+  - id: tsd_margin_test
+    class: power
+    text: "설계 열 여유는 최악 부하·신호 조건에서 주위 온도를 올려 열 보호가 걸리는 온도로 확인"
+    source: {doc: ds, page: 16, quote: "increase the ambient temperature until the thermal protection is triggered"}
+    stage: [sch]
+  - id: thermal_calc
+    class: power
+    text: "PD = (VIN − VOUT) × IOUT (식 3), RθJA(max) = (125°C − TA) / PD (식 4)로 필요한 최대 열저항을 구하고 그림 34로 최소 PCB 구리 면적을 추정 (그림 34는 실제 성능 추정용 아님)"
+    source: {doc: ds, page: 17, quote: "Knowing the maximum RθJA, the minimum amount of PCB copper area needed"}
+    stage: [sch]
+  - id: tj_psi
+    class: power
+    text: "응용 보드에 실장하면 접합 온도는 ΨJT·ΨJB(식 5, TT 패키지 윗면 중심·TB 패키지에서 1 mm 보드 온도)로 추정하는 것을 강력 권장"
+    source: {doc: ds, page: 17, quote: "it is strongly recommended to use ΨJT and ΨJB"}
+    stage: [sch]
+  - id: esd_handling
+    class: setting
+    text: "내장 ESD 보호가 제한적 — 보관·취급 때 리드를 단락하거나 전도성 폼에 둠"
+    source: {doc: ds, page: 19, quote: "The leads should be shorted together or the device placed in conductive foam"}
+  - id: msl_level1
+    class: setting
+    text: "TPS7A8101DRBR 습기 민감도 MSL Level-1, 피크 리플로 260°C, 보관 무제한 (패키지 옵션 부록)"
+    source: {doc: ds, page: 20, quote: "Level-1-260C-UNLIM"}
+    stage: [sch]
+  - id: pad_soldered
+    class: power
+    text: "DRB0008A 열 패드는 열·기계 성능을 위해 PCB에 반드시 납땜 (도면 주석 3·4)"
+    source: {doc: ds, page: 25, quote: "The package thermal pad must be soldered to the printed circuit board"}
+    stage: [place]
+    check: {kind: manual, why: "풋프린트에 열 패드와 페이스트 개구가 있는지 확인"}
+  - id: pad_via_location
+    class: setting
+    text: "열 패드 비아는 응용에 따라 선택 — 두면 랜드 패턴 예의 위치(지름 0.2 mm 4개)를 따름 (도면 주석 5)"
+    source: {doc: ds, page: 26, quote: "If any vias are implemented, refer to their locations shown"}
+    stage: [route]
+    check: {kind: via, pin: [GND], why: "문서에 비아 수 요구가 없음(선택). 비아를 두었으면 그림의 위치와 맞는지 확인"}
+  - id: pad_via_fill
+    class: setting
+    text: "페이스트 아래 비아는 메우거나 막거나 덮기(filled, plugged or tented) 권장 (도면 주석 5)"
+    source: {doc: ds, page: 26, quote: "It is recommended that vias under paste be filled, plugged or tented."}
+    stage: [route]
+    check: {kind: via, pin: [GND], why: "열 패드 비아의 메움·막음·덮음을 제작 사양에서 확인"}
+  - id: land_nsmd
+    class: setting
+    text: "DRB0008A 랜드 패턴은 비솔더마스크 정의(NSMD, 패드 둘레 마스크 여유 0.07 mm 이하)가 우선"
+    source: {doc: ds, page: 26, quote: "NON SOLDER MASK DEFINED (PREFERRED)"}
+    stage: [place]
+    check: {kind: manual, why: "풋프린트 패드의 솔더 마스크 정의(NSMD) 확인"}
+  - id: land_pattern_fig
+    class: setting
+    text: "DRB0008A 랜드 패턴 예(p26): 신호 패드 8개 0.6 × 0.31 mm, 피치 0.65 mm, 좌우 패드 중심 간격 2.8 mm, 열 패드 1.5 × 1.75 mm(위아래 돌출 0.23 mm 폭)에 지름 0.2 mm 비아 4개"
+    source: {doc: ds, page: 26, quote: "LAND PATTERN EXAMPLE"}
+    stage: [place]
+    check: {kind: figure}
+  - id: stencil_example
+    class: setting
+    text: "DRB0008A 스텐실 예(p27)는 0.125 mm 두께 기준. 사다리꼴 벽·둥근 모서리 레이저 절단이 페이스트 이탈에 유리"
+    typ: 0.125
+    unit: mm
+    source: {doc: ds, page: 27, quote: "BASED ON 0.125 mm THICK STENCIL"}
+  - id: stencil_pad_coverage
+    class: setting
+    text: "DRB0008A 스텐실 예의 열 패드 페이스트 면적 비율 84% (4분할 개구)"
+    typ: 84
+    unit: "%"
+    source: {doc: ds, page: 27, quote: "84% PRINTED SOLDER COVERAGE BY AREA"}
+  # ---- 2026-12-31 더함: TPS7A8101EVM 설명서 (SLVU600)
+  - id: evm_vin_thermal
+    class: power
+    text: "실제로 넣을 수 있는 최대 입력 전압은 열 조건 때문에 6.5 V보다 낮을 수 있음 — TJ = TA + PD × θJA(식 1)로 확인 (평가 보드 표 1: 1 A·85°C에서 3.3 V 출력이면 VIN 4.17 V까지)"
+    source: {doc: evm, page: 3, quote: "may be less than 6.5 V due to thermal conditions"}
+    stage: [sch]
+  - id: evm_thetaja
+    class: power
+    text: "평가 보드(2층, 2 × 2 in)에서 잰 접합–주위 열저항 45.7 °C/W (참고값, 실제 보드는 다름)"
+    typ: 45.7
+    unit: "°C/W"
+    source: {doc: evm, page: 6, quote: "has a typical value of 45.7°C/W"}
+    stage: [sch]
+  - id: evm_bom_caps
+    class: rail
+    text: "평가 보드 BOM: CIN·COUT(C1·C2) 10 µF 10 V X7R 0805, CNR·CBYPASS(C3·C4) 0.47 µF 16 V X7R 0603"
+    source: {doc: evm, page: 10, quote: "Capacitor, Ceramic, 10V, X7R, 10%"}
+    stage: [sch]
+  - id: evm_layout_fig
+    class: rail
+    text: "평가 보드 윗면 배선(그림 7): 소자 양옆 넓은 IN·OUT 구리, 아래쪽 넓은 GND 구리가 열 패드와 이어짐, 캐패시터는 소자 바로 옆"
+    source: {doc: evm, page: 8, quote: "Figure 7. Top Layer Routing"}
+    stage: [place, route]
+    check: {kind: figure}
 # 핀 표(DRB SON-8). SBVS179B p3 Pin Functions 표(OUT 1·2, FB 3, GND 4·pad, EN 5, NR 6, IN 7·8)와 상면도(3번 글자 'FB/SNS').
 # 열 패드는 GND 칸에 'pad'로만 있어 번호가 없다 — 넣지 않았다. 심볼에 9번 패드가 있으면 sch_pin_check에서 차이가 나온다.
 pinmap:

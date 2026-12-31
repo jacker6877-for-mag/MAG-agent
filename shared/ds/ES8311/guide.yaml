@@ -1,0 +1,102 @@
+# ES8311 설계 지침 판독 기록 (guide, 2026-12-31). 지침은 ref.yaml의 guidelines에 있다.
+# 제조사(Everest) 사이트는 열리지 않았다: https는 연결 거부, http는 브라우저가 막고, ref.yaml의 제조사 PDF 주소(http)는 404.
+# 그래서 제품 페이지의 문서 목록은 볼 수 없었고, 웹 검색으로 찾은 공개 사본(데이터시트 Rev 7.0·Rev 5.0, User Guide Rev1.11)을 적었다.
+# 2026-12-31 Codex 독립 판독(codex.guide R-20261231-0007) 대조: 짝 13(다름 12)·다중 2·guide만 53·Codex만 2 — 다시 읽고 모두 남김(더함 0·고침 0).
+mpn: ES8311
+date: "2026-12-31"
+documents:
+  - {id: ds, title: "ES8311 Low Power Mono Audio CODEC Datasheet (Revision 7.0, January 2020, 유통사 사본)", url: "http://www.everest-semi.com/pdf/ES8311%20PB.pdf", kind: datasheet, status: used, why: "게시판이 받아 둔 데이터시트. 찾은 사본 가운데 가장 새 판(Rev 7.0). 제조사 주소는 404", sha256: 533e1a2ef7bb37ada87926633e602e57c6d0a0a6d93e2e242435544cf2564b68}
+  - {id: ug, title: "ES8311 User Guide (Rev1.11, September 2018)", url: "https://files.waveshare.com/wiki/common/ES8311.user.Guide.pdf", kind: design_guide, status: used, why: "회로·PCB 레이아웃 지침(5장), 클럭·전원 관리 제약이 있는 사용 설명서. 제조사 사이트가 열리지 않아 Waveshare 공개 사본을 씀(쪽 머리말 'ES8311 User Guide Rev1.11 September 2018')", sha256: 601320b63290526af8c684ab1a12592231f8cbd68014222e86d4d21b0ea904fe}
+  - {id: ds_rev5, title: "ES8311 Low Power Mono Audio CODEC Datasheet (Revision 5.0, March 2019)", url: "https://m5stack.oss-cn-shenzhen.aliyuncs.com/resource/docs/products/atom/Atomic%20Echo%20Base/ES8311.pdf", kind: datasheet, status: not_relevant, why: "구판(Rev 5.0). Rev 7.0(ds)으로 판독"}
+outline: {ds: bookmarks, ug: toc}
+sections:
+  # ---- ds (Rev 7.0, 책갈피)
+  - {doc: ds, title: "Block Diagram", page: 2, end: 2, verdict: none, ids: []}
+  - {doc: ds, title: "Pin Out and Description", page: 3, end: 3, verdict: none, ids: []}
+  - {doc: ds, title: "typical APPLICATION CIRCUIT", page: 4, end: 4, verdict: guidelines, ids: [caps_close, cap_parallel_small, cap_parallel_large, analog_device_layout]}
+  - {doc: ds, title: "Clock Modes and Sampling Frequencies", page: 5, end: 5, verdict: guidelines, ids: [clock_sources, fs_single, fs_double, slave_clock_sync]}
+  - {doc: ds, title: "Micro-controller configuration Interface", page: 5, end: 6, verdict: guidelines, ids: [i2c_rate, i2c_address, i2c_read_sequence]}
+  - {doc: ds, title: "Digital Audio Interface", page: 7, end: 7, verdict: guidelines, ids: [dac_sampling_edge]}
+  - {doc: ds, title: "ELECTRICAL CHARACTERISTICS", page: 8, end: 8, verdict: guidelines, ids: [analog_input_range, digital_input_range, full_scale_in, full_scale_out, vih, voh, mclk_max, lrck_max, sclk_max, i2c_rate]}
+  - {doc: ds, title: "Absolute Maximum Ratings", page: 8, end: 8, verdict: guidelines, ids: [analog_input_range, digital_input_range]}
+  # 권장 동작 조건 값은 extract.yaml(dvdd_roc·pvdd_roc·avdd_roc) — 따로 적을 요구 없음
+  - {doc: ds, title: "Recommended Operating Conditions", page: 8, end: 8, verdict: none, ids: []}
+  - {doc: ds, title: "ADC Analog and Filter Characteristics and Specifications", page: 8, end: 8, verdict: guidelines, ids: [full_scale_in]}
+  - {doc: ds, title: "DAC Analog and Filter Characteristics and Specifications", page: 8, end: 8, verdict: guidelines, ids: [full_scale_out]}
+  - {doc: ds, title: "DC Characteristics", page: 9, end: 9, verdict: guidelines, ids: [vih, voh]}
+  - {doc: ds, title: "Serial Audio Port Switching Specifications", page: 9, end: 9, verdict: guidelines, ids: [mclk_max, lrck_max, sclk_max]}
+  - {doc: ds, title: "I2C Switching Specifications (slow speed mode/high speed mode)", page: 10, end: 10, verdict: guidelines, ids: [i2c_rate]}
+  # p11 글자 층 없음 — 쪽 그림으로 확인: 패키지 외형도와 치수 표뿐
+  - {doc: ds, title: "Package", page: 11, end: 11, verdict: none, ids: []}
+  - {doc: ds, title: "CORPORATe INFORMATION", page: 12, end: 12, verdict: none, ids: []}
+  # ---- ug (Rev1.11, 목차 쪽). 첫 절 앞의 개요 쪽(p2~3)도 읽어 한 줄로 적음
+  - {doc: ug, title: "OVERVIEW", page: 2, end: 3, verdict: guidelines, ids: [ug_hp_load]}
+  - {doc: ug, title: "ES8311 BLOCK DIAGRAM", page: 4, end: 4, verdict: none, ids: []}
+  - {doc: ug, title: "RECOMMENDED OPERATING CONDITION", page: 5, end: 5, verdict: none, ids: []}
+  - {doc: ug, title: "TYPICAL APPLICATION CIRCUIT FOR ELECTRET MICRPHONE INPUT", page: 5, end: 5, verdict: guidelines, ids: [ug_decap_fb_close, ug_ce_resistor, i2c_address, ug_mic_bias_r, ug_mic_bias_c]}
+  - {doc: ug, title: "TYPICAL APPLICATION CIRCUIT FOR DIGITAL MICROPHONE INPUT", page: 5, end: 5, verdict: guidelines, ids: [ug_decap_fb_close, ug_ce_resistor, ug_dmic_bclk, ug_dmic_pvdd]}
+  - {doc: ug, title: "CIRCUIT AND PCB LAYOUT GUIDE", page: 6, end: 6, verdict: guidelines, ids: [ug_clean_supply, ug_fb_emi, ug_decap_fb_close, ug_ref_keepout, ug_ref_cap_path, ug_supply_cap_min, ug_ref_cap_min, ug_ref_cap_rec, ug_audio_gnd_plane, ug_single_point_gnd, ug_gnd_point_near_supply, ug_fig5_layout, ug_epad_audio_gnd, ug_fig6_thermal_pad, ug_i2c_rc_filter, ug_i2c_gnd_shield, ug_i2s_cap_len, ug_i2s_cap_value, ug_mic_bias_r, ug_mic_bias_c, ug_mic_diff_shield, ug_mic_parts_near_mic, ug_dmic_one, ug_dmic_bclk, ug_dmic_pvdd]}
+  - {doc: ug, title: "POWER SUPPLY, GROUNDING AND DECOUPLING", page: 6, end: 6, verdict: guidelines, ids: [ug_clean_supply, ug_fb_emi, ug_decap_fb_close, ug_ref_keepout, ug_ref_cap_path, ug_supply_cap_min, ug_ref_cap_min, ug_ref_cap_rec, ug_audio_gnd_plane, ug_single_point_gnd, ug_gnd_point_near_supply, ug_fig5_layout, ug_epad_audio_gnd, ug_fig6_thermal_pad]}
+  - {doc: ug, title: "THE CIRCUIT SCHEMATIC FOR I2C", page: 7, end: 7, verdict: guidelines, ids: [ug_i2c_rc_filter, ug_i2c_gnd_shield, ug_ce_resistor, i2c_address]}
+  - {doc: ug, title: "THE CIRCUIT SCHEMATIC FOR I2S", page: 8, end: 8, verdict: guidelines, ids: [ug_i2s_cap_len, ug_i2s_cap_value]}
+  # 그림 9: OUTP/N을 1 µF로 외부 앰프 차동 입력에 잇는 예 — 전형 회로(C_OUTP·C_OUTN)와 같고 따로 요구 없음
+  - {doc: ug, title: "THE CIRCUIT SCHEMATIC FOR OUTPUT", page: 8, end: 8, verdict: none, ids: []}
+  - {doc: ug, title: "THE CIRCUIT SCHEMATIC FOR ELECTRETS MICROPHONE INPUT", page: 8, end: 8, verdict: guidelines, ids: [ug_mic_bias_r, ug_mic_bias_c, ug_mic_diff_shield, ug_mic_parts_near_mic]}
+  - {doc: ug, title: "THE CIRCUIT SCHEMATIC FOR DIGITAL MICROPHONE INPUT", page: 9, end: 9, verdict: guidelines, ids: [ug_dmic_one, ug_dmic_bclk, ug_dmic_pvdd]}
+  - {doc: ug, title: "I2C INTERFACE", page: 9, end: 9, verdict: guidelines, ids: [ug_i2c_pullup, i2c_rate, ug_ce_resistor, i2c_address]}
+  - {doc: ug, title: "DIGITAL AUDIO INTERFACE", page: 10, end: 11, verdict: guidelines, ids: [dac_sampling_edge]}
+  - {doc: ug, title: "MASTER/SLAVE MODE AND INTERNAL CLOCK DIAGRAM", page: 12, end: 12, verdict: guidelines, ids: [ug_mclk_input]}
+  - {doc: ug, title: "INTERNAL CLOCK DIAGRAM", page: 12, end: 12, verdict: none, ids: []}
+  - {doc: ug, title: "MASTER OR SLAVE MODE", page: 13, end: 13, verdict: guidelines, ids: [ug_slave_default]}
+  - {doc: ug, title: "THE CLOCK SOURCE OF MASTER CLOCK (MCLK)", page: 14, end: 14, verdict: none, ids: []}
+  - {doc: ug, title: "INTERNAL MASTER CLOCK", page: 14, end: 14, verdict: guidelines, ids: [ug_prediv_max_18, ug_prediv_max_33]}
+  - {doc: ug, title: "INTERNAL ADC CLOCK AND INTERNAL DAC CLOCK", page: 14, end: 15, verdict: guidelines, ids: [ug_clk_max_18, ug_clk_max_33, ug_adc_ratio_eq, ug_adc_ratio_noeq, ug_adc_ratio_ds, ug_dac_ratio]}
+  - {doc: ug, title: "BIT CLOCK", page: 16, end: 16, verdict: none, ids: []}
+  - {doc: ug, title: "FRAME CLOCK", page: 17, end: 17, verdict: none, ids: []}
+  # 9장 머리: 내부 POR이 DVDD를 감시(외부 클럭 불필요) — 사실 기록, 요구 없음. 하위 절의 지침 id를 적음
+  - {doc: ug, title: "CHIP CONTROL AND POWER MANAGEMENT", page: 17, end: 17, verdict: guidelines, ids: [ug_csm_on, ug_rst_mst_master, ug_sw_reset, ug_standby, ug_standby_pdn]}
+  - {doc: ug, title: "RESET CONTROL", page: 17, end: 17, verdict: guidelines, ids: [ug_csm_on, ug_rst_mst_master, ug_sw_reset, ug_standby]}
+  - {doc: ug, title: "POWER UP / POWER DOWN CONTROL", page: 18, end: 18, verdict: guidelines, ids: [ug_standby_pdn]}
+  - {doc: ug, title: "LOW POWER CONTROL", page: 19, end: 19, verdict: none, ids: []}
+  - {doc: ug, title: "ANALOG INPUT AND ADC", page: 19, end: 19, verdict: guidelines, ids: [ug_mic_not_line, ug_mic_bias_avdd, ug_standby_adc_mod, ug_adc_ratio_eq, ug_adc_ratio_noeq, ug_digital_feedback, ug_dmic_bclk, ug_adc_osr_ss, ug_adc_osr_ds]}
+  - {doc: ug, title: "DIFFERENTIAL INPUT AND PGA", page: 19, end: 20, verdict: guidelines, ids: [ug_mic_not_line, ug_mic_bias_avdd]}
+  - {doc: ug, title: "MONO ADC AND DATA MUX", page: 21, end: 21, verdict: guidelines, ids: [ug_standby_adc_mod]}
+  - {doc: ug, title: "HIGH PASS FILTER, VOLUME CONTROLS, ALC AND EQUALIZER", page: 21, end: 21, verdict: guidelines, ids: [ug_adc_ratio_eq, ug_adc_ratio_noeq]}
+  - {doc: ug, title: "HIGH PASS FILTER", page: 21, end: 21, verdict: none, ids: []}
+  - {doc: ug, title: "VOLUME CONTROL AND ALC", page: 22, end: 22, verdict: none, ids: []}
+  - {doc: ug, title: "EQUALIZER", page: 23, end: 24, verdict: guidelines, ids: [ug_adc_ratio_eq, ug_adc_ratio_noeq]}
+  - {doc: ug, title: "DIGITAL FEEDBACK", page: 25, end: 25, verdict: guidelines, ids: [ug_digital_feedback]}
+  - {doc: ug, title: "DIGITAL MICROPHONE", page: 26, end: 26, verdict: guidelines, ids: [ug_dmic_bclk]}
+  - {doc: ug, title: "ADC SPEED MODE, ADC OVER SAMPLE RATE AND ADC SCALE", page: 26, end: 26, verdict: guidelines, ids: [ug_adc_osr_ss, ug_adc_osr_ds]}
+  - {doc: ug, title: "FADE IN AND FADE OUT", page: 27, end: 27, verdict: none, ids: []}
+  - {doc: ug, title: "ES8311 DAC AND OUTPUT PATH", page: 28, end: 28, verdict: none, ids: []}
+  - {doc: ug, title: "DATA SOURCE OF DAC", page: 28, end: 28, verdict: none, ids: []}
+  - {doc: ug, title: "FADE IN AND FADE OUT", page: 28, end: 28, verdict: none, ids: []}
+  - {doc: ug, title: "DAC VOLUME AND DYNAMIC RANGE CONTROL", page: 29, end: 29, verdict: none, ids: []}
+  - {doc: ug, title: "EQUALIZER", page: 30, end: 31, verdict: none, ids: []}
+figures:
+  - {id: ug_fig5_decap_fb_layout, doc: ug, page: 6, box: [205, 900, 615, 1100], guideline: ug_fig5_layout}
+  - {id: ug_fig6_thermal_pad, doc: ug, page: 7, box: [337, 472, 504, 668], guideline: ug_fig6_thermal_pad}
+changes: []
+codex:
+  status: done
+  req_id: R-20261231-0007
+  date: "2026-12-31"
+  only_guide: 53
+  only_codex: 2
+  multi: 2
+  note: "Codex note: 지정한 절·쪽을 모두 읽었고 ug 32쪽 이후는 보지 않음(ug는 31쪽까지라 빠진 절 없음)"
+  kept:
+    - {guide: [ug_clean_supply, ug_fb_emi], codex: [c1], note: "ug p6: 깨끗한 전원과 페라이트 비드는 다른 요구라 둘로 나눔. c1의 stage place·check figure는 그 문장에 배치·그림 근거가 없고 class power는 rail과 같은 뜻 — 내 값 유지"}
+    - {guide: [ug_decap_fb_close, ug_ref_cap_path, caps_close], codex: [c2, c6, c15], note: "ug p6·ds p4: class만 다름(power ↔ rail). 묶음의 전원 캐패시터 지침 class rail 유지"}
+    - {guide: [ug_ref_keepout], codex: [c5], note: "ug p6 'kept away from the ADCVRE, DACVREF, and VMID pins' — 거리 수치가 없어 keepout(치수 필요) 대신 manual 유지"}
+    - {guide: [ug_audio_gnd_plane, ug_single_point_gnd, ug_epad_audio_gnd], codex: [c7, c8], note: "ug p6·p7: 접지면·열 패드 연결은 배선(route) 검사. c7은 접지면 연결과 한 점 접지를 한 지침에 묶음 — 내 쪽은 요구마다 나눔"}
+    - {guide: [ug_i2c_rc_filter, ug_i2c_gnd_shield], codex: [c9], note: "ug p7 두 문장(RC 필터 강력 권장·GND 차폐)을 둘로 나눔. 차폐를 보여 주는 그림이 없어 figure 대신 manual"}
+    - {guide: [ug_i2s_cap_len, ug_i2s_cap_value], codex: [c10], note: "ug p8 한 문장의 두 숫자(10 cm·30 pF)를 칸마다 나눔. 내용 같음"}
+    - {guide: [ug_mic_diff_shield], codex: [c11], note: "ug p8 차폐 차동 배선을 보여 주는 그림이 없음(그림 10은 회로도) — manual 유지"}
+    - {guide: [ug_mic_bias_r, ug_mic_bias_c], codex: [c12], note: "ug p8 한 문장의 R 220 Ω·C 1 µF를 값마다 나눔(multi)"}
+    - {guide: [ug_mic_parts_near_mic], codex: [c13], note: "ug p8 기준 부품이 마이크(전형 회로 parts 밖)라 near로 잴 수 없어 manual. c13의 class 'place'는 목록 밖 값"}
+    - {guide: [analog_device_layout], codex: [c14], note: "ds p4 그림의 0R 한 점 접지는 회로(sch) 요구도 포함 — 기존 지침 stage 유지(바꾸지 않음)"}
+    - {guide: [cap_parallel_small, cap_parallel_large], codex: [c16], note: "ds p4 0.1 µF·10 µF를 값마다 나눈 기존 지침. 배치 요구가 아니라 stage·check 없음 유지"}
+    - {guide: [ug_supply_cap_min, ug_ref_cap_min, ug_ref_cap_rec], codex: [c3, c4], note: "ug p6 표의 같은 값(최소 0.1·0.47 µF, 권장 0.1·1 µF). Codex는 표 머리칸 글자를 인용하고 최소·권장을 한 지침에 둠 — 내 지침이 같은 요구를 값마다 담음(multi 포함)"}
+    - {guide: [i2c_rate, fs_single, fs_double, mclk_max, lrck_max, sclk_max, i2c_address, slave_clock_sync, clock_sources, analog_input_range, digital_input_range, vih, voh, full_scale_in, full_scale_out, dac_sampling_edge, i2c_read_sequence, ug_hp_load, ug_gnd_point_near_supply, ug_fig5_layout, ug_fig6_thermal_pad, ug_mic_bias_avdd, ug_dmic_one, ug_dmic_bclk, ug_dmic_pvdd, ug_i2c_pullup, ug_ce_resistor, ug_mclk_input, ug_slave_default, ug_prediv_max_18, ug_prediv_max_33, ug_clk_max_18, ug_clk_max_33, ug_adc_ratio_eq, ug_adc_ratio_noeq, ug_adc_ratio_ds, ug_dac_ratio, ug_csm_on, ug_rst_mst_master, ug_sw_reset, ug_standby, ug_standby_pdn, ug_standby_adc_mod, ug_mic_not_line, ug_digital_feedback, ug_adc_osr_ss, ug_adc_osr_ds], codex: [], note: "Codex가 내지 않음(배치·배선 위주로 뽑음). 다시 확인: 인용문이 그 쪽 text에 있고(lint 대조), 데이터시트 클럭·I2C·DC 표의 한계와 ug 클럭 비율·리셋·전원 관리·I2C 풀업·CE·DMIC 요구 문장"}

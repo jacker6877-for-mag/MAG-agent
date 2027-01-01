@@ -30,42 +30,49 @@
 <text x="40" y="176" font-family="'IBM Plex Sans KR','Noto Sans KR',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="16" font-weight="600" fill="#1e2023" text-anchor="start">Agent Bus</text>
 <text x="40" y="196" font-family="'IBM Plex Sans KR','Noto Sans KR',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="13" font-weight="400" fill="#555b65" text-anchor="start">파일로 된 요청 게시판</text>
 <text x="836" y="184" font-family="'IBM Plex Mono',ui-monospace,Consolas,Menlo,monospace" font-size="13" font-weight="500" fill="#1e2023" text-anchor="end">01-Open → 02-Claimed → 03-Waiting → 04-Closed</text>
-<path d="M24 210H125a0 0 0 0 1 0 0V350a0 0 0 0 1 -0 0H32a8 8 0 0 1 -8 -8V210a0 0 0 0 1 0 -0z" fill="#ffffff"/>
-<path transform="translate(38 228) scale(1.1666666666666667)" d="M6 6h12v12H6zM9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4" fill="none" stroke="#1e2023" stroke-width="2" stroke-linejoin="round"/>
-<text x="38" y="288" font-family="'IBM Plex Sans KR','Noto Sans KR',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="14" font-weight="600" fill="#1e2023" text-anchor="start">parts</text>
-<text x="38" y="314" font-family="'IBM Plex Sans KR','Noto Sans KR',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="13" font-weight="400" fill="#555b65" text-anchor="start">승인된</text>
-<text x="38" y="332" font-family="'IBM Plex Sans KR','Noto Sans KR',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="13" font-weight="400" fill="#555b65" text-anchor="start">부품</text>
-<path d="M127 210H228a0 0 0 0 1 0 0V350a0 0 0 0 1 -0 0H127a0 0 0 0 1 -0 -0V210a0 0 0 0 1 0 -0z" fill="#ffffff"/>
-<path transform="translate(141 228) scale(1.1666666666666667)" d="M3 8l9-5 9 5v8l-9 5-9-5zM3 8l9 5 9-5M12 13v8" fill="none" stroke="#1e2023" stroke-width="2" stroke-linejoin="round"/>
-<text x="141" y="288" font-family="'IBM Plex Sans KR','Noto Sans KR',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="14" font-weight="600" fill="#1e2023" text-anchor="start">mech</text>
-<text x="141" y="314" font-family="'IBM Plex Sans KR','Noto Sans KR',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="13" font-weight="400" fill="#555b65" text-anchor="start">케이스</text>
-<text x="141" y="332" font-family="'IBM Plex Sans KR','Noto Sans KR',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="13" font-weight="400" fill="#555b65" text-anchor="start"></text>
-<path d="M230 210H331a0 0 0 0 1 0 0V350a0 0 0 0 1 -0 0H230a0 0 0 0 1 -0 -0V210a0 0 0 0 1 0 -0z" fill="#ffffff"/>
-<path transform="translate(244 228) scale(1.1666666666666667)" d="M2 12h4M18 12h4M6 4v16l12-8z" fill="none" stroke="#1e2023" stroke-width="2" stroke-linejoin="round"/>
-<text x="244" y="288" font-family="'IBM Plex Sans KR','Noto Sans KR',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="14" font-weight="600" fill="#1e2023" text-anchor="start">sch</text>
-<text x="244" y="314" font-family="'IBM Plex Sans KR','Noto Sans KR',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="13" font-weight="400" fill="#555b65" text-anchor="start">회로도</text>
-<text x="244" y="332" font-family="'IBM Plex Sans KR','Noto Sans KR',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="13" font-weight="400" fill="#555b65" text-anchor="start"></text>
-<path d="M333 210H434a0 0 0 0 1 0 0V350a0 0 0 0 1 -0 0H333a0 0 0 0 1 -0 -0V210a0 0 0 0 1 0 -0z" fill="#ffffff"/>
-<path transform="translate(347 228) scale(1.1666666666666667)" d="M5 3h14v18H5zM8 12l3 3 5-6" fill="none" stroke="#1e2023" stroke-width="2" stroke-linejoin="round"/>
-<text x="347" y="288" font-family="'IBM Plex Sans KR','Noto Sans KR',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="14" font-weight="600" fill="#1e2023" text-anchor="start">sch-verify</text>
-<text x="347" y="314" font-family="'IBM Plex Sans KR','Noto Sans KR',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="13" font-weight="400" fill="#555b65" text-anchor="start">회로도</text>
-<text x="347" y="332" font-family="'IBM Plex Sans KR','Noto Sans KR',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="13" font-weight="400" fill="#555b65" text-anchor="start">검사</text>
-<path d="M436 210H537a0 0 0 0 1 0 0V350a0 0 0 0 1 -0 0H436a0 0 0 0 1 -0 -0V210a0 0 0 0 1 0 -0z" fill="#ffffff"/>
-<path transform="translate(450 228) scale(1.1666666666666667)" d="M3 3h18v18H3zM8 3v6l4 4v8M16 7v4" fill="none" stroke="#1e2023" stroke-width="2" stroke-linejoin="round"/>
-<text x="450" y="288" font-family="'IBM Plex Sans KR','Noto Sans KR',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="14" font-weight="600" fill="#1e2023" text-anchor="start">pcb</text>
-<text x="450" y="314" font-family="'IBM Plex Sans KR','Noto Sans KR',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="13" font-weight="400" fill="#555b65" text-anchor="start">배선된 PCB</text>
-<text x="450" y="332" font-family="'IBM Plex Sans KR','Noto Sans KR',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="13" font-weight="400" fill="#555b65" text-anchor="start"></text>
-<path d="M539 210H640a0 0 0 0 1 0 0V350a0 0 0 0 1 -0 0H539a0 0 0 0 1 -0 -0V210a0 0 0 0 1 0 -0z" fill="#ffffff"/>
-<path transform="translate(553 228) scale(1.1666666666666667)" d="M5 3h14v18H5zM8 12l3 3 5-6" fill="none" stroke="#1e2023" stroke-width="2" stroke-linejoin="round"/>
-<text x="553" y="288" font-family="'IBM Plex Sans KR','Noto Sans KR',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="14" font-weight="600" fill="#1e2023" text-anchor="start">pcb-verify</text>
-<text x="553" y="314" font-family="'IBM Plex Sans KR','Noto Sans KR',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="13" font-weight="400" fill="#555b65" text-anchor="start">PCB</text>
-<text x="553" y="332" font-family="'IBM Plex Sans KR','Noto Sans KR',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="13" font-weight="400" fill="#555b65" text-anchor="start">검사</text>
-<path d="M642.5 210.5H742.5a0 0 0 0 1 0 0V349.5a0 0 0 0 1 -0 0H642.5a0 0 0 0 1 -0 -0V210.5a0 0 0 0 1 0 -0z" fill="#f2f3f5" stroke="#79808a" stroke-width="1" stroke-dasharray='5 4'/>
-<path transform="translate(656 228) scale(1.1666666666666667)" d="M4 6h16M4 12h16M4 18h10" fill="none" stroke="#555b65" stroke-width="2" stroke-linejoin="round"/>
-<text x="656" y="288" font-family="'IBM Plex Sans KR','Noto Sans KR',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="14" font-weight="600" fill="#555b65" text-anchor="start">BOM</text>
-<text x="656" y="314" font-family="'IBM Plex Sans KR','Noto Sans KR',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="13" font-weight="400" fill="#555b65" text-anchor="start">아직 없음</text>
-<path d="M745.5 210.5H845.5a0 0 0 0 1 0 0V349.5a0 0 0 0 1 -0 0H745.5a0 0 0 0 1 -0 -0V210.5a0 0 0 0 1 0 -0z" fill="#f2f3f5" stroke="#79808a" stroke-width="1" stroke-dasharray='5 4'/>
-<path transform="translate(759 228) scale(1.1666666666666667)" d="M8 7l-5 5 5 5M16 7l5 5-5 5" fill="none" stroke="#555b65" stroke-width="2" stroke-linejoin="round"/>
-<text x="759" y="288" font-family="'IBM Plex Sans KR','Noto Sans KR',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="14" font-weight="600" fill="#555b65" text-anchor="start">firmware</text>
-<text x="759" y="314" font-family="'IBM Plex Sans KR','Noto Sans KR',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="13" font-weight="400" fill="#555b65" text-anchor="start">아직 없음</text>
+<path d="M24 210H113a0 0 0 0 1 0 0V350a0 0 0 0 1 -0 0H32a8 8 0 0 1 -8 -8V210a0 0 0 0 1 0 -0z" fill="#ffffff"/>
+<path transform="translate(34 228) scale(1.1666666666666667)" d="M6 6h12v12H6zM9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4" fill="none" stroke="#1e2023" stroke-width="2" stroke-linejoin="round"/>
+<text x="34" y="288" font-family="'IBM Plex Sans KR','Noto Sans KR',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="14" font-weight="600" fill="#1e2023" text-anchor="start">parts</text>
+<text x="34" y="314" font-family="'IBM Plex Sans KR','Noto Sans KR',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="13" font-weight="400" fill="#555b65" text-anchor="start">승인된</text>
+<text x="34" y="332" font-family="'IBM Plex Sans KR','Noto Sans KR',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="13" font-weight="400" fill="#555b65" text-anchor="start">부품</text>
+<path d="M115 210H204a0 0 0 0 1 0 0V350a0 0 0 0 1 -0 0H115a0 0 0 0 1 -0 -0V210a0 0 0 0 1 0 -0z" fill="#ffffff"/>
+<path transform="translate(125 228) scale(1.1666666666666667)" d="M12 7v13M12 7c-2-2-5-3-9-3v13c4 0 7 1 9 3M12 7c2-2 5-3 9-3v13c-4 0-7 1-9 3" fill="none" stroke="#1e2023" stroke-width="2" stroke-linejoin="round"/>
+<text x="125" y="288" font-family="'IBM Plex Sans KR','Noto Sans KR',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="14" font-weight="600" fill="#1e2023" text-anchor="start">guide</text>
+<text x="125" y="314" font-family="'IBM Plex Sans KR','Noto Sans KR',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="13" font-weight="400" fill="#555b65" text-anchor="start">설계</text>
+<text x="125" y="332" font-family="'IBM Plex Sans KR','Noto Sans KR',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="13" font-weight="400" fill="#555b65" text-anchor="start">지침</text>
+<path d="M206 210H295a0 0 0 0 1 0 0V350a0 0 0 0 1 -0 0H206a0 0 0 0 1 -0 -0V210a0 0 0 0 1 0 -0z" fill="#ffffff"/>
+<path transform="translate(216 228) scale(1.1666666666666667)" d="M3 8l9-5 9 5v8l-9 5-9-5zM3 8l9 5 9-5M12 13v8" fill="none" stroke="#1e2023" stroke-width="2" stroke-linejoin="round"/>
+<text x="216" y="288" font-family="'IBM Plex Sans KR','Noto Sans KR',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="14" font-weight="600" fill="#1e2023" text-anchor="start">mech</text>
+<text x="216" y="314" font-family="'IBM Plex Sans KR','Noto Sans KR',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="13" font-weight="400" fill="#555b65" text-anchor="start">케이스</text>
+<text x="216" y="332" font-family="'IBM Plex Sans KR','Noto Sans KR',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="13" font-weight="400" fill="#555b65" text-anchor="start"></text>
+<path d="M297 210H386a0 0 0 0 1 0 0V350a0 0 0 0 1 -0 0H297a0 0 0 0 1 -0 -0V210a0 0 0 0 1 0 -0z" fill="#ffffff"/>
+<path transform="translate(307 228) scale(1.1666666666666667)" d="M2 12h4M18 12h4M6 4v16l12-8z" fill="none" stroke="#1e2023" stroke-width="2" stroke-linejoin="round"/>
+<text x="307" y="288" font-family="'IBM Plex Sans KR','Noto Sans KR',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="14" font-weight="600" fill="#1e2023" text-anchor="start">sch</text>
+<text x="307" y="314" font-family="'IBM Plex Sans KR','Noto Sans KR',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="13" font-weight="400" fill="#555b65" text-anchor="start">회로도</text>
+<text x="307" y="332" font-family="'IBM Plex Sans KR','Noto Sans KR',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="13" font-weight="400" fill="#555b65" text-anchor="start"></text>
+<path d="M388 210H477a0 0 0 0 1 0 0V350a0 0 0 0 1 -0 0H388a0 0 0 0 1 -0 -0V210a0 0 0 0 1 0 -0z" fill="#ffffff"/>
+<path transform="translate(398 228) scale(1.1666666666666667)" d="M5 3h14v18H5zM8 12l3 3 5-6" fill="none" stroke="#1e2023" stroke-width="2" stroke-linejoin="round"/>
+<text x="398" y="288" font-family="'IBM Plex Sans KR','Noto Sans KR',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="14" font-weight="600" fill="#1e2023" text-anchor="start">sch-verify</text>
+<text x="398" y="314" font-family="'IBM Plex Sans KR','Noto Sans KR',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="13" font-weight="400" fill="#555b65" text-anchor="start">회로도</text>
+<text x="398" y="332" font-family="'IBM Plex Sans KR','Noto Sans KR',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="13" font-weight="400" fill="#555b65" text-anchor="start">검사</text>
+<path d="M479 210H568a0 0 0 0 1 0 0V350a0 0 0 0 1 -0 0H479a0 0 0 0 1 -0 -0V210a0 0 0 0 1 0 -0z" fill="#ffffff"/>
+<path transform="translate(489 228) scale(1.1666666666666667)" d="M3 3h18v18H3zM8 3v6l4 4v8M16 7v4" fill="none" stroke="#1e2023" stroke-width="2" stroke-linejoin="round"/>
+<text x="489" y="288" font-family="'IBM Plex Sans KR','Noto Sans KR',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="14" font-weight="600" fill="#1e2023" text-anchor="start">pcb</text>
+<text x="489" y="314" font-family="'IBM Plex Sans KR','Noto Sans KR',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="13" font-weight="400" fill="#555b65" text-anchor="start">배선된 PCB</text>
+<text x="489" y="332" font-family="'IBM Plex Sans KR','Noto Sans KR',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="13" font-weight="400" fill="#555b65" text-anchor="start"></text>
+<path d="M570 210H659a0 0 0 0 1 0 0V350a0 0 0 0 1 -0 0H570a0 0 0 0 1 -0 -0V210a0 0 0 0 1 0 -0z" fill="#ffffff"/>
+<path transform="translate(580 228) scale(1.1666666666666667)" d="M5 3h14v18H5zM8 12l3 3 5-6" fill="none" stroke="#1e2023" stroke-width="2" stroke-linejoin="round"/>
+<text x="580" y="288" font-family="'IBM Plex Sans KR','Noto Sans KR',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="14" font-weight="600" fill="#1e2023" text-anchor="start">pcb-verify</text>
+<text x="580" y="314" font-family="'IBM Plex Sans KR','Noto Sans KR',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="13" font-weight="400" fill="#555b65" text-anchor="start">PCB</text>
+<text x="580" y="332" font-family="'IBM Plex Sans KR','Noto Sans KR',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="13" font-weight="400" fill="#555b65" text-anchor="start">검사</text>
+<path d="M661.5 210.5H749.5a0 0 0 0 1 0 0V349.5a0 0 0 0 1 -0 0H661.5a0 0 0 0 1 -0 -0V210.5a0 0 0 0 1 0 -0z" fill="#f2f3f5" stroke="#79808a" stroke-width="1" stroke-dasharray='5 4'/>
+<path transform="translate(671 228) scale(1.1666666666666667)" d="M4 6h16M4 12h16M4 18h10" fill="none" stroke="#555b65" stroke-width="2" stroke-linejoin="round"/>
+<text x="671" y="288" font-family="'IBM Plex Sans KR','Noto Sans KR',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="14" font-weight="600" fill="#555b65" text-anchor="start">BOM</text>
+<text x="671" y="314" font-family="'IBM Plex Sans KR','Noto Sans KR',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="13" font-weight="400" fill="#555b65" text-anchor="start">아직 없음</text>
+<text x="671" y="332" font-family="'IBM Plex Sans KR','Noto Sans KR',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="13" font-weight="400" fill="#555b65" text-anchor="start"></text>
+<path d="M752.5 210.5H840.5a0 0 0 0 1 0 0V349.5a0 0 0 0 1 -0 0H752.5a0 0 0 0 1 -0 -0V210.5a0 0 0 0 1 0 -0z" fill="#f2f3f5" stroke="#79808a" stroke-width="1" stroke-dasharray='5 4'/>
+<path transform="translate(762 228) scale(1.1666666666666667)" d="M8 7l-5 5 5 5M16 7l5 5-5 5" fill="none" stroke="#555b65" stroke-width="2" stroke-linejoin="round"/>
+<text x="762" y="288" font-family="'IBM Plex Sans KR','Noto Sans KR',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="14" font-weight="600" fill="#555b65" text-anchor="start">firmware</text>
+<text x="762" y="314" font-family="'IBM Plex Sans KR','Noto Sans KR',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="13" font-weight="400" fill="#555b65" text-anchor="start">아직 없음</text>
+<text x="762" y="332" font-family="'IBM Plex Sans KR','Noto Sans KR',system-ui,-apple-system,'Segoe UI',sans-serif" font-size="13" font-weight="400" fill="#555b65" text-anchor="start"></text>
 </svg>

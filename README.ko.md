@@ -15,7 +15,7 @@
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/images/route-phone-ko-dark.png">
   <source media="(max-width: 600px)" srcset="docs/images/route-phone-ko-light.png">
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/flow-ko-dark.svg">
-  <img src="docs/images/flow-ko-light.svg" alt="사용자가 요구사항 인터뷰에 답하면 spec.yaml이 만들어집니다. 메인 감독이 파일로 된 요청 게시판 Agent Bus에 일을 올리고, parts, mech, sch, sch-verify, pcb, pcb-verify 에이전트가 게시판에서 요청을 가져갑니다. 승인 카드는 사용자에게 돌아오고, 읽기 전용 대시보드가 게시판을 보여 줍니다. BOM과 펌웨어 에이전트는 아직 없습니다. 좁은 화면에서는 같은 경로를 위에서 아래로 그리고, 시험 제품의 케이스, 회로도, 보드를 그것을 만든 에이전트 옆에 붙였습니다." width="860">
+  <img src="docs/images/flow-ko-light.svg" alt="사용자가 요구사항 인터뷰에 답하면 spec.yaml이 만들어집니다. 메인 감독이 파일로 된 요청 게시판 Agent Bus에 일을 올리고, parts, guide, mech, sch, sch-verify, pcb, pcb-verify 에이전트가 게시판에서 요청을 가져갑니다. 승인 카드는 사용자에게 돌아오고, 읽기 전용 대시보드가 게시판을 보여 줍니다. BOM과 펌웨어 에이전트는 아직 없습니다. 좁은 화면에서는 같은 경로를 위에서 아래로 그리고, 시험 제품의 케이스, 회로도, 보드를 그것을 만든 에이전트 옆에 붙였습니다." width="860">
 </picture>
 </p>
 
@@ -31,11 +31,12 @@
 
 1. **인터뷰 → 명세서.** `/requirements-interview`가 제품에 대해 묻고 `spec.yaml`을 씁니다. 계약 검사기(`scripts/check_spec_contract.py`)가 빠진 항목이 있는 명세서를 설계 전에 돌려보냅니다.
 2. **명세서 → 승인된 부품.** `parts` 에이전트가 후보를 찾고 데이터시트를 읽어 부품마다 판정을 냅니다. Claude와 Codex가 따로 찾고 결과를 비교합니다. 핵심 부품은 사용자가 비교표에서 승인하며, 표의 값마다 데이터시트의 해당 쪽으로 가는 링크가 있습니다.
-3. **부품 + 설계자의 규칙 → 케이스.** `mech` 에이전트가 설계자의 규칙(벽 두께, 나사 보스, USB 구멍, 조립 순서)으로 Fusion 360 또는 SolidCraft(프로젝트 spec의 `mechanical.cad_tool`로 선택)에서 케이스를 만들고, 치수를 재고, 실제 PCB와 간섭을 검사합니다.
-4. **부품 + 회로 블록 → 회로도.** `sch` 에이전트가 검토를 마친 회로 블록(지금 13개: 충전기, LDO 전원, ESP32-S3, 오디오 코덱 등)을 KiCad에 배치하고 ERC, 규칙 검사, ngspice를 돌립니다.
-5. **회로도 → 배선된 PCB.** `pcb` 에이전트가 부품을 배치하고, 전원과 중요 넷을 먼저 배선하고, 나머지를 자동 배선한 뒤 GND 비아와 Pour를 넣습니다.
-6. **KiCad 파일 + 데이터시트 → 판정.** `sch-verify`와 `pcb-verify`는 KiCad 파일을 읽기만 합니다. 핀, 정격, 랜드 패턴, 제조 한계를 데이터시트와 대조해 판정 파일을 씁니다.
-7. **게시판 → 대시보드.** 모델을 쓰지 않는 루프(`scripts/watch.py`)가 30초마다 진행률과 지연을 계산합니다. 읽기 전용 웹 대시보드가 에이전트, 요청, 결과, 회로도와 PCB 나란히 보기, STEP 3D 보기를 보여 줍니다.
+3. **데이터시트 → 설계 지침.** `guide` 에이전트가 승인된 부품마다 제조사 문서를 절 단위로 읽어 회로·배치·배선·기구 지침을 쪽 번호와 함께 적습니다. Codex가 같은 문서를 따로 읽고 두 목록을 대조합니다. 뒤의 에이전트는 이 지침으로 설계하고, 검증 에이전트는 이 지침과 대조합니다.
+4. **부품 + 설계자의 규칙 → 케이스.** `mech` 에이전트가 설계자의 규칙(벽 두께, 나사 보스, USB 구멍, 조립 순서)으로 Fusion 360 또는 SolidCraft(프로젝트 spec의 `mechanical.cad_tool`로 선택)에서 케이스를 만들고, 치수를 재고, 실제 PCB와 간섭을 검사합니다.
+5. **부품 + 회로 블록 → 회로도.** `sch` 에이전트가 검토를 마친 회로 블록(지금 13개: 충전기, LDO 전원, ESP32-S3, 오디오 코덱 등)을 KiCad에 배치하고 ERC, 규칙 검사, ngspice를 돌립니다.
+6. **회로도 → 배선된 PCB.** `pcb` 에이전트가 부품을 배치하고, 전원과 중요 넷을 먼저 배선하고, 나머지를 자동 배선한 뒤 GND 비아와 Pour를 넣습니다.
+7. **KiCad 파일 + 데이터시트 → 판정.** `sch-verify`와 `pcb-verify`는 KiCad 파일을 읽기만 합니다. 핀, 정격, 랜드 패턴, 제조 한계를 데이터시트와 대조해 판정 파일을 씁니다.
+8. **게시판 → 대시보드.** 모델을 쓰지 않는 루프(`scripts/watch.py`)가 30초마다 진행률과 지연을 계산합니다. 읽기 전용 웹 대시보드가 에이전트, 요청, 결과, 회로도와 PCB 나란히 보기, STEP 3D 보기를 보여 줍니다.
 
 ## 동작 방식
 
@@ -63,6 +64,7 @@
 | requirements | 인터뷰 → `spec.yaml` | 완료 |
 | main | 명세서 검사, 단계 계획, 승인 카드, 지연 진단 | 단독 실행 확인. 하위 에이전트를 모두 넣은 실행은 확인 전 |
 | parts | 부품 탐색·판정, 비교표, 부품별 근거 묶음 | 완료, 실측 5차 |
+| guide | 제조사 문서를 읽어 부품별 설계 지침 작성 | 완료, 시험 제품의 부품 16개에 실행 |
 | mech | Fusion 360 또는 SolidCraft 케이스 설계, 측정, 간섭 검사 | 완료, 시험 제품에 사용 |
 | sch | 회로 블록으로 회로도 작성, ERC, ngspice | 완료, 시험 보드에 사용 |
 | sch-verify | 회로도를 데이터시트와 대조 | 완료 |

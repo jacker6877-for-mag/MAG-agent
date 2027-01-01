@@ -15,7 +15,7 @@ Each agent attaches to one request board, and each number it uses must show a da
   <source media="(max-width: 600px) and (prefers-color-scheme: dark)" srcset="docs/images/route-phone-dark.png">
   <source media="(max-width: 600px)" srcset="docs/images/route-phone-light.png">
   <source media="(prefers-color-scheme: dark)" srcset="docs/images/flow-dark.svg">
-  <img src="docs/images/flow-light.svg" alt="You talk to the requirements interview, which writes spec.yaml. The main supervisor posts work to the Agent Bus, a request board made of files. The parts, mech, sch, sch-verify, pcb and pcb-verify agents take requests from the bus. Approval cards come back to you, and a read-only dashboard shows the bus. BOM and firmware agents are not built yet. On a narrow screen the same route is drawn top to bottom, with the case, the schematic and the board of a test product next to the agent that made each." width="860">
+  <img src="docs/images/flow-light.svg" alt="You talk to the requirements interview, which writes spec.yaml. The main supervisor posts work to the Agent Bus, a request board made of files. The parts, guide, mech, sch, sch-verify, pcb and pcb-verify agents take requests from the bus. Approval cards come back to you, and a read-only dashboard shows the bus. BOM and firmware agents are not built yet. On a narrow screen the same route is drawn top to bottom, with the case, the schematic and the board of a test product next to the agent that made each." width="860">
 </picture>
 </p>
 
@@ -31,11 +31,12 @@ You describe a product. A requirements agent interviews you and writes a spec. A
 
 1. **Interview → spec.** `/requirements-interview` asks about the product and writes `spec.yaml`. A contract checker (`scripts/check_spec_contract.py`) rejects a spec with missing fields before any design starts.
 2. **Spec → approved parts.** The `parts` agent searches for candidates, reads the datasheets and gives each part a verdict. Claude and Codex search separately and the results are compared. You approve key parts from a comparison page where each value links to its datasheet page.
-3. **Parts + the designer's rules → case.** The `mech` agent builds the case in Fusion 360 or SolidCraft (chosen per project in the spec, `mechanical.cad_tool`). The rules cover wall thickness, screw bosses, USB opening and assembly order. The agent measures the case and checks it against the real PCB for interference.
-4. **Parts + circuit blocks → schematic.** The `sch` agent places reusable, already-reviewed blocks (13 so far: charger, LDO rail, ESP32-S3, audio codec and others) into KiCad, then runs ERC, rule checks and ngspice.
-5. **Schematic → routed PCB.** The `pcb` agent places parts, routes power and critical nets first, autoroutes the rest and adds ground vias and pours.
-6. **KiCad files + datasheets → verdict.** `sch-verify` and `pcb-verify` can only read the KiCad files. They compare pins, ratings, land patterns and manufacturing limits with the datasheets and write a verdict file.
-7. **Bus → dashboard.** A loop with no model in it (`scripts/watch.py`) computes progress and delay every 30 seconds. A read-only web dashboard shows agents, requests, results, the schematic and PCB side by side, and STEP files in 3D.
+3. **Datasheets → design guidelines.** The `guide` agent reads the manufacturer documents of each approved part section by section and writes the circuit, placement, routing and mechanical guidelines it finds, each with its page. Codex reads the same documents separately and the two lists are compared. The agents after it design from these guidelines, and the verifiers check against them.
+4. **Parts + the designer's rules → case.** The `mech` agent builds the case in Fusion 360 or SolidCraft (chosen per project in the spec, `mechanical.cad_tool`). The rules cover wall thickness, screw bosses, USB opening and assembly order. The agent measures the case and checks it against the real PCB for interference.
+5. **Parts + circuit blocks → schematic.** The `sch` agent places reusable, already-reviewed blocks (13 so far: charger, LDO rail, ESP32-S3, audio codec and others) into KiCad, then runs ERC, rule checks and ngspice.
+6. **Schematic → routed PCB.** The `pcb` agent places parts, routes power and critical nets first, autoroutes the rest and adds ground vias and pours.
+7. **KiCad files + datasheets → verdict.** `sch-verify` and `pcb-verify` can only read the KiCad files. They compare pins, ratings, land patterns and manufacturing limits with the datasheets and write a verdict file.
+8. **Bus → dashboard.** A loop with no model in it (`scripts/watch.py`) computes progress and delay every 30 seconds. A read-only web dashboard shows agents, requests, results, the schematic and PCB side by side, and STEP files in 3D.
 
 ## How it works
 
@@ -63,6 +64,7 @@ You describe a product. A requirements agent interviews you and writes a spec. A
 | requirements | Interview, then `spec.yaml` | Done |
 | main | Checks the spec, plans stages, opens approval cards, diagnoses delays | Works alone. A full run with all sub-agents is not verified yet |
 | parts | Finds and judges parts, builds the comparison page and per-part evidence | Done, measured over five runs |
+| guide | Reads manufacturer documents, writes design guidelines per part | Done, run on the 16 parts of the test product |
 | mech | Case design in Fusion 360 or SolidCraft, measurement, interference check | Done, used on a test product |
 | sch | Schematic from circuit blocks, ERC, ngspice | Done, used on a test board |
 | sch-verify | Checks the schematic against datasheets | Done |
